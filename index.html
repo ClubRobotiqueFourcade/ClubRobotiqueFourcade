@@ -1,1 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog — Club Robotique Fourcade</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --border: #e2e8f0;
+    }
 
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .conteneur {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header.page-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    header.page-header h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+
+    header.page-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .panneau-filtres {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 24px;
+      margin-bottom: 18px;
+    }
+
+    .grille-selects {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .champ {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .champ label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    select {
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .section-tags-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    #filtre-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tag-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tag-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tag-btn.actif {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .actions-filtres {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #reset-filtres {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    #reset-filtres:hover {
+      background: var(--bg);
+    }
+
+    #compteur-messages {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    #liste-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .carte-message {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 22px;
+    }
+
+    .carte-entete {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+    }
+
+    .carte-entete time {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .carte-texte {
+      margin: 0 0 12px;
+      white-space: pre-line;
+    }
+
+    .carte-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .badge-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .carte-pied {
+      font-size: 0.88rem;
+    }
+
+    .lien-zip {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .lien-zip:hover {
+      text-decoration: underline;
+    }
+
+    .sans-zip {
+      color: var(--muted);
+    }
+
+    .vide {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="conteneur">
+    <header class="page-header">
+      <h1>Journal &amp; Archives — Club Robotique Fourcade</h1>
+      <p>Messages d'équipe, 1 à 5 tags par message, filtres par membre et archives compressées (.zip).</p>
+    </header>
+
+    <section class="panneau-filtres" aria-label="Filtres des messages">
+      <div class="grille-selects">
+        <div class="champ">
+          <label for="filtre-emetteur">Émetteur</label>
+          <select id="filtre-emetteur">
+            <option value="">Tous les émetteurs</option>
+          </select>
+        </div>
+
+        <div class="champ">
+          <label for="filtre-destinataire">Destinataire</label>
+          <select id="filtre-destinataire">
+            <option value="">Tous les destinataires</option>
+          </select>
+        </div>
+
+        <div class="champ">
+          <label for="mode-tags">Logique des tags sélectionnés</label>
+          <select id="mode-tags">
+            <option value="any">Au moins un des tags sélectionnés</option>
+            <option value="all">Tous les tags sélectionnés</option>
+          </select>
+        </div>
+      </div>
+
+      <span class="section-tags-label">Filtrer par tags (1 ou plusieurs)</span>
+      <div id="filtre-tags"></div>
+
+      <div class="actions-filtres">
+        <button type="button" id="reset-filtres">Réinitialiser les filtres</button>
+        <p id="compteur-messages"></p>
+      </div>
+    </section>
+
+    <main id="liste-messages"></main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
