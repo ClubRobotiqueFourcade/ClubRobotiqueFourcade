@@ -46,40 +46,22 @@
       overflow-x: hidden;
     }
 
-    h1, h2, h3, .blog-title, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-auteur, .date-badge {
+    h1, h2, h3, .blog-title, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-membre, .date-badge {
       font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
     }
 
-    /* Arrière-plan cosmique profond multicouche */
+    /* Arrière-plan cosmique retravaillé */
     .bg-nebula {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 80% 60% at 14% 12%, rgba(139, 92, 246, calc(0.38 * var(--violet-glow))), transparent 64%),
-        radial-gradient(ellipse 74% 56% at 86% 16%, rgba(217, 70, 239, calc(0.26 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 68% 54% at 50% 48%, rgba(109, 40, 217, calc(0.22 * var(--violet-glow))), transparent 70%),
-        radial-gradient(ellipse 96% 74% at 50% 100%, rgba(88, 28, 135, calc(0.44 * var(--violet-glow))), transparent 76%),
-        linear-gradient(180deg, #030109 0%, #09041d 52%, #030109 100%);
-    }
-
-    .bg-aurora {
-      position: fixed;
-      inset: -12%;
-      z-index: 1;
-      pointer-events: none;
-      opacity: calc(0.45 * var(--violet-glow));
-      background:
-        radial-gradient(circle at 28% 32%, rgba(192, 132, 252, 0.18), transparent 44%),
-        radial-gradient(circle at 74% 64%, rgba(232, 121, 249, 0.15), transparent 46%),
-        radial-gradient(circle at 52% 22%, rgba(129, 140, 248, 0.12), transparent 42%);
-      animation: auroraDrift 18s ease-in-out infinite alternate;
-    }
-
-    @keyframes auroraDrift {
-      0% { transform: translate3d(-1.5%, -1%, 0) scale(1); }
-      100% { transform: translate3d(1.5%, 1.2%, 0) scale(1.04); }
+        radial-gradient(ellipse 78% 58% at 15% 14%, rgba(139, 92, 246, calc(0.36 * var(--violet-glow))), transparent 65%),
+        radial-gradient(ellipse 72% 55% at 85% 18%, rgba(217, 70, 239, calc(0.24 * var(--violet-glow))), transparent 66%),
+        radial-gradient(ellipse 65% 50% at 52% 48%, rgba(126, 34, 206, calc(0.18 * var(--violet-glow))), transparent 70%),
+        radial-gradient(ellipse 95% 72% at 50% 98%, rgba(88, 28, 135, calc(0.40 * var(--violet-glow))), transparent 76%),
+        linear-gradient(180deg, #04020b 0%, #09041b 52%, #030109 100%);
     }
 
     .bg-grid {
@@ -87,12 +69,12 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: calc(0.24 * var(--violet-glow));
+      opacity: calc(0.26 * var(--violet-glow));
       background-image:
         linear-gradient(to right, rgba(192, 132, 252, 0.11) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(192, 132, 252, 0.11) 1px, transparent 1px);
-      background-size: 44px 44px;
-      mask-image: radial-gradient(ellipse 86% 80% at 50% 42%, black 22%, rgba(0, 0, 0, 0.25) 72%, transparent 98%);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, black 24%, rgba(0, 0, 0, 0.28) 72%, transparent 98%);
     }
 
     #space-canvas,
@@ -302,6 +284,79 @@
       color: #ffffff;
     }
 
+    /* Cadre de filtres : Membres (cases à cocher) + Mode tags */
+    .filter-top-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 1.8fr) minmax(190px, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .filter-top-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .members-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(8, 4, 19, 0.72);
+      border: 1px solid rgba(192, 132, 252, 0.22);
+    }
+
+    .members-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .members-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .member-check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(22, 12, 46, 0.82);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .member-check-pill:hover {
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+
+    .member-check-pill.checked {
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.65), rgba(217, 70, 239, 0.45));
+      border-color: rgba(245, 208, 254, 0.78);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(192, 38, 211, 0.28);
+    }
+
+    .member-check-pill input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #e879f9;
+      cursor: pointer;
+    }
+
     /* Interface de création de message en sections */
     .composer-stack {
       display: flex;
@@ -420,7 +475,6 @@
 
     select,
     input[type="text"],
-    input[type="search"],
     input[type="date"],
     textarea {
       width: 100%;
@@ -435,7 +489,6 @@
 
     select,
     input[type="text"],
-    input[type="search"],
     input[type="date"] {
       height: 38px;
       padding: 0 12px;
@@ -785,7 +838,7 @@
       letter-spacing: 0.05em;
     }
 
-    .chip-auteur {
+    .chip-membre {
       padding: 2px 11px;
       border-radius: 999px;
       background: linear-gradient(135deg, rgba(147, 51, 234, 0.4), rgba(192, 132, 252, 0.24));
@@ -793,6 +846,11 @@
       color: #ffffff;
       font-weight: 700;
       font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .chip-membre:hover {
+      border-color: #ffffff;
     }
 
     .date-badge {
@@ -973,7 +1031,6 @@
 </head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
-  <div class="bg-aurora" aria-hidden="true"></div>
   <div class="bg-grid" aria-hidden="true"></div>
   <canvas id="space-canvas" aria-hidden="true"></canvas>
   <canvas id="cursor-canvas" aria-hidden="true"></canvas>
@@ -1012,7 +1069,7 @@
           <label for="opt-trail">VFX curseur eau</label>
           <label class="check-row">
             <input type="checkbox" id="opt-trail" checked />
-            <span>Sillage liquide &amp; ondes</span>
+            <span>Ruban &amp; gouttes fluides</span>
           </label>
         </div>
         <div>
@@ -1057,13 +1114,13 @@
         <!-- Étape 1 : Identité & Fichier -->
         <div class="composer-step">
           <div class="step-header">
-            <span class="step-label"><span class="step-num">1</span>Auteur, date &amp; fichier joint</span>
-            <span class="field-hint">Champs requis : Auteur, Sujet, Contenu + 1 à 5 tags</span>
+            <span class="step-label"><span class="step-num">1</span>Membre, date &amp; fichier joint</span>
+            <span class="field-hint">Champs requis : Membre, Sujet, Contenu + 1 à 5 tags</span>
           </div>
           <div class="grid-3" style="margin-bottom: 0;">
             <div>
-              <label for="a-auteur">Auteur *</label>
-              <input id="a-auteur" type="text" placeholder="Ex. Tony" />
+              <label for="a-membre">Membre *</label>
+              <input id="a-membre" type="text" placeholder="Ex. Tony" />
             </div>
             <div>
               <label for="a-date">Date de publication</label>
@@ -1167,14 +1224,13 @@
     </section>
 
     <section class="panel" aria-label="Filtres">
-      <div class="grid-3">
-        <div>
-          <label for="f-search">Recherche</label>
-          <input id="f-search" type="search" placeholder="Titre, sujet, texte, auteur..." />
-        </div>
-        <div>
-          <label for="f-from">Auteur</label>
-          <select id="f-from"><option value="">Tous les auteurs</option></select>
+      <div class="filter-top-grid">
+        <div class="members-box">
+          <div class="members-head">
+            <label style="margin: 0;">Membres (sélection multiple)</label>
+            <span id="members-picked" style="font-size: 0.76rem; color: var(--dim);">Tous les membres</span>
+          </div>
+          <div class="members-checks" id="f-members"></div>
         </div>
         <div>
           <label for="f-mode">Filtre tags</label>
@@ -1220,13 +1276,13 @@
         date: "2026-12-03",
         titre: "Essais de déplacement & recalage châssis",
         sujet: "Validation des trajectoires et réglage de l'asservissement moteur",
-        auteur: "Lucas",
+        membre: "Lucas",
         tags: [],
         texte: "Premiers essais complets validés sur le châssis principal. Les logs de vitesse et captures sont regroupés dans l'archive.",
         fichier: "archives/essais-01.zip",
         infos: [
-          { date: "2026-12-03", auteur: "Lucas", detail: "Pente d'accélération réduite de 15 % pour éviter le patinage." },
-          { date: "2026-12-03", auteur: "Emma", detail: "Mesure batterie : 11,8 V en charge continue." }
+          { date: "2026-12-03", membre: "Lucas", detail: "Pente d'accélération réduite de 15 % pour éviter le patinage." },
+          { date: "2026-12-03", membre: "Emma", detail: "Mesure batterie : 11,8 V en charge continue." }
         ]
       },
       {
@@ -1234,12 +1290,12 @@
         date: "2026-12-02",
         titre: "Support capteur avant — Révision v2",
         sujet: "Conception CAO et préparation de l'impression 3D du support avant",
-        auteur: "Emma",
+        membre: "Emma",
         tags: [],
         texte: "Nouvelle révision du support capteur avant prête pour impression 3D avec dégagement supplémentaire pour le câblage.",
         fichier: "archives/chassis-v2.zip",
         infos: [
-          { date: "2026-12-02", auteur: "Emma", detail: "Impression prévue en PLA+ remplissage 35 %." }
+          { date: "2026-12-02", membre: "Emma", detail: "Impression prévue en PLA+ remplissage 35 %." }
         ]
       },
       {
@@ -1247,7 +1303,7 @@
         date: "2026-12-01",
         titre: "Distribution d'alimentation & protections",
         sujet: "Vérification de la carte de puissance, des masses et des fusibles",
-        auteur: "Noah",
+        membre: "Noah",
         tags: [],
         texte: "Contrôle continuité, masses et calibres fusibles validés sur la carte de puissance.",
         fichier: "",
@@ -1418,8 +1474,7 @@
     }
 
     const state = {
-      search: "",
-      from: "",
+      members: new Set(),
       mode: "any",
       tags: new Set(),
       draftTags: new Set(),
@@ -1443,7 +1498,7 @@
     };
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
-    const getAuteur = (p) => p.auteur ?? p.membre ?? p.emetteur ?? "Auteur";
+    const getMembre = (p) => p.membre ?? p.auteur ?? p.emetteur ?? "Membre";
 
     function formatFileSize(bytes) {
       if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
@@ -1493,13 +1548,13 @@
       if (open) {
         renderDraftTagPicker();
         renderActuPreview();
-        document.getElementById("a-auteur").focus();
+        document.getElementById("a-membre").focus();
       }
     }
 
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, today = getLocalToday() } = options;
-      const auteur = getAuteur(p);
+      const membre = getMembre(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
@@ -1514,7 +1569,7 @@
               ${infos.map((inf) => `
                 <li>
                   <span>${esc(inf.detail)}</span>
-                  <span class="info-meta">— ${esc(inf.auteur || inf.membre || auteur)}${inf.date ? ` (${esc(inf.date)})` : ""}</span>
+                  <span class="info-meta">— ${esc(inf.membre || inf.auteur || membre)}${inf.date ? ` (${esc(inf.date)})` : ""}</span>
                 </li>
               `).join("")}
             </ul>
@@ -1548,8 +1603,8 @@
           <div class="add-info-form ${isFormOpen ? "open" : ""}" id="info-form-${esc(p.id)}">
             <div class="grid-2" style="margin-bottom: 8px;">
               <div>
-                <label>Auteur de l'info</label>
-                <input type="text" class="info-auteur" value="${esc(auteur)}" />
+                <label>Membre de l'info</label>
+                <input type="text" class="info-membre" value="${esc(membre)}" />
               </div>
               <div>
                 <label>Date</label>
@@ -1574,8 +1629,8 @@
           <div class="post-top">
             <div class="who">
               <span class="badge-annonce">Annonce</span>
-              <span class="role-lbl">Auteur</span>
-              <span class="chip-auteur">${esc(auteur)}</span>
+              <span class="role-lbl">Membre</span>
+              <button type="button" class="chip-membre" data-filter-membre="${esc(membre)}" title="Filtrer par ${esc(membre)}">${esc(membre)}</button>
             </div>
             <span class="date-badge">📅 ${esc(p.date)}</span>
           </div>
@@ -1665,14 +1720,14 @@
     }
 
     function readActuDraft() {
-      const auteur = formatReadableLine(document.getElementById("a-auteur").value).text || "Auteur";
+      const membre = formatReadableLine(document.getElementById("a-membre").value).text || "Membre";
       const date = document.getElementById("a-date").value || getLocalToday();
       const titre = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true }).text || "Nouvelle annonce du club";
       const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
       const infoDetail = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true }).text;
       const texte = formatReadableMultiline(document.getElementById("a-texte").value).text || "Aperçu de votre annonce...";
-      const infos = infoDetail ? [{ date, auteur, detail: infoDetail }] : [];
+      const infos = infoDetail ? [{ date, membre, detail: infoDetail }] : [];
       const fichier = state.draftFile
         ? {
             nom: state.draftFile.name,
@@ -1686,7 +1741,7 @@
         date,
         titre,
         sujet,
-        auteur,
+        membre,
         tags,
         texte,
         fichier,
@@ -1715,9 +1770,9 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(180, Math.max(95, Math.floor((w * h) / 7600)));
+        const count = Math.min(165, Math.max(85, Math.floor((w * h) / 8200)));
         stars = Array.from({ length: count }, (_, i) => {
-          const layer = i % 3; // 0 = proche, 1 = moyen, 2 = lointain
+          const near = i % 3 === 0;
           const x = Math.random() * w;
           const y = Math.random() * h;
           return {
@@ -1725,13 +1780,13 @@
             y,
             ox: x,
             oy: y,
-            r: layer === 0 ? 1.9 + Math.random() * 1.4 : layer === 1 ? 1.2 + Math.random() * 0.9 : 0.8 + Math.random() * 0.6,
-            baseAlpha: layer === 0 ? 0.68 + Math.random() * 0.3 : layer === 1 ? 0.42 + Math.random() * 0.28 : 0.22 + Math.random() * 0.24,
-            twinkleFreq: 0.001 + Math.random() * 0.0018,
+            r: near ? 1.85 + Math.random() * 1.45 : 0.95 + Math.random() * 1.05,
+            baseAlpha: near ? 0.65 + Math.random() * 0.34 : 0.3 + Math.random() * 0.34,
+            twinkleFreq: 0.0011 + Math.random() * 0.0018,
             phase: Math.random() * Math.PI * 2,
-            vx: (Math.random() - 0.5) * (layer === 0 ? 8 : layer === 1 ? 4.5 : 2.2),
-            vy: (Math.random() - 0.5) * (layer === 0 ? 8 : layer === 1 ? 4.5 : 2.2),
-            depth: layer === 0 ? 1 : layer === 1 ? 0.55 : 0.25
+            vx: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
+            vy: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
+            depth: near ? 1 : 0.45
           };
         });
       }
@@ -1748,7 +1803,7 @@
         ctx.clearRect(0, 0, w, h);
 
         if (state.starsEnabled) {
-          const influenceRadius = 155;
+          const influenceRadius = 145;
           const normX = state.mouseActive ? (state.mouseX / Math.max(1, w) - 0.5) * 2 : 0;
           const normY = state.mouseActive ? (state.mouseY / Math.max(1, h) - 0.5) * 2 : 0;
 
@@ -1761,8 +1816,8 @@
             if (s.oy < -16) s.oy = h + 16;
             if (s.oy > h + 16) s.oy = -16;
 
-            let targetX = s.ox - normX * 18 * s.depth;
-            let targetY = s.oy - normY * 18 * s.depth;
+            let targetX = s.ox - normX * 16 * s.depth;
+            let targetY = s.oy - normY * 16 * s.depth;
             let glow = 0;
 
             if (state.mouseActive) {
@@ -1771,14 +1826,14 @@
               const dist = Math.hypot(dx, dy);
               if (dist < influenceRadius && dist > 0.001) {
                 const factor = 1 - dist / influenceRadius;
-                const push = factor * factor * 26 * s.depth;
+                const push = factor * factor * 24 * s.depth;
                 targetX += (dx / dist) * push;
                 targetY += (dy / dist) * push;
-                glow = factor * 0.45;
+                glow = factor * 0.42;
               }
             }
 
-            const follow = 1 - Math.exp(-8.5 * dt);
+            const follow = 1 - Math.exp(-9 * dt);
             s.x += (targetX - s.x) * follow;
             s.y += (targetY - s.y) * follow;
 
@@ -1798,21 +1853,17 @@
       requestAnimationFrame(renderStars);
     }
 
-    /* Tracét souris liquide haute fluidité (courbes de Bézier + sillage d'eau + ondes) */
     function initCursorVFX() {
       const canvas = document.getElementById("cursor-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
       const trail = [];
       const droplets = [];
       const ripples = [];
-      const palette = ["232, 121, 249", "192, 132, 252", "168, 85, 247", "245, 208, 254"];
+      const palette = ["232, 121, 249", "192, 132, 252", "168, 85, 247", "243, 232, 255"];
 
       let tipX = null;
       let tipY = null;
-      let velX = 0;
-      let velY = 0;
       let lastDroplet = 0;
-      let lastWakeRipple = 0;
       let lastTime = performance.now();
 
       function resize() {
@@ -1828,33 +1879,32 @@
       function addDroplets(x, y, vxHint, vyHint, count) {
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 10 + Math.random() * 28;
+          const speed = 12 + Math.random() * 34;
           droplets.push({
-            x: x + (Math.random() - 0.5) * 9,
-            y: y + (Math.random() - 0.5) * 9,
-            vx: Math.cos(angle) * speed + vxHint * 0.16,
-            vy: Math.sin(angle) * speed + vyHint * 0.16,
-            r: 2 + Math.random() * 3.1,
+            x: x + (Math.random() - 0.5) * 8,
+            y: y + (Math.random() - 0.5) * 8,
+            vx: Math.cos(angle) * speed + vxHint * 0.14,
+            vy: Math.sin(angle) * speed + vyHint * 0.14,
+            r: 1.8 + Math.random() * 2.8,
             rgb: palette[Math.floor(Math.random() * palette.length)],
             age: 0,
-            life: 0.52 + Math.random() * 0.36,
+            life: 0.45 + Math.random() * 0.32,
             phase: Math.random() * Math.PI * 2
           });
         }
-        if (droplets.length > 95) droplets.splice(0, droplets.length - 95);
+        if (droplets.length > 85) droplets.splice(0, droplets.length - 85);
       }
 
-      function addRipple(x, y, maxR = 46, life = 0.72, alphaScale = 0.42) {
+      function addRipple(x, y, maxR = 44) {
         ripples.push({
           x,
           y,
-          r: 3,
+          r: 4,
           maxR,
           age: 0,
-          life,
-          alphaScale
+          life: 0.65
         });
-        if (ripples.length > 26) ripples.shift();
+        if (ripples.length > 18) ripples.shift();
       }
 
       window.addEventListener("mousemove", (e) => {
@@ -1875,14 +1925,9 @@
         const vy = prevY > -1000 ? e.clientY - prevY : 0;
         const moveDist = Math.hypot(vx, vy);
 
-        if (now - lastDroplet > 28 && moveDist > 3.5) {
-          addDroplets(e.clientX, e.clientY, vx, vy, moveDist > 20 ? 2 : 1);
+        if (now - lastDroplet > 32 && moveDist > 4) {
+          addDroplets(e.clientX, e.clientY, vx, vy, moveDist > 22 ? 2 : 1);
           lastDroplet = now;
-        }
-
-        if (now - lastWakeRipple > 95 && moveDist > 12) {
-          addRipple(e.clientX, e.clientY, 26 + Math.min(18, moveDist * 0.5), 0.58, 0.24);
-          lastWakeRipple = now;
         }
       }, { passive: true });
 
@@ -1899,64 +1944,10 @@
           tipY = e.clientY;
         }
         if (state.trailEnabled) {
-          addDroplets(e.clientX, e.clientY, 0, 0, 8);
-          addRipple(e.clientX, e.clientY, 64, 0.78, 0.48);
-          setTimeout(() => {
-            if (state.trailEnabled) addRipple(e.clientX, e.clientY, 42, 0.65, 0.34);
-          }, 90);
+          addDroplets(e.clientX, e.clientY, 0, 0, 7);
+          addRipple(e.clientX, e.clientY, 54);
         }
       }, { passive: true });
-
-      function buildWavePoints(points, now, ampScale, freq, phaseOffset) {
-        const out = [];
-        for (let i = 0; i < points.length; i++) {
-          const p = points[i];
-          const prev = points[Math.max(0, i - 1)];
-          const next = points[Math.min(points.length - 1, i + 1)];
-          const tx = next.x - prev.x;
-          const ty = next.y - prev.y;
-          const len = Math.hypot(tx, ty) || 1;
-          const nx = -ty / len;
-          const ny = tx / len;
-
-          const progress = i / Math.max(1, points.length - 1);
-          const envelope = Math.sin(progress * Math.PI) * (1 - progress * 0.45);
-          const wave = Math.sin(now * 0.0075 - i * freq + phaseOffset) * ampScale * envelope;
-
-          out.push({
-            x: p.x + nx * wave,
-            y: p.y + ny * wave,
-            time: p.time
-          });
-        }
-        return out;
-      }
-
-      function strokeSmoothRibbon(pts, now, maxAge, baseWidth, colorFn) {
-        if (pts.length < 2) return;
-        for (let i = 1; i < pts.length; i++) {
-          const p0 = pts[i - 1];
-          const p1 = pts[i];
-          const p2 = pts[Math.min(pts.length - 1, i + 1)];
-
-          const mid0x = (p0.x + p1.x) * 0.5;
-          const mid0y = (p0.y + p1.y) * 0.5;
-          const mid1x = (p1.x + p2.x) * 0.5;
-          const mid1y = (p1.y + p2.y) * 0.5;
-
-          const progress = i / pts.length;
-          const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
-          const fade = Math.pow(ageFade, 1.15) * Math.pow(progress, 0.85);
-          if (fade <= 0.015) continue;
-
-          ctx.beginPath();
-          ctx.moveTo(mid0x, mid0y);
-          ctx.quadraticCurveTo(p1.x, p1.y, mid1x, mid1y);
-          ctx.strokeStyle = colorFn(progress, fade);
-          ctx.lineWidth = Math.max(1, fade * baseWidth);
-          ctx.stroke();
-        }
-      }
 
       function draw(now) {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -1969,7 +1960,6 @@
           return;
         }
 
-        /* Ondulations d'eau (ripples) */
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
           rp.age += dt;
@@ -1978,72 +1968,86 @@
             continue;
           }
           const t = rp.age / rp.life;
-          const easeOut = 1 - Math.pow(1 - t, 2.4);
-          rp.r = 3 + (rp.maxR - 3) * easeOut;
-          const alpha = (1 - t) * rp.alphaScale;
+          const easeOut = 1 - Math.pow(1 - t, 2.2);
+          rp.r = 4 + (rp.maxR - 4) * easeOut;
+          const alpha = (1 - t) * 0.42;
 
           ctx.beginPath();
           ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(232, 121, 249, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.7, (1 - t) * 2.2);
+          ctx.lineWidth = Math.max(0.8, (1 - t) * 2.4);
           ctx.stroke();
         }
 
-        /* Ruban d'eau lissé avec inertie fluide */
         if (state.mouseActive && tipX !== null && tipY !== null) {
-          const spring = 1 - Math.exp(-18 * dt);
-          const nextTipX = tipX + (state.mouseX - tipX) * spring;
-          const nextTipY = tipY + (state.mouseY - tipY) * spring;
-          velX = (nextTipX - tipX) / dt;
-          velY = (nextTipY - tipY) / dt;
-          tipX = nextTipX;
-          tipY = nextTipY;
+          const lerp = 1 - Math.exp(-20 * dt);
+          tipX += (state.mouseX - tipX) * lerp;
+          tipY += (state.mouseY - tipY) * lerp;
 
           const last = trail[trail.length - 1];
-          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 1.5) {
+          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 1.8) {
             trail.push({ x: tipX, y: tipY, time: now });
-            if (trail.length > 44) trail.shift();
+            if (trail.length > 34) trail.shift();
           }
 
-          const maxAge = 420;
+          const maxAge = 340;
           while (trail.length && now - trail[0].time > maxAge) {
             trail.shift();
           }
 
-          if (trail.length > 2) {
+          if (trail.length > 1) {
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            const speedBoost = Math.min(2.4, Math.hypot(velX, velY) / 480);
-            const waveAmp = 2.2 + speedBoost * 2.6;
+            for (let i = 1; i < trail.length; i++) {
+              const p0 = trail[i - 1];
+              const p1 = trail[i];
+              const progress = i / trail.length;
+              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.4 * (1 - progress);
+              const fade = ageFade * progress;
+              if (fade <= 0.02) continue;
 
-            const waveA = buildWavePoints(trail, now, waveAmp, 0.42, 0);
-            const waveB = buildWavePoints(trail, now, waveAmp * 0.75, 0.42, Math.PI * 0.85);
+              const rgb = progress > 0.62 ? "232, 121, 249" : "168, 85, 247";
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y + wave * 0.6);
+              ctx.lineTo(p1.x, p1.y + wave);
+              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.36).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2, fade * 13);
+              ctx.stroke();
+            }
 
-            /* 1. Halo liquide externe */
-            strokeSmoothRibbon(waveA, now, maxAge, 16, (progress, fade) => {
-              const rgb = progress > 0.58 ? "232, 121, 249" : "168, 85, 247";
-              return `rgba(${rgb}, ${(fade * 0.30).toFixed(3)})`;
-            });
+            for (let i = 1; i < trail.length; i++) {
+              const p0 = trail[i - 1];
+              const p1 = trail[i];
+              const progress = i / trail.length;
+              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.1 * (1 - progress);
+              const fade = ageFade * progress;
+              if (fade <= 0.02) continue;
 
-            /* 2. Contre-onde fluide secondaire */
-            strokeSmoothRibbon(waveB, now, maxAge, 9.5, (progress, fade) => {
-              return `rgba(216, 180, 254, ${(fade * 0.36).toFixed(3)})`;
-            });
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y + wave * 0.4);
+              ctx.lineTo(p1.x, p1.y + wave * 0.7);
+              ctx.strokeStyle = `rgba(243, 232, 255, ${(fade * 0.68).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.2, fade * 5.2);
+              ctx.stroke();
+            }
 
-            /* 3. Cœur cristallin translucide */
-            strokeSmoothRibbon(waveA, now, maxAge, 4.6, (progress, fade) => {
-              return `rgba(250, 232, 255, ${(fade * 0.72).toFixed(3)})`;
-            });
-
-            /* 4. Reflet spéculaire fin à la surface de l'eau */
-            strokeSmoothRibbon(trail, now, maxAge, 1.7, (progress, fade) => {
-              return `rgba(255, 255, 255, ${(fade * 0.9).toFixed(3)})`;
-            });
+            ctx.beginPath();
+            ctx.moveTo(trail[0].x, trail[0].y);
+            for (let i = 1; i < trail.length; i++) {
+              const p = trail[i];
+              const progress = i / trail.length;
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 0.8 * (1 - progress);
+              ctx.lineTo(p.x, p.y + wave);
+            }
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
           }
         }
 
-        /* Gouttelettes fluides avec halo radial */
         if (droplets.length) {
           for (let i = droplets.length - 1; i >= 0; i--) {
             const d = droplets[i];
@@ -2053,23 +2057,23 @@
               continue;
             }
             const t = d.age / d.life;
-            const driftX = Math.sin(now * 0.0055 + d.phase) * 11 * dt;
-            const driftY = Math.cos(now * 0.0048 + d.phase) * 11 * dt + 6 * dt;
+            const driftX = Math.sin(now * 0.006 + d.phase) * 9 * dt;
+            const driftY = Math.cos(now * 0.005 + d.phase) * 9 * dt + 8 * dt;
             d.x += d.vx * dt + driftX;
             d.y += d.vy * dt + driftY;
-            d.vx *= Math.exp(-3.0 * dt);
-            d.vy *= Math.exp(-3.0 * dt);
+            d.vx *= Math.exp(-3.4 * dt);
+            d.vy *= Math.exp(-3.4 * dt);
 
-            const alpha = Math.pow(1 - t, 1.3) * 0.76;
-            const radius = Math.max(0.8, d.r * (1 - t * 0.42));
+            const alpha = Math.pow(1 - t, 1.35) * 0.72;
+            const radius = Math.max(0.7, d.r * (1 - t * 0.48));
 
-            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.75);
-            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.92).toFixed(3)})`);
-            grad.addColorStop(0.5, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
+            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.6);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.9).toFixed(3)})`);
+            grad.addColorStop(0.55, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
             grad.addColorStop(1, `rgba(${d.rgb}, 0)`);
 
             ctx.beginPath();
-            ctx.arc(d.x, d.y, radius * 1.75, 0, Math.PI * 2);
+            ctx.arc(d.x, d.y, radius * 1.6, 0, Math.PI * 2);
             ctx.fillStyle = grad;
             ctx.fill();
           }
@@ -2081,14 +2085,48 @@
       requestAnimationFrame(draw);
     }
 
-    function fillSelects() {
-      const fFrom = document.getElementById("f-from");
-      const prevFrom = state.from;
+    function renderMembersCheckboxes() {
+      const box = document.getElementById("f-members");
+      const picked = document.getElementById("members-picked");
+      const membres = [...new Set(POSTS.map(getMembre))].sort((a, b) => a.localeCompare(b, "fr"));
 
-      const auteurs = [...new Set(POSTS.map(getAuteur))].sort((a, b) => a.localeCompare(b, "fr"));
-      fFrom.innerHTML = `<option value="">Tous les auteurs</option>` + auteurs.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
-      fFrom.value = auteurs.includes(prevFrom) ? prevFrom : "";
-      state.from = fFrom.value;
+      for (const m of [...state.members]) {
+        if (!membres.includes(m)) state.members.delete(m);
+      }
+
+      picked.textContent = state.members.size
+        ? `${state.members.size} membre(s) sélectionné(s)`
+        : "Tous les membres";
+
+      if (!membres.length) {
+        box.innerHTML = `<span class="tag-empty-hint">Aucun membre disponible.</span>`;
+        return;
+      }
+
+      box.innerHTML = membres
+        .map((m) => {
+          const isChecked = state.members.has(m);
+          return `
+            <label class="member-check-pill ${isChecked ? "checked" : ""}">
+              <input type="checkbox" class="member-cb" value="${esc(m)}" ${isChecked ? "checked" : ""} />
+              <span>${esc(m)}</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      box.querySelectorAll(".member-cb").forEach((cb) => {
+        cb.onchange = () => {
+          const m = cb.value;
+          if (cb.checked) {
+            state.members.add(m);
+          } else {
+            state.members.delete(m);
+          }
+          renderMembersCheckboxes();
+          renderFeed();
+        };
+      });
     }
 
     function renderTagsBar() {
@@ -2121,31 +2159,19 @@
 
     function renderFeed() {
       const feed = document.getElementById("feed");
-      const chosen = [...state.tags];
-      const q = state.search.trim().toLowerCase();
+      const chosenTags = [...state.tags];
+      const chosenMembers = [...state.members];
       const today = getLocalToday();
 
       const list = POSTS.filter((p) => {
         const tags = Array.isArray(p.tags) ? p.tags : [];
-        const auteur = getAuteur(p);
-        if (state.from && auteur !== state.from) return false;
-        if (chosen.length) {
+        const membre = getMembre(p);
+        if (chosenMembers.length && !chosenMembers.includes(membre)) return false;
+        if (chosenTags.length) {
           const matchTags = state.mode === "all"
-            ? chosen.every((t) => tags.includes(t))
-            : chosen.some((t) => tags.includes(t));
+            ? chosenTags.every((t) => tags.includes(t))
+            : chosenTags.some((t) => tags.includes(t));
           if (!matchTags) return false;
-        }
-        if (q) {
-          const fileName = getPostFileInfo(p).name;
-          const hay = [
-            p.titre,
-            p.sujet,
-            p.texte,
-            auteur,
-            fileName,
-            ...(p.infos || []).map((i) => i.detail)
-          ].join(" ").toLowerCase();
-          if (!hay.includes(q)) return false;
         }
         return true;
       });
@@ -2158,6 +2184,15 @@
       }
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
+
+      feed.querySelectorAll("[data-filter-membre]").forEach((chip) => {
+        chip.onclick = () => {
+          const m = chip.dataset.filterMembre;
+          state.members.has(m) ? state.members.delete(m) : state.members.add(m);
+          renderMembersCheckboxes();
+          renderFeed();
+        };
+      });
 
       feed.querySelectorAll("[data-filter-tag]").forEach((pill) => {
         pill.onclick = () => {
@@ -2187,8 +2222,8 @@
           const snip = document.getElementById(`info-snip-${id}`);
           if (!post || !form) return;
 
-          const auteurRes = formatReadableLine(form.querySelector(".info-auteur").value);
-          const auteur = auteurRes.text || "Auteur";
+          const membreRes = formatReadableLine(form.querySelector(".info-membre").value);
+          const membre = membreRes.text || "Membre";
           const date = form.querySelector(".info-date").value || today;
           const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
           const detail = detailRes.text;
@@ -2201,10 +2236,11 @@
           }
 
           if (!Array.isArray(post.infos)) post.infos = [];
-          const nouvelleInfo = { date, auteur, detail };
+          const nouvelleInfo = { date, membre, detail };
           post.infos.push(nouvelleInfo);
           state.highlightedPostId = id;
           savePosts();
+          renderMembersCheckboxes();
           renderFeed();
 
           const updatedFb = document.getElementById(`info-fb-${id}`);
@@ -2255,7 +2291,7 @@
       initSpaceStars();
       initCursorVFX();
       initSettings();
-      fillSelects();
+      renderMembersCheckboxes();
       renderTagsBar();
       renderFeed();
 
@@ -2284,13 +2320,13 @@
         renderActuPreview();
       });
 
-      ["a-auteur", "a-date", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
+      ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
 
       document.getElementById("btn-clear-draft").onclick = () => {
-        document.getElementById("a-auteur").value = "";
+        document.getElementById("a-membre").value = "";
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
         document.getElementById("a-texte").value = "";
@@ -2356,18 +2392,14 @@
         }
       });
 
-      document.getElementById("f-search").oninput = (e) => { state.search = e.target.value; renderFeed(); };
-      document.getElementById("f-from").onchange = (e) => { state.from = e.target.value; renderFeed(); };
       document.getElementById("f-mode").onchange = (e) => { state.mode = e.target.value; renderFeed(); };
 
       document.getElementById("btn-reset").onclick = () => {
-        state.search = "";
-        state.from = "";
+        state.members.clear();
         state.mode = "any";
         state.tags.clear();
-        document.getElementById("f-search").value = "";
-        document.getElementById("f-from").value = "";
         document.getElementById("f-mode").value = "any";
+        renderMembersCheckboxes();
         renderTagsBar();
         renderFeed();
       };
@@ -2379,19 +2411,17 @@
         state.draftFile = null;
         updateDraftFileUI();
         POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
-        state.search = "";
-        state.from = "";
+        state.members.clear();
         state.mode = "any";
         state.tags.clear();
         state.draftTags.clear();
         state.customTagPool.clear();
         state.openInfoForms.clear();
         state.highlightedPostId = null;
-        document.getElementById("f-search").value = "";
         document.getElementById("f-mode").value = "any";
         document.getElementById("opt-font").value = "1";
         document.documentElement.style.setProperty("--font-scale", "1");
-        fillSelects();
+        renderMembersCheckboxes();
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
@@ -2410,8 +2440,8 @@
       };
 
       document.getElementById("btn-publish-actu").onclick = () => {
-        const auteurRes = formatReadableLine(document.getElementById("a-auteur").value);
-        const auteur = auteurRes.text;
+        const membreRes = formatReadableLine(document.getElementById("a-membre").value);
+        const membre = membreRes.text;
         const date = dateInput.value || getLocalToday();
         const titreRes = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true });
         const titre = titreRes.text;
@@ -2426,9 +2456,9 @@
         out.hidden = true;
         btnCopy.hidden = true;
 
-        if (!auteur || !sujet || !texte) {
+        if (!membre || !sujet || !texte) {
           fb.className = "create-feedback err";
-          fb.textContent = "Auteur, sujet et contenu de l'annonce requis.";
+          fb.textContent = "Membre, sujet et contenu de l'annonce requis.";
           return;
         }
         if (!validTags(tags)) {
@@ -2455,22 +2485,22 @@
           date,
           titre: titre || sujet,
           sujet,
-          auteur,
+          membre,
           tags,
           texte,
           fichier: fichierPayload,
-          infos: infoDetail ? [{ date, auteur, detail: infoDetail }] : []
+          infos: infoDetail ? [{ date, membre, detail: infoDetail }] : []
         };
 
         POSTS.unshift(nouvelleAnnonce);
         state.highlightedPostId = postId;
         savePosts();
-        fillSelects();
+        renderMembersCheckboxes();
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
 
-        const anyFixed = auteurRes.changed || titreRes.changed || sujetRes.changed || texteRes.changed || infoRes.changed;
+        const anyFixed = membreRes.changed || titreRes.changed || sujetRes.changed || texteRes.changed || infoRes.changed;
         fb.className = "create-feedback ok";
         fb.textContent = anyFixed
           ? "Orthographe & ponctuation corrigées automatiquement, annonce publiée sur le blog :"
