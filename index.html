@@ -886,12 +886,17 @@
       transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
+    .post[data-interactive="true"] {
+      cursor: pointer;
+    }
+
     .post:hover {
       background: var(--card-hover);
       border-color: var(--border-strong);
     }
 
-    .post.just-published {
+    .post.just-published,
+    .post.is-selected {
       border-color: rgba(232, 121, 249, 0.85);
       box-shadow: 0 0 28px rgba(192, 38, 211, 0.35), 0 14px 32px -22px rgba(0, 0, 0, 0.88);
     }
@@ -1103,6 +1108,13 @@
 
     .post-bot.hide-files .file-slot { display: none; }
 
+    .file-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     a.file-link {
       color: var(--accent-bright);
       font-weight: 600;
@@ -1111,10 +1123,26 @@
 
     a.file-link:hover { text-decoration: underline; }
 
+    .file-open-btn {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(216, 180, 254, 0.35);
+      background: rgba(126, 34, 206, 0.35);
+      color: #ffffff;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .file-open-btn:hover {
+      background: rgba(168, 85, 247, 0.6);
+    }
+
     .file-size-hint {
       font-size: 0.74rem;
       color: var(--dim);
-      margin-left: 4px;
+      margin-left: 2px;
     }
 
     .empty {
@@ -1365,6 +1393,7 @@
 
   <script>
     const STORAGE_KEY = "crf_annonces_v1";
+    const MAX_PERSIST_FILE_BYTES = 400 * 1024;
 
     function getLocalToday() {
       const now = new Date();
@@ -1416,6 +1445,7 @@
     ];
 
     const sessionBlobUrls = new Map();
+    let draftDataUrl = "";
 
     function revokeBlobUrl(key) {
       const existing = sessionBlobUrls.get(key);
@@ -1454,6 +1484,19 @@
       } catch {
         // Ignore storage errors
       }
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve) => {
+        if (!file || file.size > MAX_PERSIST_FILE_BYTES) {
+          resolve("");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
     }
 
     const SPELL_REPLACEMENTS = [
@@ -1612,29 +1655,49 @@
       return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
     }
 
-    function getPostFileInfo(p) {
+    function getPostFileInfo(p, isDraftPreview = false) {
+      if (isDraftPreview && state.draftFile) {
+        const href = sessionBlobUrls.get("draft") || draftDataUrl || "";
+        return {
+          name: state.draftFile.name,
+          sizeLabel: formatFileSize(state.draftFile.size),
+          href,
+          downloadName: state.draftFile.name
+        };
+      }
       if (p.fichier && typeof p.fichier === "object") {
         const name = p.fichier.nom || p.fichier.name || "";
         const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
-        const href = sessionBlobUrls.get(p.id) || p.fichier.href || "";
+        const href = sessionBlobUrls.get(p.id) || p.fichier.dataUrl || p.fichier.href || "";
         return { name, sizeLabel, href, downloadName: name };
       }
       const raw = p.fichier ?? p.zip ?? "";
       if (!raw) return { name: "", sizeLabel: "", href: "", downloadName: "" };
       const name = String(raw);
-      const href = sessionBlobUrls.get(p.id) || name;
+      const href = sessionBlobUrls.get(p.id) || "";
       return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
     }
 
+    function openFileUrl(href, fileName) {
+      if (!href) return;
+      if (href.startsWith("data:")) {
+        fetch(href)
+          .then((res) => res.blob())
+          .then((blob) => {
+            const tempUrl = URL.createObjectURL(blob);
+            window.open(tempUrl, "_blank", "noopener,noreferrer");
+            setTimeout(() => URL.revokeObjectURL(tempUrl), 15000);
+          })
+          .catch(() => {
+            window.open(href, "_blank", "noopener,noreferrer");
+          });
+        return;
+      }
+      window.open(href, "_blank", "noopener,noreferrer");
+    }
+
     function renderFileSlotHTML(p, isDraftPreview = false) {
-      const info = isDraftPreview && state.draftFile
-        ? {
-            name: state.draftFile.name,
-            sizeLabel: formatFileSize(state.draftFile.size),
-            href: sessionBlobUrls.get("draft") || "",
-            downloadName: state.draftFile.name
-          }
-        : getPostFileInfo(p);
+      const info = getPostFileInfo(p, isDraftPreview);
 
       if (!info.name) {
         return `<span>Aucun fichier joint</span>`;
@@ -1642,7 +1705,12 @@
 
       const sizePart = info.sizeLabel ? `<span class="file-size-hint">(${esc(info.sizeLabel)})</span>` : "";
       if (info.href) {
-        return `<a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>${sizePart}`;
+        return `
+          <span class="file-actions">
+            <button type="button" class="file-open-btn" data-open-href="${esc(info.href)}" data-open-name="${esc(info.downloadName)}">Ouvrir</button>
+            <a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>${sizePart}
+          </span>
+        `;
       }
       return `<span>📎 ${esc(info.name)}${sizePart}</span>`;
     }
@@ -1741,7 +1809,7 @@
         : "";
 
       return `
-        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}">
+        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive ? "true" : "false"}">
           <div class="post-top">
             <div class="who">
               <span class="badge-annonce">Annonce</span>
@@ -1818,14 +1886,16 @@
       });
     }
 
-    function updateDraftFileUI() {
+    async function updateDraftFileUI() {
       const labelEl = document.getElementById("a-file-label");
       const clearBtn = document.getElementById("btn-clear-file");
       revokeBlobUrl("draft");
+      draftDataUrl = "";
 
       if (state.draftFile) {
         const url = URL.createObjectURL(state.draftFile);
         sessionBlobUrls.set("draft", url);
+        draftDataUrl = await readFileAsDataUrl(state.draftFile);
         const sz = formatFileSize(state.draftFile.size);
         labelEl.textContent = sz ? `${state.draftFile.name} (${sz})` : state.draftFile.name;
         clearBtn.hidden = false;
@@ -1848,7 +1918,8 @@
         ? {
             nom: state.draftFile.name,
             taille: state.draftFile.size,
-            type: state.draftFile.type || "application/octet-stream"
+            type: state.draftFile.type || "application/octet-stream",
+            dataUrl: draftDataUrl
           }
         : "";
 
@@ -1870,6 +1941,13 @@
       const draft = readActuDraft();
       const previewEl = document.getElementById("a-preview");
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false, isDraftPreview: true });
+
+      previewEl.querySelectorAll(".file-open-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openFileUrl(btn.dataset.openHref, btn.dataset.openName);
+        };
+      });
     }
 
     function initSpaceStars() {
@@ -2323,8 +2401,34 @@
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
 
+      feed.querySelectorAll("article.post[data-id]").forEach((card) => {
+        card.onclick = (e) => {
+          if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
+            return;
+          }
+          const id = card.dataset.id;
+          if (state.openInfoForms.has(id)) {
+            state.openInfoForms.delete(id);
+          } else {
+            state.openInfoForms.add(id);
+          }
+          state.highlightedPostId = id;
+          renderFeed();
+          const inputDetail = document.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
+          if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
+        };
+      });
+
+      feed.querySelectorAll(".file-open-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openFileUrl(btn.dataset.openHref, btn.dataset.openName);
+        };
+      });
+
       feed.querySelectorAll("[data-filter-membre]").forEach((chip) => {
-        chip.onclick = () => {
+        chip.onclick = (e) => {
+          e.stopPropagation();
           const m = chip.dataset.filterMembre;
           state.members.has(m) ? state.members.delete(m) : state.members.add(m);
           renderMembersDropdown();
@@ -2333,7 +2437,8 @@
       });
 
       feed.querySelectorAll("[data-filter-tag]").forEach((pill) => {
-        pill.onclick = () => {
+        pill.onclick = (e) => {
+          e.stopPropagation();
           const t = pill.dataset.filterTag;
           state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
           renderTagsBar();
@@ -2342,7 +2447,8 @@
       });
 
       feed.querySelectorAll(".btn-add-info").forEach((btn) => {
-        btn.onclick = () => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
           const id = btn.dataset.id;
           state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
           renderFeed();
@@ -2352,7 +2458,8 @@
       });
 
       feed.querySelectorAll(".btn-save-info").forEach((btn) => {
-        btn.onclick = () => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
           const id = btn.dataset.id;
           const post = POSTS.find((item) => item.id === id);
           const form = document.getElementById(`info-form-${id}`);
@@ -2470,17 +2577,17 @@
       const out = document.getElementById("a-out");
       const fb = document.getElementById("a-feedback");
 
-      fileInput.addEventListener("change", (e) => {
+      fileInput.addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
         state.draftFile = f;
-        updateDraftFileUI();
+        await updateDraftFileUI();
         renderActuPreview();
       });
 
-      clearFileBtn.addEventListener("click", () => {
+      clearFileBtn.addEventListener("click", async () => {
         fileInput.value = "";
         state.draftFile = null;
-        updateDraftFileUI();
+        await updateDraftFileUI();
         renderActuPreview();
       });
 
@@ -2489,7 +2596,7 @@
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
 
-      document.getElementById("btn-clear-draft").onclick = () => {
+      document.getElementById("btn-clear-draft").onclick = async () => {
         document.getElementById("a-membre").value = "";
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
@@ -2503,7 +2610,7 @@
         fb.className = "create-feedback";
         out.hidden = true;
         btnCopy.hidden = true;
-        updateDraftFileUI();
+        await updateDraftFileUI();
         renderDraftTagPicker();
         renderActuPreview();
       };
@@ -2574,12 +2681,12 @@
         renderFeed();
       };
 
-      document.getElementById("btn-reset-data").onclick = () => {
+      document.getElementById("btn-reset-data").onclick = async () => {
         localStorage.removeItem(STORAGE_KEY);
         revokeAllBlobUrls();
         fileInput.value = "";
         state.draftFile = null;
-        updateDraftFileUI();
+        await updateDraftFileUI();
         POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
         state.members.clear();
         state.mode = "any";
@@ -2610,7 +2717,7 @@
         }
       };
 
-      document.getElementById("btn-publish-actu").onclick = () => {
+      document.getElementById("btn-publish-actu").onclick = async () => {
         const membreRes = formatReadableLine(document.getElementById("a-membre").value);
         const membre = membreRes.text;
         const date = dateInput.value || getLocalToday();
@@ -2643,11 +2750,13 @@
         if (state.draftFile) {
           const blobUrl = URL.createObjectURL(state.draftFile);
           sessionBlobUrls.set(postId, blobUrl);
+          const persistedDataUrl = draftDataUrl || (await readFileAsDataUrl(state.draftFile));
           fichierPayload = {
             nom: state.draftFile.name,
             taille: state.draftFile.size,
             tailleLabel: formatFileSize(state.draftFile.size),
-            type: state.draftFile.type || "application/octet-stream"
+            type: state.draftFile.type || "application/octet-stream",
+            dataUrl: persistedDataUrl
           };
         }
 
@@ -2665,6 +2774,7 @@
 
         POSTS.unshift(nouvelleAnnonce);
         state.highlightedPostId = postId;
+        state.openInfoForms.add(postId);
         savePosts();
         renderMembersDropdown();
         renderTagsBar();
