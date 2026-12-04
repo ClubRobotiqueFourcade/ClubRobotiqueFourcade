@@ -6,23 +6,23 @@
   <title>Club Robotique Fourcade — Annonces &amp; Blog</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-base: #04020b;
       --violet-glow: 1;
       --font-scale: 1;
-      --card: rgba(16, 9, 34, 0.78);
-      --card-elev: rgba(24, 14, 52, 0.88);
-      --card-hover: rgba(35, 20, 74, 0.92);
-      --border: rgba(192, 132, 252, 0.24);
-      --border-strong: rgba(216, 180, 254, 0.58);
+      --card: rgba(17, 10, 36, 0.82);
+      --card-elev: rgba(25, 15, 54, 0.90);
+      --card-hover: rgba(36, 21, 76, 0.94);
+      --border: rgba(192, 132, 252, 0.26);
+      --border-strong: rgba(216, 180, 254, 0.62);
       --text: #f8fafc;
-      --muted: #ddd6fe;
-      --dim: #a78bfa;
+      --muted: #e2d9ff;
+      --dim: #b39ddb;
       --accent: #a855f7;
       --accent-bright: #f3e8ff;
-      --accent-soft: rgba(168, 85, 247, 0.16);
+      --accent-soft: rgba(168, 85, 247, 0.18);
       --ok: #4ade80;
       --err: #f87171;
       --radius: 16px;
@@ -38,16 +38,16 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       background-color: var(--bg-base);
       color: var(--text);
       line-height: 1.5;
-      letter-spacing: -0.005em;
+      letter-spacing: -0.006em;
       overflow-x: hidden;
     }
 
-    h1, h2, h3, .brand-title {
-      font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    h1, h2, h3, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-auteur, .date-badge {
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
     }
 
     .bg-nebula {
@@ -95,13 +95,46 @@
       padding: 20px 16px 64px;
     }
 
-    .feed-bar {
+    /* Barre d'action principale placée bien en vue en haut */
+    .action-strip {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
+      padding: 12px 16px;
       margin-bottom: 12px;
+      border-radius: var(--radius);
+      background: var(--card-elev);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 16px 36px -20px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .action-strip-hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-cta {
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      letter-spacing: 0.01em;
+      border-radius: 12px;
+      box-shadow: 0 0 24px rgba(217, 70, 239, 0.45), 0 8px 20px -6px rgba(126, 34, 206, 0.75);
+    }
+
+    .btn-cta:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(232, 121, 249, 0.65), 0 10px 24px -6px rgba(147, 51, 234, 0.85);
     }
 
     .panel {
@@ -129,12 +162,12 @@
       gap: 8px;
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid rgba(192, 132, 252, 0.14);
+      border-bottom: 1px solid rgba(192, 132, 252, 0.16);
     }
 
     .panel-title {
       margin: 0;
-      font-size: 0.94rem;
+      font-size: 0.96rem;
       font-weight: 700;
       color: var(--accent-bright);
     }
@@ -165,9 +198,9 @@
       font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
 
     select,
@@ -178,24 +211,24 @@
       width: 100%;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: rgba(7, 4, 16, 0.84);
+      background: rgba(7, 4, 16, 0.88);
       color: var(--text);
-      font-family: "Inter", system-ui, sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       font-size: 0.9rem;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
     }
 
     select,
     input[type="text"],
     input[type="search"],
     input[type="date"] {
-      height: 36px;
-      padding: 0 11px;
+      height: 38px;
+      padding: 0 12px;
     }
 
     textarea {
-      min-height: 68px;
-      padding: 8px 11px;
+      min-height: 70px;
+      padding: 9px 12px;
       resize: vertical;
     }
 
@@ -204,7 +237,8 @@
     textarea:focus {
       outline: none;
       border-color: var(--accent-bright);
-      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.24);
+      background: rgba(11, 6, 24, 0.95);
+      box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25);
     }
 
     input[type="range"] {
@@ -217,8 +251,12 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      min-height: 36px;
-      font-size: 0.88rem;
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 4, 16, 0.55);
+      border: 1px solid rgba(192, 132, 252, 0.14);
+      font-size: 0.86rem;
       color: var(--text);
       cursor: pointer;
     }
@@ -233,7 +271,7 @@
     .tag-picker-box {
       padding: 12px 14px;
       border-radius: var(--radius-sm);
-      background: rgba(8, 4, 18, 0.72);
+      background: rgba(8, 4, 18, 0.75);
       border: 1px solid var(--border);
       margin-bottom: 12px;
     }
@@ -250,7 +288,7 @@
     .tag-counter {
       font-size: 0.76rem;
       font-weight: 700;
-      padding: 2px 9px;
+      padding: 2px 10px;
       border-radius: 999px;
       background: rgba(168, 85, 247, 0.18);
       color: var(--accent-bright);
@@ -288,19 +326,19 @@
     }
 
     .tag-empty-hint {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--dim);
       font-style: italic;
     }
 
     .tag-btn {
       border: 1px solid var(--border);
-      background: rgba(10, 6, 23, 0.72);
+      background: rgba(10, 6, 23, 0.78);
       color: var(--muted);
-      padding: 4px 11px;
+      padding: 4px 12px;
       border-radius: 999px;
       font-size: 0.8rem;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       transition: all 0.14s ease;
     }
@@ -321,7 +359,7 @@
       border-color: transparent;
       color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 4px 14px rgba(192, 38, 211, 0.35);
+      box-shadow: 0 4px 14px rgba(192, 38, 211, 0.38);
     }
 
     .foot-bar {
@@ -331,7 +369,7 @@
       gap: 10px;
       flex-wrap: wrap;
       padding-top: 10px;
-      border-top: 1px solid rgba(192, 132, 252, 0.14);
+      border-top: 1px solid rgba(192, 132, 252, 0.15);
       font-size: 0.82rem;
       color: var(--dim);
     }
@@ -344,11 +382,10 @@
 
     .btn {
       border: 1px solid var(--border);
-      background: rgba(33, 18, 66, 0.84);
+      background: rgba(34, 19, 68, 0.88);
       color: var(--text);
-      padding: 7px 13px;
+      padding: 7px 14px;
       border-radius: var(--radius-sm);
-      font-family: "Inter", system-ui, sans-serif;
       font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
@@ -367,11 +404,10 @@
     }
 
     .btn-grad {
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
       background: linear-gradient(135deg, #7e22ce, #c084fc, #e879f9);
       color: #ffffff;
       font-weight: 700;
-      box-shadow: 0 6px 18px -6px rgba(192, 132, 252, 0.55);
     }
 
     .btn-grad:hover { filter: brightness(1.08); }
@@ -387,7 +423,7 @@
       font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--dim);
     }
 
@@ -418,7 +454,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 20px;
+      padding: 18px 22px;
       backdrop-filter: blur(14px);
       box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       transition: all 0.15s ease;
@@ -453,43 +489,43 @@
     }
 
     .badge-annonce {
-      padding: 2px 9px;
+      padding: 2px 10px;
       border-radius: 999px;
-      background: rgba(232, 121, 249, 0.16);
-      border: 1px solid rgba(232, 121, 249, 0.36);
-      color: #f5d0fe;
+      background: rgba(232, 121, 249, 0.18);
+      border: 1px solid rgba(232, 121, 249, 0.42);
+      color: #fae8ff;
       font-weight: 700;
       font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
     }
 
     .chip-auteur {
-      padding: 2px 10px;
+      padding: 2px 11px;
       border-radius: 999px;
-      background: linear-gradient(135deg, rgba(147, 51, 234, 0.36), rgba(192, 132, 252, 0.22));
-      border: 1px solid rgba(216, 180, 254, 0.4);
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.4), rgba(192, 132, 252, 0.24));
+      border: 1px solid rgba(216, 180, 254, 0.45);
       color: #ffffff;
       font-weight: 700;
       font-size: 0.78rem;
     }
 
     .date-badge {
-      padding: 2px 9px;
+      padding: 2px 10px;
       border-radius: 999px;
-      background: rgba(9, 5, 20, 0.72);
+      background: rgba(9, 5, 20, 0.76);
       border: 1px solid var(--border);
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       color: var(--muted);
       font-weight: 600;
     }
 
     .post-title {
       margin: 0 0 6px;
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       font-weight: 700;
       color: #ffffff;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
 
     .post-sujet {
@@ -497,11 +533,11 @@
       align-items: center;
       gap: 6px;
       margin: 0 0 10px;
-      padding: 4px 11px;
+      padding: 4px 12px;
       border-radius: 8px;
-      background: rgba(168, 85, 247, 0.14);
-      border: 1px solid rgba(192, 132, 252, 0.24);
-      font-size: 0.83rem;
+      background: rgba(168, 85, 247, 0.15);
+      border: 1px solid rgba(192, 132, 252, 0.26);
+      font-size: 0.84rem;
       color: var(--accent-bright);
     }
 
@@ -513,7 +549,7 @@
     .post-body {
       margin: 0 0 12px;
       white-space: pre-line;
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       color: #f1f5f9;
     }
 
@@ -521,7 +557,7 @@
       margin: 0 0 12px;
       padding: 10px 14px;
       border-radius: var(--radius-sm);
-      background: rgba(9, 5, 20, 0.72);
+      background: rgba(9, 5, 20, 0.76);
       border-left: 3px solid var(--accent);
     }
 
@@ -530,7 +566,7 @@
       font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--accent-bright);
     }
 
@@ -540,7 +576,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      font-size: 0.86rem;
+      font-size: 0.87rem;
       color: var(--muted);
     }
 
@@ -555,7 +591,7 @@
       margin-top: 10px;
       padding: 12px;
       border-radius: var(--radius-sm);
-      background: rgba(7, 4, 16, 0.85);
+      background: rgba(7, 4, 16, 0.88);
       border: 1px solid var(--border);
     }
 
@@ -596,7 +632,7 @@
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent-bright);
-      border: 1px solid rgba(216, 180, 254, 0.26);
+      border: 1px solid rgba(216, 180, 254, 0.28);
       font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
@@ -604,7 +640,7 @@
     }
 
     .tag-pill:hover {
-      background: rgba(168, 85, 247, 0.3);
+      background: rgba(168, 85, 247, 0.32);
       color: #ffffff;
     }
 
@@ -615,7 +651,7 @@
       gap: 8px;
       flex-wrap: wrap;
       padding-top: 10px;
-      border-top: 1px solid rgba(192, 132, 252, 0.12);
+      border-top: 1px solid rgba(192, 132, 252, 0.14);
       font-size: 0.8rem;
       color: var(--dim);
     }
@@ -651,43 +687,12 @@
   <canvas id="cursor-canvas" aria-hidden="true"></canvas>
 
   <div class="wrap">
-    <section class="panel" aria-label="Filtres">
-      <div class="grid-3">
-        <div>
-          <label for="f-search">Recherche</label>
-          <input id="f-search" type="search" placeholder="Titre, sujet, texte, auteur..." />
-        </div>
-        <div>
-          <label for="f-from">Auteur</label>
-          <select id="f-from"><option value="">Tous les auteurs</option></select>
-        </div>
-        <div>
-          <label for="f-mode">Filtre tags</label>
-          <select id="f-mode">
-            <option value="any">Au moins un tag</option>
-            <option value="all">Tous les tags sélectionnés</option>
-          </select>
-        </div>
+    <div class="action-strip">
+      <span class="action-strip-hint">Fil d'annonces &amp; notes techniques</span>
+      <div class="action-buttons">
+        <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
+        <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu">+ Nouvelle annonce</button>
       </div>
-
-      <div class="tags-header">
-        <label style="margin: 0;">Vos tags</label>
-        <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
-      </div>
-      <div class="tags-bar" id="f-tags"></div>
-
-      <div class="foot-bar">
-        <div class="foot-actions">
-          <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
-          <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
-        </div>
-        <span id="count"></span>
-      </div>
-    </section>
-
-    <div class="feed-bar">
-      <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
-      <button type="button" class="btn btn-grad" id="btn-create-actu">+ Nouvelle annonce</button>
     </div>
 
     <section class="panel drawer" id="settings-panel" aria-label="Paramètres">
@@ -795,6 +800,40 @@
       <div class="preview-wrap">
         <p class="preview-label">Aperçu de l'annonce</p>
         <div id="a-preview"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Filtres">
+      <div class="grid-3">
+        <div>
+          <label for="f-search">Recherche</label>
+          <input id="f-search" type="search" placeholder="Titre, sujet, texte, auteur..." />
+        </div>
+        <div>
+          <label for="f-from">Auteur</label>
+          <select id="f-from"><option value="">Tous les auteurs</option></select>
+        </div>
+        <div>
+          <label for="f-mode">Filtre tags</label>
+          <select id="f-mode">
+            <option value="any">Au moins un tag</option>
+            <option value="all">Tous les tags sélectionnés</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tags-header">
+        <label style="margin: 0;">Vos tags</label>
+        <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
+      </div>
+      <div class="tags-bar" id="f-tags"></div>
+
+      <div class="foot-bar">
+        <div class="foot-actions">
+          <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+          <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
+        </div>
+        <span id="count"></span>
       </div>
     </section>
 
@@ -1057,7 +1096,6 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Arrière-plan spatial : étoiles blanches sur 2 plans + parallaxe et léger écartement autour du curseur */
     function initSpaceStars() {
       const canvas = document.getElementById("space-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
@@ -1155,7 +1193,6 @@
       requestAnimationFrame(renderStars);
     }
 
-    /* VFX souris : ruban dégradé violet/rose/blanc, halo doux et particules légères */
     function initCursorVFX() {
       const canvas = document.getElementById("cursor-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
@@ -1181,19 +1218,19 @@
       function addSparks(x, y, count) {
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 25 + Math.random() * 65;
+          const speed = 22 + Math.random() * 58;
           sparks.push({
             x,
             y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            r: 1.1 + Math.random() * 1.7,
+            r: 1 + Math.random() * 1.5,
             rgb: colors[Math.floor(Math.random() * colors.length)],
             age: 0,
-            life: 0.34 + Math.random() * 0.22
+            life: 0.3 + Math.random() * 0.2
           });
         }
-        if (sparks.length > 75) sparks.splice(0, sparks.length - 75);
+        if (sparks.length > 65) sparks.splice(0, sparks.length - 65);
       }
 
       window.addEventListener("mousemove", (e) => {
@@ -1211,8 +1248,8 @@
         if (!state.trailEnabled) return;
         const now = performance.now();
         const moveDist = prevX > -1000 ? Math.hypot(e.clientX - prevX, e.clientY - prevY) : 0;
-        if (now - lastSpark > 36 && moveDist > 4) {
-          addSparks(e.clientX, e.clientY, moveDist > 22 ? 2 : 1);
+        if (now - lastSpark > 40 && moveDist > 5) {
+          addSparks(e.clientX, e.clientY, moveDist > 24 ? 2 : 1);
           lastSpark = now;
         }
       }, { passive: true });
@@ -1229,7 +1266,7 @@
           tipX = e.clientX;
           tipY = e.clientY;
         }
-        if (state.trailEnabled) addSparks(e.clientX, e.clientY, 7);
+        if (state.trailEnabled) addSparks(e.clientX, e.clientY, 6);
       }, { passive: true });
 
       function draw(now) {
@@ -1246,10 +1283,10 @@
           const last = trail[trail.length - 1];
           if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 2) {
             trail.push({ x: tipX, y: tipY, time: now });
-            if (trail.length > 26) trail.shift();
+            if (trail.length > 22) trail.shift();
           }
 
-          while (trail.length && now - trail[0].time > 240) {
+          while (trail.length && now - trail[0].time > 200) {
             trail.shift();
           }
 
@@ -1261,15 +1298,15 @@
               const p0 = trail[i - 1];
               const p1 = trail[i];
               const progress = i / trail.length;
-              const fade = Math.max(0, 1 - (now - p1.time) / 240) * progress;
+              const fade = Math.max(0, 1 - (now - p1.time) / 200) * progress;
               if (fade <= 0.02) continue;
 
               const rgb = progress > 0.65 ? "240, 171, 252" : "192, 132, 252";
               ctx.beginPath();
               ctx.moveTo(p0.x, p0.y);
               ctx.lineTo(p1.x, p1.y);
-              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.48).toFixed(3)})`;
-              ctx.lineWidth = Math.max(1.4, fade * 7.5);
+              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.42).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.2, fade * 6);
               ctx.stroke();
             }
 
@@ -1278,19 +1315,10 @@
             for (let i = 1; i < trail.length; i++) {
               ctx.lineTo(trail[i].x, trail[i].y);
             }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-            ctx.lineWidth = 1.75;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+            ctx.lineWidth = 1.5;
             ctx.stroke();
           }
-
-          const halo = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 22);
-          halo.addColorStop(0, "rgba(243, 232, 255, 0.24)");
-          halo.addColorStop(0.55, "rgba(192, 132, 252, 0.10)");
-          halo.addColorStop(1, "rgba(192, 132, 252, 0)");
-          ctx.beginPath();
-          ctx.arc(tipX, tipY, 22, 0, Math.PI * 2);
-          ctx.fillStyle = halo;
-          ctx.fill();
         }
 
         if (state.trailEnabled && sparks.length) {
@@ -1307,7 +1335,7 @@
             sp.vx *= Math.exp(-5 * dt);
             sp.vy *= Math.exp(-5 * dt);
 
-            const alpha = (1 - t) * 0.85;
+            const alpha = (1 - t) * 0.8;
             ctx.beginPath();
             ctx.arc(sp.x, sp.y, Math.max(0.5, sp.r * (1 - t * 0.55)), 0, Math.PI * 2);
             ctx.fillStyle = `rgba(${sp.rgb}, ${alpha.toFixed(3)})`;
@@ -1519,9 +1547,13 @@
       };
 
       document.getElementById("btn-create-actu").onclick = () => {
-        document.getElementById("create-actu-panel").classList.toggle("open");
-        renderDraftTagPicker();
-        renderActuPreview();
+        const panel = document.getElementById("create-actu-panel");
+        panel.classList.toggle("open");
+        if (panel.classList.contains("open")) {
+          renderDraftTagPicker();
+          renderActuPreview();
+          document.getElementById("a-auteur").focus();
+        }
       };
 
       document.getElementById("f-search").oninput = (e) => { state.search = e.target.value; renderFeed(); };
@@ -1543,10 +1575,17 @@
       document.getElementById("btn-reset-data").onclick = () => {
         localStorage.removeItem(STORAGE_KEY);
         POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
+        state.search = "";
+        state.from = "";
+        state.mode = "any";
         state.tags.clear();
         state.draftTags.clear();
         state.customTagPool.clear();
         state.openInfoForms.clear();
+        document.getElementById("f-search").value = "";
+        document.getElementById("f-mode").value = "any";
+        document.getElementById("opt-font").value = "1";
+        document.documentElement.style.setProperty("--font-scale", "1");
         fillSelects();
         renderTagsBar();
         renderDraftTagPicker();
