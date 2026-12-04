@@ -82,6 +82,7 @@
       width: 100vw;
       height: 100vh;
       pointer-events: none;
+      will-change: transform;
     }
 
     #star-grid { z-index: 1; }
@@ -1051,33 +1052,39 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Gouttes blanches flottant comme dans l'eau + traînées blanches au passage de la souris */
+    /* Gouttes blanches fluides avec rappel renforcé vers leur zone d'origine + traînées blanches légères */
     function initWhiteDots() {
       const canvas = document.getElementById("star-grid");
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { alpha: true });
       let dots = [];
 
       function buildDots() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         const w = window.innerWidth;
         const h = window.innerHeight;
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(180, Math.max(75, Math.floor((w * h) / 7800)));
-        dots = Array.from({ length: count }, () => ({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
-          r: 2.4 + Math.random() * 3.2,
-          baseAlpha: 0.42 + Math.random() * 0.52,
-          phase: Math.random() * Math.PI * 2,
-          freq: 0.00055 + Math.random() * 0.00075,
-          trail: [],
-          wake: 0
-        }));
+        const count = Math.min(120, Math.max(55, Math.floor((w * h) / 11500)));
+        dots = Array.from({ length: count }, () => {
+          const ax = Math.random() * w;
+          const ay = Math.random() * h;
+          return {
+            anchorX: ax,
+            anchorY: ay,
+            x: ax,
+            y: ay,
+            vx: 0,
+            vy: 0,
+            r: 2.3 + Math.random() * 2.7,
+            baseAlpha: 0.44 + Math.random() * 0.48,
+            phase: Math.random() * Math.PI * 2,
+            freq: 0.0005 + Math.random() * 0.0006,
+            trail: [],
+            wake: 0
+          };
+        });
       }
 
       buildDots();
@@ -1088,18 +1095,30 @@
         const h = window.innerHeight;
         ctx.clearRect(0, 0, w, h);
 
-        state.mouseVx *= 0.86;
-        state.mouseVy *= 0.86;
+        state.mouseVx *= 0.84;
+        state.mouseVy *= 0.84;
 
         if (state.dotsEnabled) {
-          const touchRadius = 155;
+          const touchRadius = 150;
+          ctx.lineCap = "round";
 
           for (const d of dots) {
-            const flowX = Math.cos(d.y * 0.0042 + now * d.freq + d.phase) * 0.022;
-            const flowY = Math.sin(d.x * 0.0042 - now * d.freq * 0.85 + d.phase) * 0.022;
-            d.vx += flowX;
-            d.vy += flowY;
+            // Petit flottement doux autour de l'ancre
+            const driftX = Math.cos(now * d.freq + d.phase) * 7;
+            const driftY = Math.sin(now * d.freq * 0.85 + d.phase) * 7;
+            const targetX = d.anchorX + driftX;
+            const targetY = d.anchorY + driftY;
 
+            // Rappel progressif : plus le point s'éloigne de sa cible, plus il est ramené fort
+            const pullX = targetX - d.x;
+            const pullY = targetY - d.y;
+            const distFromHome = Math.hypot(pullX, pullY);
+            const springStrength = 0.022 + Math.min(0.055, distFromHome * 0.00022);
+
+            d.vx += pullX * springStrength;
+            d.vy += pullY * springStrength;
+
+            // Remous au passage de la souris
             const dx = d.x - state.mouseX;
             const dy = d.y - state.mouseY;
             const dist = Math.hypot(dx, dy);
@@ -1107,78 +1126,56 @@
             let proximity = 0;
             if (dist < touchRadius && dist > 0.001) {
               proximity = 1 - dist / touchRadius;
-              const swirlX = -dy / dist;
-              const swirlY = dx / dist;
-              const pushForce = proximity * proximity * 2.4;
-              const swirlForce = proximity * 0.65;
-
-              d.vx += (dx / dist) * pushForce + swirlX * swirlForce + state.mouseVx * proximity * 0.14;
-              d.vy += (dy / dist) * pushForce + swirlY * swirlForce + state.mouseVy * proximity * 0.14;
+              const push = proximity * proximity * 2.1;
+              d.vx += (dx / dist) * push + state.mouseVx * proximity * 0.11;
+              d.vy += (dy / dist) * push + state.mouseVy * proximity * 0.11;
               d.wake = Math.max(d.wake, proximity);
             }
 
-            d.vx *= 0.935;
-            d.vy *= 0.935;
+            d.vx *= 0.9;
+            d.vy *= 0.9;
 
-            const maxSpeed = 5.5;
-            const speed = Math.hypot(d.vx, d.vy);
-            if (speed > maxSpeed) {
-              d.vx = (d.vx / speed) * maxSpeed;
-              d.vy = (d.vy / speed) * maxSpeed;
-            }
+            // Ramène doucement vers l'écran si poussé très loin
+            if (d.x < -80) d.vx += 0.35;
+            if (d.x > w + 80) d.vx -= 0.35;
+            if (d.y < -80) d.vy += 0.35;
+            if (d.y > h + 80) d.vy -= 0.35;
 
             d.x += d.vx;
             d.y += d.vy;
 
-            let wrapped = false;
-            if (d.x < -30) { d.x = w + 30; wrapped = true; }
-            if (d.x > w + 30) { d.x = -30; wrapped = true; }
-            if (d.y < -30) { d.y = h + 30; wrapped = true; }
-            if (d.y > h + 30) { d.y = -30; wrapped = true; }
-            if (wrapped) d.trail.length = 0;
-
-            if (d.wake > 0.03 || speed > 0.32) {
-              const strength = Math.max(d.wake, Math.min(1, speed / 2.6));
-              d.trail.push({ x: d.x, y: d.y, time: now, strength });
-              if (d.trail.length > 36) d.trail.shift();
+            const speed = Math.hypot(d.vx, d.vy);
+            if (d.wake > 0.04 || speed > 0.45) {
+              d.trail.push({ x: d.x, y: d.y, time: now, strength: Math.max(d.wake, Math.min(1, speed / 3)) });
+              if (d.trail.length > 18) d.trail.shift();
             }
-            d.wake *= 0.955;
+            d.wake *= 0.93;
 
-            while (d.trail.length && now - d.trail[0].time > 780) {
+            while (d.trail.length && now - d.trail[0].time > 520) {
               d.trail.shift();
             }
 
+            // Traînée blanche fluide légère
             if (d.trail.length > 1) {
-              ctx.save();
-              ctx.lineCap = "round";
-              ctx.lineJoin = "round";
-
               for (let i = 1; i < d.trail.length; i++) {
                 const p0 = d.trail[i - 1];
                 const p1 = d.trail[i];
-                const age = (now - p1.time) / 780;
-                const fade = Math.max(0, 1 - age);
-                const alpha = fade * fade * p1.strength * 0.85;
-                if (alpha <= 0.01) continue;
+                const ratio = i / d.trail.length;
+                const ageFade = Math.max(0, 1 - (now - p1.time) / 520);
+                const alpha = ratio * ageFade * p1.strength * 0.72;
+                if (alpha <= 0.02) continue;
 
                 ctx.beginPath();
                 ctx.moveTo(p0.x, p0.y);
                 ctx.lineTo(p1.x, p1.y);
                 ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-                ctx.lineWidth = Math.max(1.2, fade * (d.r * 1.65 + p1.strength * 2.2));
+                ctx.lineWidth = Math.max(1, ratio * d.r * 1.45);
                 ctx.stroke();
               }
-              ctx.restore();
             }
 
-            const pulse = 0.65 + 0.35 * Math.sin(now * 0.0018 + d.phase);
-            const radius = d.r + proximity * 2.6 + d.wake * 0.9;
-            const alpha = Math.min(1, d.baseAlpha * pulse + proximity * 0.42);
-
-            ctx.beginPath();
-            ctx.arc(d.x, d.y, radius * (1.85 + proximity * 0.9), 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${(0.06 + proximity * 0.16).toFixed(3)})`;
-            ctx.fill();
+            const radius = d.r + proximity * 2.2;
+            const alpha = Math.min(1, d.baseAlpha + proximity * 0.35);
 
             ctx.beginPath();
             ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
@@ -1193,18 +1190,13 @@
       requestAnimationFrame(renderDots);
     }
 
-    /* Effet souris VFX : ruban néon fluide + particules lumineuses scintillantes */
+    /* Effet souris VFX léger et ultra-fluide : ruban lumineux + étincelles */
     function initRainbowTrail() {
       const canvas = document.getElementById("rainbow-trail");
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { alpha: true });
       const ribbon = [];
       const sparks = [];
-      const palette = [
-        "245, 208, 254", // rose-violet clair
-        "192, 132, 252", // violet néon
-        "232, 121, 249", // magenta lumineux
-        "255, 255, 255"  // blanc pur
-      ];
+      const palette = ["245, 208, 254", "192, 132, 252", "232, 121, 249", "255, 255, 255"];
 
       let tipX = null;
       let tipY = null;
@@ -1212,9 +1204,9 @@
       let lastSparkTime = 0;
 
       function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
@@ -1222,24 +1214,21 @@
       window.addEventListener("resize", resize);
 
       function spawnSparks(x, y, vx, vy, count) {
-        const speed = Math.hypot(vx, vy);
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const burst = 0.4 + Math.random() * (1.4 + Math.min(2.2, speed * 0.05));
+          const speed = 0.5 + Math.random() * 1.6;
           sparks.push({
-            x: x + (Math.random() - 0.5) * 10,
-            y: y + (Math.random() - 0.5) * 10,
-            vx: Math.cos(angle) * burst + vx * 0.04,
-            vy: Math.sin(angle) * burst + vy * 0.04 - 0.18,
-            size: 1.2 + Math.random() * 2.4,
+            x,
+            y,
+            vx: Math.cos(angle) * speed + vx * 0.03,
+            vy: Math.sin(angle) * speed + vy * 0.03,
+            size: 1.2 + Math.random() * 2,
             rgb: palette[Math.floor(Math.random() * palette.length)],
             born: performance.now(),
-            life: 440 + Math.random() * 380
+            life: 380 + Math.random() * 240
           });
         }
-        if (sparks.length > 160) {
-          sparks.splice(0, sparks.length - 160);
-        }
+        if (sparks.length > 90) sparks.splice(0, sparks.length - 90);
       }
 
       window.addEventListener("mousemove", (e) => {
@@ -1259,14 +1248,13 @@
         }
 
         if (!state.trailEnabled) return;
-
         const now = performance.now();
         const speed = Math.hypot(state.mouseVx, state.mouseVy);
-        if (now - lastSparkTime > 22 && speed > 1.5) {
-          spawnSparks(e.clientX, e.clientY, state.mouseVx, state.mouseVy, speed > 14 ? 3 : 1);
+        if (now - lastSparkTime > 32 && speed > 2) {
+          spawnSparks(e.clientX, e.clientY, state.mouseVx, state.mouseVy, speed > 16 ? 2 : 1);
           lastSparkTime = now;
         }
-      });
+      }, { passive: true });
 
       window.addEventListener("click", (e) => {
         state.mouseX = e.clientX;
@@ -1276,86 +1264,52 @@
           tipY = e.clientY;
           hasPointer = true;
         }
-        if (state.trailEnabled) {
-          spawnSparks(e.clientX, e.clientY, 0, -2, 12);
-        }
-      });
+        if (state.trailEnabled) spawnSparks(e.clientX, e.clientY, 0, -1.5, 8);
+      }, { passive: true });
 
       function draw(now) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        ctx.clearRect(0, 0, w, h);
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
         if (state.trailEnabled && hasPointer && tipX !== null && tipY !== null) {
-          // Interpolation ultra-fluide de la tête du ruban vers la souris
-          tipX += (state.mouseX - tipX) * 0.42;
-          tipY += (state.mouseY - tipY) * 0.42;
+          tipX += (state.mouseX - tipX) * 0.45;
+          tipY += (state.mouseY - tipY) * 0.45;
 
-          const lastPt = ribbon[ribbon.length - 1];
-          if (!lastPt || Math.hypot(tipX - lastPt.x, tipY - lastPt.y) > 1.2) {
+          const last = ribbon[ribbon.length - 1];
+          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 2) {
             ribbon.push({ x: tipX, y: tipY, time: now });
+            if (ribbon.length > 28) ribbon.shift();
           }
 
-          while (ribbon.length && now - ribbon[0].time > 340) {
+          while (ribbon.length && now - ribbon[0].time > 260) {
             ribbon.shift();
           }
 
           if (ribbon.length > 1) {
-            ctx.save();
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            // Couche 1 : Halo néon violet/magenta large et doux
-            for (let i = 1; i < ribbon.length; i++) {
-              const p0 = ribbon[i - 1];
-              const p1 = ribbon[i];
-              const age = (now - p1.time) / 340;
-              const t = i / ribbon.length;
-              const fade = Math.max(0, 1 - age) * t;
-              if (fade <= 0.01) continue;
-
-              ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y);
-              ctx.lineTo(p1.x, p1.y);
-              ctx.strokeStyle = `rgba(192, 132, 252, ${(fade * 0.34).toFixed(3)})`;
-              ctx.lineWidth = Math.max(2, fade * 16);
-              ctx.stroke();
-            }
-
-            // Couche 2 : Cœur blanc-rose lumineux et précis
-            for (let i = 1; i < ribbon.length; i++) {
-              const p0 = ribbon[i - 1];
-              const p1 = ribbon[i];
-              const age = (now - p1.time) / 340;
-              const t = i / ribbon.length;
-              const fade = Math.max(0, 1 - age) * t;
-              if (fade <= 0.01) continue;
-
-              ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y);
-              ctx.lineTo(p1.x, p1.y);
-              ctx.strokeStyle = `rgba(255, 255, 255, ${(fade * 0.88).toFixed(3)})`;
-              ctx.lineWidth = Math.max(0.8, fade * 4.2);
-              ctx.stroke();
-            }
-
-            // Pointe lumineuse douce sous le curseur
-            const headGlow = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 22);
-            headGlow.addColorStop(0, "rgba(255, 255, 255, 0.55)");
-            headGlow.addColorStop(0.45, "rgba(216, 180, 254, 0.24)");
-            headGlow.addColorStop(1, "rgba(168, 85, 247, 0)");
+            // Un seul ruban lisse en 1 passage rapide
             ctx.beginPath();
-            ctx.arc(tipX, tipY, 22, 0, Math.PI * 2);
-            ctx.fillStyle = headGlow;
-            ctx.fill();
+            ctx.moveTo(ribbon[0].x, ribbon[0].y);
+            for (let i = 1; i < ribbon.length; i++) {
+              ctx.lineTo(ribbon[i].x, ribbon[i].y);
+            }
+            ctx.strokeStyle = "rgba(216, 180, 254, 0.35)";
+            ctx.lineWidth = 10;
+            ctx.stroke();
 
-            ctx.restore();
+            ctx.beginPath();
+            ctx.moveTo(ribbon[0].x, ribbon[0].y);
+            for (let i = 1; i < ribbon.length; i++) {
+              ctx.lineTo(ribbon[i].x, ribbon[i].y);
+            }
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
           }
         }
 
-        // Particules & étincelles flottantes
         if (state.trailEnabled && sparks.length) {
-          ctx.save();
           for (let i = sparks.length - 1; i >= 0; i--) {
             const s = sparks[i];
             const elapsed = now - s.born;
@@ -1364,24 +1318,17 @@
               continue;
             }
             const progress = elapsed / s.life;
-            const alpha = Math.pow(1 - progress, 1.5) * 0.9;
+            const alpha = (1 - progress) * 0.85;
             s.x += s.vx;
             s.y += s.vy;
-            s.vx *= 0.96;
-            s.vy *= 0.96;
 
-            const r = Math.max(0.4, s.size * (1 - progress * 0.65));
             ctx.beginPath();
-            ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${s.rgb}, ${alpha.toFixed(3)})`;
+            ctx.arc(s.x, s.y, Math.max(0.5, s.size * (1 - progress * 0.6)), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${s.rgb}, ${alpha.toFixed(2)})`;
             ctx.fill();
           }
-          ctx.restore();
         }
 
-        // Garde les dimensions référencées proprement en cas de redimensionnement
-        void w;
-        void h;
         requestAnimationFrame(draw);
       }
 
