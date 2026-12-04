@@ -96,41 +96,13 @@
       padding: 20px 16px 64px;
     }
 
-    header.topbar {
+    .feed-bar {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding: 16px 20px;
-      border-radius: var(--radius);
-      background: var(--card-elev);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      margin-bottom: 12px;
-      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: 1.3rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(95deg, #ffffff 0%, #e9d5ff 50%, #f0abfc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .sub {
-      margin: 2px 0 0;
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .header-actions {
-      display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      margin-bottom: 12px;
     }
 
     .panel {
@@ -672,16 +644,37 @@
   <canvas id="rainbow-trail" aria-hidden="true"></canvas>
 
   <div class="wrap">
-    <header class="topbar">
-      <div>
-        <h1 class="brand-title">Club Robotique Fourcade</h1>
-        <p class="sub">Annonces du club • Auteur, date &amp; sujet • Tags libres (1 à 5) • Archives .zip</p>
+    <section class="panel" aria-label="Filtres">
+      <div class="grid-2">
+        <div>
+          <label for="f-from">Auteur</label>
+          <select id="f-from"><option value="">Tous les auteurs</option></select>
+        </div>
+        <div>
+          <label for="f-mode">Filtre tags</label>
+          <select id="f-mode">
+            <option value="any">Au moins un tag</option>
+            <option value="all">Tous les tags sélectionnés</option>
+          </select>
+        </div>
       </div>
-      <div class="header-actions">
-        <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
-        <button type="button" class="btn btn-grad" id="btn-create-actu">+ Nouvelle annonce</button>
+
+      <div class="tags-header">
+        <label style="margin: 0;">Vos tags</label>
+        <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
       </div>
-    </header>
+      <div class="tags-bar" id="f-tags"></div>
+
+      <div class="foot-bar">
+        <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+        <span id="count"></span>
+      </div>
+    </section>
+
+    <div class="feed-bar">
+      <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
+      <button type="button" class="btn btn-grad" id="btn-create-actu">+ Nouvelle annonce</button>
+    </div>
 
     <section class="panel drawer" id="settings-panel" aria-label="Paramètres">
       <div class="panel-head">
@@ -788,33 +781,6 @@
       <div class="preview-wrap">
         <p class="preview-label">Aperçu de l'annonce</p>
         <div id="a-preview"></div>
-      </div>
-    </section>
-
-    <section class="panel" aria-label="Filtres">
-      <div class="grid-2">
-        <div>
-          <label for="f-from">Auteur</label>
-          <select id="f-from"><option value="">Tous les auteurs</option></select>
-        </div>
-        <div>
-          <label for="f-mode">Filtre tags</label>
-          <select id="f-mode">
-            <option value="any">Au moins un tag</option>
-            <option value="all">Tous les tags sélectionnés</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="tags-header">
-        <label style="margin: 0;">Vos tags</label>
-        <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
-      </div>
-      <div class="tags-bar" id="f-tags"></div>
-
-      <div class="foot-bar">
-        <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
-        <span id="count"></span>
       </div>
     </section>
 
@@ -1103,13 +1069,11 @@
           ctx.lineCap = "round";
 
           for (const d of dots) {
-            // Petit flottement doux autour de l'ancre
             const driftX = Math.cos(now * d.freq + d.phase) * 7;
             const driftY = Math.sin(now * d.freq * 0.85 + d.phase) * 7;
             const targetX = d.anchorX + driftX;
             const targetY = d.anchorY + driftY;
 
-            // Rappel progressif : plus le point s'éloigne de sa cible, plus il est ramené fort
             const pullX = targetX - d.x;
             const pullY = targetY - d.y;
             const distFromHome = Math.hypot(pullX, pullY);
@@ -1118,7 +1082,6 @@
             d.vx += pullX * springStrength;
             d.vy += pullY * springStrength;
 
-            // Remous au passage de la souris
             const dx = d.x - state.mouseX;
             const dy = d.y - state.mouseY;
             const dist = Math.hypot(dx, dy);
@@ -1135,7 +1098,6 @@
             d.vx *= 0.9;
             d.vy *= 0.9;
 
-            // Ramène doucement vers l'écran si poussé très loin
             if (d.x < -80) d.vx += 0.35;
             if (d.x > w + 80) d.vx -= 0.35;
             if (d.y < -80) d.vy += 0.35;
@@ -1155,7 +1117,6 @@
               d.trail.shift();
             }
 
-            // Traînée blanche fluide légère
             if (d.trail.length > 1) {
               for (let i = 1; i < d.trail.length; i++) {
                 const p0 = d.trail[i - 1];
@@ -1288,7 +1249,6 @@
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            // Un seul ruban lisse en 1 passage rapide
             ctx.beginPath();
             ctx.moveTo(ribbon[0].x, ribbon[0].y);
             for (let i = 1; i < ribbon.length; i++) {
