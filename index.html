@@ -50,16 +50,18 @@
       font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
     }
 
+    /* Arrière-plan cosmique retravaillé */
     .bg-nebula {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 75% 55% at 16% 12%, rgba(139, 92, 246, calc(0.32 * var(--violet-glow))), transparent 66%),
-        radial-gradient(ellipse 68% 52% at 84% 18%, rgba(217, 70, 239, calc(0.20 * var(--violet-glow))), transparent 66%),
-        radial-gradient(ellipse 90% 70% at 50% 96%, rgba(88, 28, 135, calc(0.36 * var(--violet-glow))), transparent 75%),
-        linear-gradient(180deg, #04020b 0%, #080417 55%, #030109 100%);
+        radial-gradient(ellipse 78% 58% at 15% 14%, rgba(139, 92, 246, calc(0.36 * var(--violet-glow))), transparent 65%),
+        radial-gradient(ellipse 72% 55% at 85% 18%, rgba(217, 70, 239, calc(0.24 * var(--violet-glow))), transparent 66%),
+        radial-gradient(ellipse 65% 50% at 52% 48%, rgba(126, 34, 206, calc(0.18 * var(--violet-glow))), transparent 70%),
+        radial-gradient(ellipse 95% 72% at 50% 98%, rgba(88, 28, 135, calc(0.40 * var(--violet-glow))), transparent 76%),
+        linear-gradient(180deg, #04020b 0%, #09041b 52%, #030109 100%);
     }
 
     .bg-grid {
@@ -67,12 +69,12 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: calc(0.28 * var(--violet-glow));
+      opacity: calc(0.26 * var(--violet-glow));
       background-image:
-        linear-gradient(to right, rgba(192, 132, 252, 0.12) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(192, 132, 252, 0.12) 1px, transparent 1px);
+        linear-gradient(to right, rgba(192, 132, 252, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(192, 132, 252, 0.11) 1px, transparent 1px);
       background-size: 42px 42px;
-      mask-image: radial-gradient(circle at 50% 45%, black 28%, rgba(0, 0, 0, 0.25) 72%, transparent 96%);
+      mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, black 24%, rgba(0, 0, 0, 0.28) 72%, transparent 98%);
     }
 
     #space-canvas,
@@ -988,10 +990,10 @@
           </label>
         </div>
         <div>
-          <label for="opt-trail">VFX curseur</label>
+          <label for="opt-trail">VFX curseur eau</label>
           <label class="check-row">
             <input type="checkbox" id="opt-trail" checked />
-            <span>Ruban &amp; particules</span>
+            <span>Ruban &amp; gouttes fluides</span>
           </label>
         </div>
         <div>
@@ -1694,7 +1696,7 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(145, Math.max(70, Math.floor((w * h) / 9500)));
+        const count = Math.min(165, Math.max(85, Math.floor((w * h) / 8200)));
         stars = Array.from({ length: count }, (_, i) => {
           const near = i % 3 === 0;
           const x = Math.random() * w;
@@ -1705,11 +1707,11 @@
             ox: x,
             oy: y,
             r: near ? 1.85 + Math.random() * 1.45 : 0.95 + Math.random() * 1.05,
-            baseAlpha: near ? 0.62 + Math.random() * 0.34 : 0.28 + Math.random() * 0.32,
+            baseAlpha: near ? 0.65 + Math.random() * 0.34 : 0.3 + Math.random() * 0.34,
             twinkleFreq: 0.0011 + Math.random() * 0.0018,
             phase: Math.random() * Math.PI * 2,
-            vx: (Math.random() - 0.5) * (near ? 8 : 3.5),
-            vy: (Math.random() - 0.5) * (near ? 8 : 3.5),
+            vx: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
+            vy: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
             depth: near ? 1 : 0.45
           };
         });
@@ -1727,7 +1729,7 @@
         ctx.clearRect(0, 0, w, h);
 
         if (state.starsEnabled) {
-          const influenceRadius = 135;
+          const influenceRadius = 145;
           const normX = state.mouseActive ? (state.mouseX / Math.max(1, w) - 0.5) * 2 : 0;
           const normY = state.mouseActive ? (state.mouseY / Math.max(1, h) - 0.5) * 2 : 0;
 
@@ -1740,8 +1742,8 @@
             if (s.oy < -16) s.oy = h + 16;
             if (s.oy > h + 16) s.oy = -16;
 
-            let targetX = s.ox - normX * 14 * s.depth;
-            let targetY = s.oy - normY * 14 * s.depth;
+            let targetX = s.ox - normX * 16 * s.depth;
+            let targetY = s.oy - normY * 16 * s.depth;
             let glow = 0;
 
             if (state.mouseActive) {
@@ -1750,22 +1752,22 @@
               const dist = Math.hypot(dx, dy);
               if (dist < influenceRadius && dist > 0.001) {
                 const factor = 1 - dist / influenceRadius;
-                const push = factor * factor * 22 * s.depth;
+                const push = factor * factor * 24 * s.depth;
                 targetX += (dx / dist) * push;
                 targetY += (dy / dist) * push;
-                glow = factor * 0.4;
+                glow = factor * 0.42;
               }
             }
 
-            const follow = 1 - Math.exp(-10 * dt);
+            const follow = 1 - Math.exp(-9 * dt);
             s.x += (targetX - s.x) * follow;
             s.y += (targetY - s.y) * follow;
 
-            const twinkle = 0.75 + 0.25 * Math.sin(now * s.twinkleFreq + s.phase);
+            const twinkle = 0.76 + 0.24 * Math.sin(now * s.twinkleFreq + s.phase);
             const alpha = Math.min(1, s.baseAlpha * twinkle + glow);
 
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r + glow * 1.1, 0, Math.PI * 2);
+            ctx.arc(s.x, s.y, s.r + glow * 1.15, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
             ctx.fill();
           }
@@ -1777,16 +1779,18 @@
       requestAnimationFrame(renderStars);
     }
 
+    /* Tracét souris fluide façon eau / onde liquide */
     function initCursorVFX() {
       const canvas = document.getElementById("cursor-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
       const trail = [];
-      const sparks = [];
-      const colors = ["233, 213, 255", "192, 132, 252", "240, 171, 252", "255, 255, 255"];
+      const droplets = [];
+      const ripples = [];
+      const palette = ["232, 121, 249", "192, 132, 252", "168, 85, 247", "243, 232, 255"];
 
       let tipX = null;
       let tipY = null;
-      let lastSpark = 0;
+      let lastDroplet = 0;
       let lastTime = performance.now();
 
       function resize() {
@@ -1799,22 +1803,35 @@
       resize();
       window.addEventListener("resize", resize);
 
-      function addSparks(x, y, count) {
+      function addDroplets(x, y, vxHint, vyHint, count) {
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 22 + Math.random() * 58;
-          sparks.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            r: 1 + Math.random() * 1.5,
-            rgb: colors[Math.floor(Math.random() * colors.length)],
+          const speed = 12 + Math.random() * 34;
+          droplets.push({
+            x: x + (Math.random() - 0.5) * 8,
+            y: y + (Math.random() - 0.5) * 8,
+            vx: Math.cos(angle) * speed + vxHint * 0.14,
+            vy: Math.sin(angle) * speed + vyHint * 0.14,
+            r: 1.8 + Math.random() * 2.8,
+            rgb: palette[Math.floor(Math.random() * palette.length)],
             age: 0,
-            life: 0.3 + Math.random() * 0.2
+            life: 0.45 + Math.random() * 0.32,
+            phase: Math.random() * Math.PI * 2
           });
         }
-        if (sparks.length > 65) sparks.splice(0, sparks.length - 65);
+        if (droplets.length > 85) droplets.splice(0, droplets.length - 85);
+      }
+
+      function addRipple(x, y, maxR = 44) {
+        ripples.push({
+          x,
+          y,
+          r: 4,
+          maxR,
+          age: 0,
+          life: 0.65
+        });
+        if (ripples.length > 18) ripples.shift();
       }
 
       window.addEventListener("mousemove", (e) => {
@@ -1831,10 +1848,13 @@
 
         if (!state.trailEnabled) return;
         const now = performance.now();
-        const moveDist = prevX > -1000 ? Math.hypot(e.clientX - prevX, e.clientY - prevY) : 0;
-        if (now - lastSpark > 40 && moveDist > 5) {
-          addSparks(e.clientX, e.clientY, moveDist > 24 ? 2 : 1);
-          lastSpark = now;
+        const vx = prevX > -1000 ? e.clientX - prevX : 0;
+        const vy = prevY > -1000 ? e.clientY - prevY : 0;
+        const moveDist = Math.hypot(vx, vy);
+
+        if (now - lastDroplet > 32 && moveDist > 4) {
+          addDroplets(e.clientX, e.clientY, vx, vy, moveDist > 22 ? 2 : 1);
+          lastDroplet = now;
         }
       }, { passive: true });
 
@@ -1850,7 +1870,10 @@
           tipX = e.clientX;
           tipY = e.clientY;
         }
-        if (state.trailEnabled) addSparks(e.clientX, e.clientY, 6);
+        if (state.trailEnabled) {
+          addDroplets(e.clientX, e.clientY, 0, 0, 7);
+          addRipple(e.clientX, e.clientY, 54);
+        }
       }, { passive: true });
 
       function draw(now) {
@@ -1859,18 +1882,45 @@
 
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-        if (state.trailEnabled && state.mouseActive && tipX !== null && tipY !== null) {
-          const lerp = 1 - Math.exp(-26 * dt);
+        if (!state.trailEnabled) {
+          requestAnimationFrame(draw);
+          return;
+        }
+
+        /* Ondulations d'eau (ripples) */
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.age += dt;
+          if (rp.age >= rp.life) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const t = rp.age / rp.life;
+          const easeOut = 1 - Math.pow(1 - t, 2.2);
+          rp.r = 4 + (rp.maxR - 4) * easeOut;
+          const alpha = (1 - t) * 0.42;
+
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(232, 121, 249, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.8, (1 - t) * 2.4);
+          ctx.stroke();
+        }
+
+        /* Ruban d'eau continu avec ondulation organique */
+        if (state.mouseActive && tipX !== null && tipY !== null) {
+          const lerp = 1 - Math.exp(-20 * dt);
           tipX += (state.mouseX - tipX) * lerp;
           tipY += (state.mouseY - tipY) * lerp;
 
           const last = trail[trail.length - 1];
-          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 2) {
-            trail.push({ x: tipX, y: tipY, time: now });
-            if (trail.length > 22) trail.shift();
+          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 1.8) {
+            trail.push({ x: tipX, y: tipY, time: now, seed: Math.random() * Math.PI * 2 });
+            if (trail.length > 34) trail.shift();
           }
 
-          while (trail.length && now - trail[0].time > 200) {
+          const maxAge = 340;
+          while (trail.length && now - trail[0].time > maxAge) {
             trail.shift();
           }
 
@@ -1878,51 +1928,86 @@
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
+            /* Couche extérieure fluide (halo d'eau violet/magenta) */
             for (let i = 1; i < trail.length; i++) {
               const p0 = trail[i - 1];
               const p1 = trail[i];
               const progress = i / trail.length;
-              const fade = Math.max(0, 1 - (now - p1.time) / 200) * progress;
+              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.4 * (1 - progress);
+              const fade = ageFade * progress;
               if (fade <= 0.02) continue;
 
-              const rgb = progress > 0.65 ? "240, 171, 252" : "192, 132, 252";
+              const rgb = progress > 0.62 ? "232, 121, 249" : "168, 85, 247";
               ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y);
-              ctx.lineTo(p1.x, p1.y);
-              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.42).toFixed(3)})`;
-              ctx.lineWidth = Math.max(1.2, fade * 6);
+              ctx.moveTo(p0.x, p0.y + wave * 0.6);
+              ctx.lineTo(p1.x, p1.y + wave);
+              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.36).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2, fade * 13);
               ctx.stroke();
             }
 
+            /* Couche médiane cristalline */
+            for (let i = 1; i < trail.length; i++) {
+              const p0 = trail[i - 1];
+              const p1 = trail[i];
+              const progress = i / trail.length;
+              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.1 * (1 - progress);
+              const fade = ageFade * progress;
+              if (fade <= 0.02) continue;
+
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y + wave * 0.4);
+              ctx.lineTo(p1.x, p1.y + wave * 0.7);
+              ctx.strokeStyle = `rgba(243, 232, 255, ${(fade * 0.68).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.2, fade * 5.2);
+              ctx.stroke();
+            }
+
+            /* Filet lumineux central */
             ctx.beginPath();
             ctx.moveTo(trail[0].x, trail[0].y);
             for (let i = 1; i < trail.length; i++) {
-              ctx.lineTo(trail[i].x, trail[i].y);
+              const p = trail[i];
+              const progress = i / trail.length;
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 0.8 * (1 - progress);
+              ctx.lineTo(p.x, p.y + wave);
             }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 1.6;
             ctx.stroke();
           }
         }
 
-        if (state.trailEnabled && sparks.length) {
-          for (let i = sparks.length - 1; i >= 0; i--) {
-            const sp = sparks[i];
-            sp.age += dt;
-            if (sp.age >= sp.life) {
-              sparks.splice(i, 1);
+        /* Gouttelettes fluides qui dérivent et s'estompent */
+        if (droplets.length) {
+          for (let i = droplets.length - 1; i >= 0; i--) {
+            const d = droplets[i];
+            d.age += dt;
+            if (d.age >= d.life) {
+              droplets.splice(i, 1);
               continue;
             }
-            const t = sp.age / sp.life;
-            sp.x += sp.vx * dt;
-            sp.y += sp.vy * dt;
-            sp.vx *= Math.exp(-5 * dt);
-            sp.vy *= Math.exp(-5 * dt);
+            const t = d.age / d.life;
+            const driftX = Math.sin(now * 0.006 + d.phase) * 9 * dt;
+            const driftY = Math.cos(now * 0.005 + d.phase) * 9 * dt + 8 * dt;
+            d.x += d.vx * dt + driftX;
+            d.y += d.vy * dt + driftY;
+            d.vx *= Math.exp(-3.4 * dt);
+            d.vy *= Math.exp(-3.4 * dt);
 
-            const alpha = (1 - t) * 0.8;
+            const alpha = Math.pow(1 - t, 1.35) * 0.72;
+            const radius = Math.max(0.7, d.r * (1 - t * 0.48));
+
+            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.6);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.9).toFixed(3)})`);
+            grad.addColorStop(0.55, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${d.rgb}, 0)`);
+
             ctx.beginPath();
-            ctx.arc(sp.x, sp.y, Math.max(0.5, sp.r * (1 - t * 0.55)), 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${sp.rgb}, ${alpha.toFixed(3)})`;
+            ctx.arc(d.x, d.y, radius * 1.6, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
             ctx.fill();
           }
         }
