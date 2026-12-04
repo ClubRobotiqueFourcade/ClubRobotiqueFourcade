@@ -211,9 +211,9 @@
       margin-bottom: 12px;
     }
 
-    .grid-4 {
+    .grid-5 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 12px;
       margin-bottom: 12px;
     }
@@ -353,7 +353,7 @@
       border-radius: var(--radius-sm);
       background: rgba(7, 4, 16, 0.55);
       border: 1px solid rgba(192, 132, 252, 0.14);
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: var(--text);
       cursor: pointer;
     }
@@ -810,7 +810,14 @@
       <div class="panel-head">
         <h2 class="panel-title">Paramètres</h2>
       </div>
-      <div class="grid-4">
+      <div class="grid-5">
+        <div>
+          <label for="opt-spell">Correction auto</label>
+          <label class="check-row">
+            <input type="checkbox" id="opt-spell" checked />
+            <span>Ortho &amp; ponctuation</span>
+          </label>
+        </div>
         <div>
           <label for="opt-trail">VFX curseur</label>
           <label class="check-row">
@@ -855,7 +862,7 @@
       <div class="grid-3">
         <div>
           <label for="a-auteur">Auteur</label>
-          <input id="a-auteur" type="text" placeholder="Ex. Lucas" />
+          <input id="a-auteur" type="text" placeholder="Ex. Tony" />
         </div>
         <div>
           <label for="a-date">Date de création</label>
@@ -1026,31 +1033,133 @@
       }
     }
 
-    /* Mise en forme automatique pour garantir une lecture claire et propre */
-    function formatReadableLine(raw) {
-      let s = String(raw ?? "").replace(/\r\n?/g, "\n").trim();
-      if (!s) return "";
+    /* Dictionnaire de corrections fréquentes en français (fautes courantes, mots tronqués ou oubli d'accents) */
+    const SPELL_REPLACEMENTS = [
+      [/\b(bonjou+r+|bjr)\b/gi, "bonjour"],
+      [/\b(bonsou+r+|bsr)\b/gi, "bonsoir"],
+      [/\b(medae|mdae|mde|mdame|mesdames?\s+et\s+monsieu+r*)\b/gi, "mesdames"],
+      [/\b(monsieu+r*|msieu+r*|mnsieu+r*|mr)\b/gi, "monsieur"],
+      [/\b(apero|apéro)\b/gi, "apéro"],
+      [/\b(reunion|réunion)\b/gi, "réunion"],
+      [/\b(probleme|problème)\b/gi, "problème"],
+      [/\b(problemes|problèmes)\b/gi, "problèmes"],
+      [/\b(bientot|bientôt)\b/gi, "bientôt"],
+      [/\b(deja|déjà)\b/gi, "déjà"],
+      [/\b(apres|après)\b/gi, "après"],
+      [/\b(tres|très)\b/gi, "très"],
+      [/\b(ca)\b/gi, "ça"],
+      [/\b(cela)\b/gi, "cela"],
+      [/\b(svp|stp)\b/gi, "s'il vous plaît"],
+      [/\b(rdv)\b/gi, "rendez-vous"],
+      [/\b(equipe|équipe)\b/gi, "équipe"],
+      [/\b(equipes|équipes)\b/gi, "équipes"],
+      [/\b(atelier|atélier)\b/gi, "atelier"],
+      [/\b(ateliers|atliers)\b/gi, "ateliers"],
+      [/\b(materiel|matériel)\b/gi, "matériel"],
+      [/\b(batterie|baterie)\b/gi, "batterie"],
+      [/\b(batteries|bateries)\b/gi, "batteries"],
+      [/\b(capteur|capteurr)\b/gi, "capteur"],
+      [/\b(capteurs|capteurss)\b/gi, "capteurs"],
+      [/\b(chassis|châssis)\b/gi, "châssis"],
+      [/\b(moteur|moteurr)\b/gi, "moteur"],
+      [/\b(moteurs|moteurss)\b/gi, "moteurs"],
+      [/\b(message|mesage)\b/gi, "message"],
+      [/\b(messages|mesages)\b/gi, "messages"],
+      [/\b(merci|mercii+)\b/gi, "merci"],
+      [/\b(salut|saluu+t+)\b/gi, "salut"]
+    ];
+
+    function matchCase(source, target) {
+      if (!source) return target;
+      if (source === source.toUpperCase() && source.length > 1) return target.toUpperCase();
+      if (source[0] === source[0].toUpperCase()) {
+        return target.charAt(0).toUpperCase() + target.slice(1);
+      }
+      return target;
+    }
+
+    function applySpellAndPunctuation(raw, { isTitleOrSubject = false, addFinalPeriod = false } = {}) {
+      const original = String(raw ?? "");
+      let s = original.replace(/\r\n?/g, "\n").trim();
+      if (!s) return { text: "", changed: false };
+
+      // 1. Nettoyage des espaces multiples et ponctuation mal espacée
       s = s.replace(/[ \t]{2,}/g, " ");
-      s = s.replace(/\s+([,.;:!?])/g, "$1");
-      s = s.replace(/([.!?:])([A-Za-zÀ-ÿ])/g, "$1 $2");
+      s = s.replace(/\s+([,.;:!?…])/g, "$1");
+      s = s.replace(/([,;:])([^\s\d\n])/g, "$1 $2");
+      s = s.replace(/([.!?…])([A-Za-zÀ-ÿ])/g, "$1 $2");
+      s = s.replace(/([!?])\1+/g, "$1");
+      s = s.replace(/\.{4,}/g, "...");
+
+      // 2. Réduction des répétitions de lettres excessives (ex. "bonjourrr" -> "bonjourr", puis traité par le dictionnaire)
+      s = s.replace(/([A-Za-zÀ-ÿ])\1{2,}/g, (m, ch) => ch + ch);
+
+      // 3. Correction des mots fréquents / fautes courantes
+      for (const [pattern, replacement] of SPELL_REPLACEMENTS) {
+        s = s.replace(pattern, (matched) => matchCase(matched, replacement));
+      }
+
+      // 4. Majuscule en début de texte et après fin de phrase / saut de ligne
       s = s.charAt(0).toUpperCase() + s.slice(1);
-      return s;
+      s = s.replace(/([.!?…]\s+|\n+)([a-zà-ÿ])/g, (_, sep, ch) => `${sep}${ch.toUpperCase()}`);
+
+      // 5. Ponctuation finale propre si nécessaire
+      if (addFinalPeriod && s.length >= 2) {
+        if (!/[.!?…:;]$/.test(s)) {
+          s += ".";
+        }
+      } else if (isTitleOrSubject) {
+        // Retire un éventuel point final isolé sur un titre court
+        s = s.replace(/\.+$/, "");
+      }
+
+      s = s.replace(/[ \t]{2,}/g, " ").trim();
+      return { text: s, changed: s !== original.trim() };
+    }
+
+    function formatReadableLine(raw, options = {}) {
+      if (!state.autoSpellEnabled) {
+        let s = String(raw ?? "").replace(/\r\n?/g, "\n").trim();
+        if (!s) return { text: "", changed: false };
+        s = s.replace(/[ \t]{2,}/g, " ");
+        s = s.charAt(0).toUpperCase() + s.slice(1);
+        return { text: s, changed: false };
+      }
+      return applySpellAndPunctuation(raw, options);
     }
 
     function formatReadableMultiline(raw) {
-      const cleaned = String(raw ?? "")
-        .replace(/\r\n?/g, "\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-      if (!cleaned) return "";
-      return cleaned
-        .split("\n")
-        .map((line) => {
-          const trimmed = line.trim();
-          if (!trimmed) return "";
-          return formatReadableLine(trimmed);
-        })
-        .join("\n");
+      const original = String(raw ?? "");
+      const cleaned = original.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (!cleaned) return { text: "", changed: false };
+
+      if (!state.autoSpellEnabled) {
+        const basic = cleaned
+          .split("\n")
+          .map((line) => {
+            const t = line.trim().replace(/[ \t]{2,}/g, " ");
+            return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+          })
+          .join("\n");
+        return { text: basic, changed: false };
+      }
+
+      let anyChanged = false;
+      const lines = cleaned.split("\n").map((line, idx, arr) => {
+        const trimmed = line.trim();
+        if (!trimmed) return "";
+        const nextLine = arr[idx + 1]?.trim() || "";
+        const isEndOfBlock = !nextLine || /[.!?…:]$/.test(trimmed);
+        const res = applySpellAndPunctuation(trimmed, {
+          isTitleOrSubject: false,
+          addFinalPeriod: isEndOfBlock
+        });
+        if (res.changed) anyChanged = true;
+        return res.text;
+      });
+
+      const finalText = lines.join("\n").trim();
+      return { text: finalText, changed: anyChanged || finalText !== original.trim() };
     }
 
     const state = {
@@ -1063,6 +1172,7 @@
       openInfoForms: new Set(),
       highlightedPostId: null,
       draftFile: null,
+      autoSpellEnabled: true,
       trailEnabled: true,
       starsEnabled: true,
       showFiles: true,
@@ -1182,7 +1292,7 @@
               </div>
             </div>
             <div>
-              <label>Nouvelle information à ajouter (mise en forme automatique)</label>
+              <label>Nouvelle information à ajouter (correction auto activée)</label>
               <input type="text" class="info-detail" placeholder="Ex. Mesure validée ou précision..." />
             </div>
             <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
@@ -1278,13 +1388,13 @@
     }
 
     function readActuDraft() {
-      const auteur = formatReadableLine(document.getElementById("a-auteur").value) || "Auteur";
+      const auteur = formatReadableLine(document.getElementById("a-auteur").value).text || "Auteur";
       const date = document.getElementById("a-date").value || new Date().toISOString().slice(0, 10);
-      const titre = formatReadableLine(document.getElementById("a-titre").value) || "Nouvelle annonce du club";
-      const sujet = formatReadableLine(document.getElementById("a-sujet").value) || "Résumé du sujet de l'annonce...";
+      const titre = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true }).text || "Nouvelle annonce du club";
+      const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
-      const infoDetail = formatReadableLine(document.getElementById("a-info").value);
-      const texte = formatReadableMultiline(document.getElementById("a-texte").value) || "Aperçu de votre annonce...";
+      const infoDetail = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true }).text;
+      const texte = formatReadableMultiline(document.getElementById("a-texte").value).text || "Aperçu de votre annonce...";
       const infos = infoDetail ? [{ date, auteur, detail: infoDetail }] : [];
       const fichier = state.draftFile
         ? {
@@ -1672,9 +1782,11 @@
           const snip = document.getElementById(`info-snip-${id}`);
           if (!post || !form) return;
 
-          const auteur = formatReadableLine(form.querySelector(".info-auteur").value) || "Auteur";
+          const auteurRes = formatReadableLine(form.querySelector(".info-auteur").value);
+          const auteur = auteurRes.text || "Auteur";
           const date = form.querySelector(".info-date").value || today;
-          const detail = formatReadableLine(form.querySelector(".info-detail").value);
+          const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
+          const detail = detailRes.text;
 
           snip.hidden = true;
           if (!detail) {
@@ -1694,7 +1806,9 @@
           const updatedSnip = document.getElementById(`info-snip-${id}`);
           if (updatedFb) {
             updatedFb.className = "info-feedback ok";
-            updatedFb.textContent = "Info mise en forme et ajoutée directement sur l'annonce :";
+            updatedFb.textContent = detailRes.changed
+              ? "Fautes & ponctuation corrigées, info publiée directement :"
+              : "Info publiée directement sur l'annonce :";
           }
           if (updatedSnip) {
             updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
@@ -1705,6 +1819,7 @@
     }
 
     function initSettings() {
+      const spellChk = document.getElementById("opt-spell");
       const trailChk = document.getElementById("opt-trail");
       const starsChk = document.getElementById("opt-stars");
       const filesChk = document.getElementById("opt-files");
@@ -1712,6 +1827,10 @@
       const glowRange = document.getElementById("opt-glow");
       const glowVal = document.getElementById("glow-val");
 
+      spellChk.onchange = (e) => {
+        state.autoSpellEnabled = e.target.checked;
+        renderActuPreview();
+      };
       trailChk.onchange = (e) => { state.trailEnabled = e.target.checked; };
       starsChk.onchange = (e) => { state.starsEnabled = e.target.checked; };
       filesChk.onchange = (e) => {
@@ -1858,13 +1977,18 @@
       };
 
       document.getElementById("btn-publish-actu").onclick = () => {
-        const auteur = formatReadableLine(document.getElementById("a-auteur").value);
+        const auteurRes = formatReadableLine(document.getElementById("a-auteur").value);
+        const auteur = auteurRes.text;
         const date = dateInput.value || new Date().toISOString().slice(0, 10);
-        const titre = formatReadableLine(document.getElementById("a-titre").value);
-        const sujet = formatReadableLine(document.getElementById("a-sujet").value);
+        const titreRes = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true });
+        const titre = titreRes.text;
+        const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
+        const sujet = sujetRes.text;
         const tags = [...state.draftTags];
-        const infoDetail = formatReadableLine(document.getElementById("a-info").value);
-        const texte = formatReadableMultiline(document.getElementById("a-texte").value);
+        const infoRes = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true });
+        const infoDetail = infoRes.text;
+        const texteRes = formatReadableMultiline(document.getElementById("a-texte").value);
+        const texte = texteRes.text;
         const fb = document.getElementById("a-feedback");
 
         out.hidden = true;
@@ -1914,8 +2038,11 @@
         renderDraftTagPicker();
         renderFeed();
 
+        const anyFixed = auteurRes.changed || titreRes.changed || sujetRes.changed || texteRes.changed || infoRes.changed;
         fb.className = "create-feedback ok";
-        fb.textContent = "Annonce mise en forme et publiée directement sur le blog :";
+        fb.textContent = anyFixed
+          ? "Orthographe & ponctuation corrigées automatiquement, annonce publiée sur le blog :"
+          : "Annonce publiée directement sur le blog :";
         out.textContent = JSON.stringify(nouvelleAnnonce, null, 2) + ",";
         out.hidden = false;
         btnCopy.hidden = false;
