@@ -533,6 +533,90 @@
       color: #ffffff;
     }
 
+    /* Page dédiée d'un membre */
+    .member-page-panel {
+      border-color: rgba(232, 121, 249, 0.58);
+      box-shadow: 0 22px 48px -18px rgba(192, 38, 211, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .member-page-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .member-page-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .member-page-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .member-page-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .site-link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(217, 70, 239, 0.22);
+      border: 1px solid rgba(245, 208, 254, 0.55);
+      color: #ffffff;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .site-link-chip:hover {
+      background: rgba(217, 70, 239, 0.38);
+      transform: translateY(-1px);
+    }
+
+    .member-page-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .member-mini-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(9, 5, 20, 0.78);
+      border: 1px solid rgba(192, 132, 252, 0.22);
+    }
+
+    .member-mini-card strong {
+      display: block;
+      color: #ffffff;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .member-mini-card p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
     /* Menu déroulant avec cases à cocher pour les membres */
     .filter-top-grid {
       display: grid;
@@ -807,6 +891,7 @@
 
     select,
     input[type="text"],
+    input[type="url"],
     input[type="date"],
     textarea {
       width: 100%;
@@ -821,6 +906,7 @@
 
     select,
     input[type="text"],
+    input[type="url"],
     input[type="date"] {
       height: 38px;
       padding: 0 12px;
@@ -1273,9 +1359,46 @@
       padding-left: 16px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
       font-size: 0.87rem;
       color: var(--muted);
+    }
+
+    .info-jump-btn {
+      display: inline;
+      border: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      text-align: left;
+      font-family: inherit;
+      font-size: inherit;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(232, 121, 249, 0.55);
+      text-underline-offset: 2px;
+      transition: color 0.12s ease, text-decoration-color 0.12s ease;
+    }
+
+    .info-jump-btn:hover {
+      color: #f5d0fe;
+      text-decoration-color: #f5d0fe;
+    }
+
+    .info-site-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fae8ff;
+      background: rgba(217, 70, 239, 0.22);
+      border: 1px solid rgba(232, 121, 249, 0.4);
     }
 
     .info-meta {
@@ -1434,6 +1557,9 @@
               <input type="text" id="profile-name-input" placeholder="Pseudo..." aria-label="Modifier le nom du profil" />
               <button type="button" class="btn btn-sm" id="btn-save-profile">OK</button>
             </div>
+            <div style="margin-top: 6px;">
+              <button type="button" class="btn btn-sm" id="btn-open-my-page" style="width: 100%;">Voir ma page perso</button>
+            </div>
 
             <div class="profile-delete-box">
               <label for="profile-delete-select" style="margin: 0;">Supprimer un blog / annonce</label>
@@ -1483,6 +1609,21 @@
           <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu" aria-expanded="false">+ Nouvelle annonce</button>
         </div>
       </div>
+
+      <!-- Page dédiée au membre cliqué depuis une info -->
+      <section class="panel member-page-panel drawer" id="member-page-panel" aria-label="Page du membre">
+        <div class="member-page-hero">
+          <div>
+            <h2 class="member-page-title" id="member-page-title">Page de membre</h2>
+            <p class="member-page-sub" id="member-page-sub"></p>
+          </div>
+          <div class="member-page-links">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="site-link-chip" id="member-page-site-link" hidden>🌐 Ouvrir son site</a>
+            <button type="button" class="btn btn-sm" id="btn-close-member-page">✕ Fermer la page</button>
+          </div>
+        </div>
+        <div class="member-page-cards" id="member-page-content"></div>
+      </section>
 
       <section class="panel drawer" id="settings-panel" aria-label="Paramètres">
         <div class="panel-head">
@@ -1606,10 +1747,10 @@
 
           <div class="composer-step">
             <div class="step-header">
-              <span class="step-label"><span class="step-num">4</span>Message &amp; précision complémentaire</span>
-              <span class="field-hint">Ponctuation et fin de phrase ajustées à la publication</span>
+              <span class="step-label"><span class="step-num">4</span>Message, page du membre &amp; site</span>
+              <span class="field-hint">Cliquer sur l'info ouvrira sa page membre puis son site (si renseigné)</span>
             </div>
-            <div class="grid-2" style="margin-bottom: 0;">
+            <div class="grid-2" style="margin-bottom: 10px;">
               <div>
                 <label for="a-texte">Contenu de l'annonce *</label>
                 <textarea id="a-texte" placeholder="Écrivez votre message ici..."></textarea>
@@ -1625,6 +1766,16 @@
                   <span>Ajoutée directement dans l'encadré infos</span>
                   <span id="cnt-info">0 car.</span>
                 </div>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-bottom: 0;">
+              <div>
+                <label for="a-info-page">Texte de sa page dédiée (optionnel)</label>
+                <input id="a-info-page" type="text" placeholder="Ex. Notes techniques et schéma de câblage" />
+              </div>
+              <div>
+                <label for="a-info-site">Son site web (optionnel)</label>
+                <input id="a-info-site" type="url" placeholder="Ex. https://exemple-membre.fr" />
               </div>
             </div>
           </div>
@@ -1718,6 +1869,14 @@
       return `${day}/${month}/${year}`;
     }
 
+    function normalizeExternalSite(rawUrl) {
+      const s = String(rawUrl || "").trim();
+      if (!s) return "";
+      if (/^https?:\/\//i.test(s)) return s;
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(s)) return `https://${s}`;
+      return "";
+    }
+
     const DEFAULT_POSTS = [
       {
         id: "1",
@@ -1729,8 +1888,20 @@
         texte: "Premiers essais complets validés sur le châssis principal. Les logs de vitesse et captures sont regroupés dans l'archive.",
         fichier: "archives/essais-01.zip",
         infos: [
-          { date: "2026-12-03", membre: "Lucas", detail: "Pente d'accélération réduite de 15 % pour éviter le patinage." },
-          { date: "2026-12-03", membre: "Emma", detail: "Mesure batterie : 11,8 V en charge continue." }
+          {
+            date: "2026-12-03",
+            membre: "Lucas",
+            detail: "Pente d'accélération réduite de 15 % pour éviter le patinage.",
+            pageNote: "Journal d'asservissement et courbes PID de Lucas.",
+            site: ""
+          },
+          {
+            date: "2026-12-03",
+            membre: "Emma",
+            detail: "Mesure batterie : 11,8 V en charge continue.",
+            pageNote: "Suivi énergie et autonomie d'Emma.",
+            site: ""
+          }
         ]
       },
       {
@@ -1743,7 +1914,13 @@
         texte: "Nouvelle révision du support capteur avant prête pour impression 3D avec dégagement supplémentaire pour le câblage.",
         fichier: "archives/chassis-v2.zip",
         infos: [
-          { date: "2026-12-02", membre: "Emma", detail: "Impression prévue en PLA+ remplissage 35 %." }
+          {
+            date: "2026-12-02",
+            membre: "Emma",
+            detail: "Impression prévue en PLA+ remplissage 35 %.",
+            pageNote: "Paramètres trancheuse et tolérances d'Emma.",
+            site: ""
+          }
         ]
       },
       {
@@ -1824,11 +2001,7 @@
     function savePosts() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
-        if (POSTS.length > 0) {
-          setClearedFlag(false);
-        } else {
-          setClearedFlag(true);
-        }
+        setClearedFlag(POSTS.length === 0);
       } catch {
         // Ignore storage errors
       }
@@ -1995,6 +2168,7 @@
 
     const state = {
       profileName: initialProfile.name,
+      activeMemberPage: null,
       members: new Set(),
       membersDropdownOpen: false,
       mode: "any",
@@ -2021,6 +2195,101 @@
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getMembre = (p) => p.membre ?? p.auteur ?? p.emetteur ?? "Membre";
+
+    function renderMemberPage() {
+      const panel = document.getElementById("member-page-panel");
+      const titleEl = document.getElementById("member-page-title");
+      const subEl = document.getElementById("member-page-sub");
+      const siteLinkEl = document.getElementById("member-page-site-link");
+      const contentEl = document.getElementById("member-page-content");
+      if (!panel || !titleEl || !subEl || !siteLinkEl || !contentEl) return;
+
+      const memberName = state.activeMemberPage;
+      if (!memberName) {
+        panel.classList.remove("open");
+        return;
+      }
+
+      panel.classList.add("open");
+      titleEl.textContent = `Page de ${memberName}`;
+
+      const memberInfos = [];
+      let foundSite = "";
+      for (const p of POSTS) {
+        if (Array.isArray(p.infos)) {
+          for (const inf of p.infos) {
+            const owner = inf.membre || inf.auteur || getMembre(p);
+            if (owner.toLowerCase() === memberName.toLowerCase()) {
+              const normalizedSite = normalizeExternalSite(inf.site);
+              if (normalizedSite && !foundSite) foundSite = normalizedSite;
+              memberInfos.push({
+                postTitle: p.titre || p.sujet || `Annonce #${p.id}`,
+                detail: inf.detail || "",
+                pageNote: inf.pageNote || "",
+                site: normalizedSite,
+                date: inf.date || p.date
+              });
+            }
+          }
+        }
+      }
+
+      const memberPosts = POSTS.filter((p) => getMembre(p).toLowerCase() === memberName.toLowerCase());
+      subEl.textContent = `${memberInfos.length} information(s) créée(s) • ${memberPosts.length} annonce(s)`;
+
+      if (foundSite) {
+        siteLinkEl.href = foundSite;
+        siteLinkEl.textContent = `🌐 Son site : ${foundSite.replace(/^https?:\/\//i, "")}`;
+        siteLinkEl.hidden = false;
+      } else {
+        siteLinkEl.hidden = true;
+      }
+
+      const cards = [];
+      for (const inf of memberInfos) {
+        cards.push(`
+          <div class="member-mini-card">
+            <strong>Info sur « ${esc(inf.postTitle)} »</strong>
+            <p>${esc(inf.detail)}${inf.pageNote ? `\n\nPage perso : ${esc(inf.pageNote)}` : ""}${inf.site ? `\nSite : ${esc(inf.site)}` : ""}</p>
+          </div>
+        `);
+      }
+      for (const p of memberPosts) {
+        cards.push(`
+          <div class="member-mini-card">
+            <strong>Annonce : ${esc(p.titre || p.sujet)}</strong>
+            <p>${esc(p.texte)}</p>
+          </div>
+        `);
+      }
+
+      if (!cards.length) {
+        cards.push(`
+          <div class="member-mini-card">
+            <strong>Espace personnel de ${esc(memberName)}</strong>
+            <p>Ajoutez une information depuis n'importe quelle annonce pour enrichir cette page ou lier un site externe.</p>
+          </div>
+        `);
+      }
+
+      contentEl.innerHTML = cards.join("");
+    }
+
+    function openMemberPageFromInfo(memberName, rawSiteUrl) {
+      const cleanName = String(memberName || "").trim() || "Membre";
+      const normalizedSite = normalizeExternalSite(rawSiteUrl);
+      state.activeMemberPage = cleanName;
+      renderMemberPage();
+
+      const panel = document.getElementById("member-page-panel");
+      if (panel) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      if (normalizedSite) {
+        window.open(normalizedSite, "_blank", "noopener,noreferrer");
+      }
+    }
 
     function renderProfileDeleteSelect() {
       const sel = document.getElementById("profile-delete-select");
@@ -2075,6 +2344,7 @@
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
+      if (state.activeMemberPage) renderMemberPage();
 
       if (statusEl) {
         const removedLabel = removed.titre || removed.sujet || `#${removed.id}`;
@@ -2097,6 +2367,7 @@
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
+      if (state.activeMemberPage) renderMemberPage();
 
       if (statusEl) {
         statusEl.className = "profile-delete-status ok";
@@ -2250,14 +2521,19 @@
       const infosHTML = infos.length
         ? `
           <div class="infos-box">
-            <p class="infos-title">Infos complémentaires (${infos.length})</p>
+            <p class="infos-title">Infos complémentaires (${infos.length}) — cliquer pour ouvrir la page du membre</p>
             <ul class="infos-list">
-              ${infos.map((inf) => `
-                <li>
-                  <span>${esc(inf.detail)}</span>
-                  <span class="info-meta">— ${esc(inf.membre || inf.auteur || membre)}${inf.date ? ` (${esc(formatDateFR(inf.date))})` : ""}</span>
-                </li>
-              `).join("")}
+              ${infos.map((inf) => {
+                const owner = inf.membre || inf.auteur || membre;
+                const siteUrl = normalizeExternalSite(inf.site);
+                return `
+                  <li>
+                    <button type="button" class="info-jump-btn" data-info-member="${esc(owner)}" data-info-site="${esc(siteUrl)}" title="Ouvrir la page de ${esc(owner)}${siteUrl ? ` puis son site (${esc(siteUrl)})` : ""}">${esc(inf.detail)}</button>
+                    ${siteUrl ? `<span class="info-site-tag">🌐 Site</span>` : ""}
+                    <span class="info-meta">— ${esc(owner)}${inf.date ? ` (${esc(formatDateFR(inf.date))})` : ""}</span>
+                  </li>
+                `;
+              }).join("")}
             </ul>
           </div>
         `
@@ -2289,7 +2565,7 @@
           <div class="add-info-form ${isFormOpen ? "open" : ""}" id="info-form-${esc(p.id)}">
             <div class="grid-2" style="margin-bottom: 8px;">
               <div>
-                <label>Membre de l'info</label>
+                <label>Membre de l'info (sa page)</label>
                 <input type="text" class="info-membre" value="${esc(state.profileName || membre)}" />
               </div>
               <div>
@@ -2297,9 +2573,19 @@
                 <input type="date" class="info-date" value="${esc(today)}" />
               </div>
             </div>
-            <div>
+            <div style="margin-bottom: 8px;">
               <label>Nouvelle information à ajouter (correction auto activée)</label>
               <input type="text" class="info-detail" placeholder="Ex. Mesure validée ou précision..." />
+            </div>
+            <div class="grid-2" style="margin-bottom: 8px;">
+              <div>
+                <label>Note sur sa page dédiée (optionnel)</label>
+                <input type="text" class="info-page-note" placeholder="Ex. Détails et photos sur sa page..." />
+              </div>
+              <div>
+                <label>Son site web (optionnel)</label>
+                <input type="url" class="info-site" placeholder="Ex. https://son-site.fr" />
+              </div>
             </div>
             <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn btn-sm btn-grad btn-save-info" data-id="${esc(p.id)}">Ajouter l'info</button>
@@ -2422,8 +2708,10 @@
       const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
       const infoDetail = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true }).text;
+      const pageNote = formatReadableLine(document.getElementById("a-info-page").value, { addFinalPeriod: true }).text;
+      const site = normalizeExternalSite(document.getElementById("a-info-site").value);
       const texte = formatReadableMultiline(document.getElementById("a-texte").value).text || "Aperçu de votre annonce...";
-      const infos = infoDetail ? [{ date, membre, detail: infoDetail }] : [];
+      const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
       const fichier = state.draftFile
         ? {
             nom: state.draftFile.name,
@@ -2991,6 +3279,13 @@
         });
       });
 
+      feed.querySelectorAll(".info-jump-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openMemberPageFromInfo(btn.dataset.infoMember, btn.dataset.infoSite);
+        };
+      });
+
       feed.querySelectorAll("article.post[data-id]").forEach((card) => {
         card.onclick = (e) => {
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
@@ -3063,6 +3358,8 @@
           const date = form.querySelector(".info-date").value || today;
           const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
           const detail = detailRes.text;
+          const pageNote = formatReadableLine(form.querySelector(".info-page-note")?.value || "", { addFinalPeriod: true }).text;
+          const site = normalizeExternalSite(form.querySelector(".info-site")?.value || "");
 
           snip.hidden = true;
           if (!detail) {
@@ -3072,21 +3369,22 @@
           }
 
           if (!Array.isArray(post.infos)) post.infos = [];
-          const nouvelleInfo = { date, membre, detail };
+          const nouvelleInfo = { date, membre, detail, pageNote, site };
           post.infos.push(nouvelleInfo);
           state.highlightedPostId = id;
           savePosts();
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
+          if (state.activeMemberPage) renderMemberPage();
 
           const updatedFb = document.getElementById(`info-fb-${id}`);
           const updatedSnip = document.getElementById(`info-snip-${id}`);
           if (updatedFb) {
             updatedFb.className = "info-feedback ok";
             updatedFb.textContent = detailRes.changed
-              ? "Fautes & ponctuation corrigées, info publiée directement :"
-              : "Info publiée directement sur l'annonce :";
+              ? "Fautes & ponctuation corrigées, info publiée avec page membre :"
+              : "Info publiée avec page membre :";
           }
           if (updatedSnip) {
             updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
@@ -3144,6 +3442,7 @@
           renderTagsBar();
           renderDraftTagPicker();
           renderFeed();
+          if (state.activeMemberPage) renderMemberPage();
         } else if (e.key === PROFILE_KEY) {
           const prof = loadProfile();
           state.profileName = prof.name;
@@ -3189,6 +3488,15 @@
           applyProfileName();
         }
       });
+
+      document.getElementById("btn-open-my-page").onclick = () => {
+        openMemberPageFromInfo(state.profileName || "Tony", "");
+      };
+
+      document.getElementById("btn-close-member-page").onclick = () => {
+        state.activeMemberPage = null;
+        renderMemberPage();
+      };
 
       document.getElementById("btn-profile-delete-post").onclick = () => {
         const sel = document.getElementById("profile-delete-select");
@@ -3254,7 +3562,7 @@
         renderActuPreview();
       });
 
-      ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
+      ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-info-page", "a-info-site", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
@@ -3265,6 +3573,8 @@
         document.getElementById("a-sujet").value = "";
         document.getElementById("a-texte").value = "";
         document.getElementById("a-info").value = "";
+        document.getElementById("a-info-page").value = "";
+        document.getElementById("a-info-site").value = "";
         dateInput.value = getLocalToday();
         fileInput.value = "";
         state.draftFile = null;
@@ -3393,6 +3703,7 @@
         renderDraftTagPicker();
         renderFeed();
         renderActuPreview();
+        if (state.activeMemberPage) renderMemberPage();
       };
 
       btnCopy.onclick = async () => {
@@ -3417,6 +3728,8 @@
         const tags = [...state.draftTags];
         const infoRes = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true });
         const infoDetail = infoRes.text;
+        const pageNote = formatReadableLine(document.getElementById("a-info-page").value, { addFinalPeriod: true }).text;
+        const site = normalizeExternalSite(document.getElementById("a-info-site").value);
         const texteRes = formatReadableMultiline(document.getElementById("a-texte").value);
         const texte = texteRes.text;
 
@@ -3458,7 +3771,7 @@
           tags,
           texte,
           fichier: fichierPayload,
-          infos: infoDetail ? [{ date, membre, detail: infoDetail }] : []
+          infos: infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : []
         };
 
         POSTS.unshift(nouvelleAnnonce);
@@ -3472,6 +3785,7 @@
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
+        if (state.activeMemberPage) renderMemberPage();
 
         const anyFixed = membreRes.changed || titreRes.changed || sujetRes.changed || texteRes.changed || infoRes.changed;
         fb.className = "create-feedback ok";
