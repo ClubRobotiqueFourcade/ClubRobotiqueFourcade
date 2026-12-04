@@ -562,6 +562,11 @@
       border-color: var(--border-strong);
     }
 
+    .post.just-published {
+      border-color: rgba(232, 121, 249, 0.85);
+      box-shadow: 0 0 28px rgba(192, 38, 211, 0.35), 0 14px 32px -22px rgba(0, 0, 0, 0.88);
+    }
+
     .post-top {
       display: flex;
       justify-content: space-between;
@@ -1021,6 +1026,33 @@
       }
     }
 
+    /* Mise en forme automatique pour garantir une lecture claire et propre */
+    function formatReadableLine(raw) {
+      let s = String(raw ?? "").replace(/\r\n?/g, "\n").trim();
+      if (!s) return "";
+      s = s.replace(/[ \t]{2,}/g, " ");
+      s = s.replace(/\s+([,.;:!?])/g, "$1");
+      s = s.replace(/([.!?:])([A-Za-zÀ-ÿ])/g, "$1 $2");
+      s = s.charAt(0).toUpperCase() + s.slice(1);
+      return s;
+    }
+
+    function formatReadableMultiline(raw) {
+      const cleaned = String(raw ?? "")
+        .replace(/\r\n?/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+      if (!cleaned) return "";
+      return cleaned
+        .split("\n")
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed) return "";
+          return formatReadableLine(trimmed);
+        })
+        .join("\n");
+    }
+
     const state = {
       search: "",
       from: "",
@@ -1029,6 +1061,7 @@
       draftTags: new Set(),
       customTagPool: new Set(),
       openInfoForms: new Set(),
+      highlightedPostId: null,
       draftFile: null,
       trailEnabled: true,
       starsEnabled: true,
@@ -1095,6 +1128,7 @@
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
+      const isHighlighted = interactive && state.highlightedPostId === p.id;
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
 
       const infosHTML = infos.length
@@ -1148,7 +1182,7 @@
               </div>
             </div>
             <div>
-              <label>Nouvelle information à ajouter</label>
+              <label>Nouvelle information à ajouter (mise en forme automatique)</label>
               <input type="text" class="info-detail" placeholder="Ex. Mesure validée ou précision..." />
             </div>
             <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
@@ -1161,7 +1195,7 @@
         : "";
 
       return `
-        <article class="post" data-id="${esc(p.id)}">
+        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}">
           <div class="post-top">
             <div class="who">
               <span class="badge-annonce">Annonce</span>
@@ -1244,13 +1278,13 @@
     }
 
     function readActuDraft() {
-      const auteur = document.getElementById("a-auteur").value.trim() || "Auteur";
+      const auteur = formatReadableLine(document.getElementById("a-auteur").value) || "Auteur";
       const date = document.getElementById("a-date").value || new Date().toISOString().slice(0, 10);
-      const titre = document.getElementById("a-titre").value.trim() || "Nouvelle annonce du club";
-      const sujet = document.getElementById("a-sujet").value.trim() || "Résumé du sujet de l'annonce...";
+      const titre = formatReadableLine(document.getElementById("a-titre").value) || "Nouvelle annonce du club";
+      const sujet = formatReadableLine(document.getElementById("a-sujet").value) || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
-      const infoDetail = document.getElementById("a-info").value.trim();
-      const texte = document.getElementById("a-texte").value.trim() || "Aperçu de votre annonce...";
+      const infoDetail = formatReadableLine(document.getElementById("a-info").value);
+      const texte = formatReadableMultiline(document.getElementById("a-texte").value) || "Aperçu de votre annonce...";
       const infos = infoDetail ? [{ date, auteur, detail: infoDetail }] : [];
       const fichier = state.draftFile
         ? {
@@ -1624,6 +1658,8 @@
           const id = btn.dataset.id;
           state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
           renderFeed();
+          const inputDetail = document.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
+          if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
         };
       });
 
@@ -1636,30 +1672,34 @@
           const snip = document.getElementById(`info-snip-${id}`);
           if (!post || !form) return;
 
-          const auteur = form.querySelector(".info-auteur").value.trim() || "Auteur";
+          const auteur = formatReadableLine(form.querySelector(".info-auteur").value) || "Auteur";
           const date = form.querySelector(".info-date").value || today;
-          const detail = form.querySelector(".info-detail").value.trim();
+          const detail = formatReadableLine(form.querySelector(".info-detail").value);
 
           snip.hidden = true;
           if (!detail) {
             fb.className = "info-feedback err";
-            fb.textContent = "Écrivez une information avant d'ajouter.";
+            fb.textContent = "Écrivez une information avant de l'ajouter.";
             return;
           }
 
           if (!Array.isArray(post.infos)) post.infos = [];
           const nouvelleInfo = { date, auteur, detail };
           post.infos.push(nouvelleInfo);
+          state.highlightedPostId = id;
           savePosts();
-          state.openInfoForms.add(id);
           renderFeed();
 
           const updatedFb = document.getElementById(`info-fb-${id}`);
           const updatedSnip = document.getElementById(`info-snip-${id}`);
-          updatedFb.className = "info-feedback ok";
-          updatedFb.textContent = "Info ajoutée et sauvegardée localement (bloc JSON disponible ci-dessous) :";
-          updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
-          updatedSnip.hidden = false;
+          if (updatedFb) {
+            updatedFb.className = "info-feedback ok";
+            updatedFb.textContent = "Info mise en forme et ajoutée directement sur l'annonce :";
+          }
+          if (updatedSnip) {
+            updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
+            updatedSnip.hidden = false;
+          }
         };
       });
     }
@@ -1791,6 +1831,7 @@
         state.draftTags.clear();
         state.customTagPool.clear();
         state.openInfoForms.clear();
+        state.highlightedPostId = null;
         document.getElementById("f-search").value = "";
         document.getElementById("f-mode").value = "any";
         document.getElementById("opt-font").value = "1";
@@ -1817,13 +1858,13 @@
       };
 
       document.getElementById("btn-publish-actu").onclick = () => {
-        const auteur = document.getElementById("a-auteur").value.trim();
+        const auteur = formatReadableLine(document.getElementById("a-auteur").value);
         const date = dateInput.value || new Date().toISOString().slice(0, 10);
-        const titre = document.getElementById("a-titre").value.trim();
-        const sujet = document.getElementById("a-sujet").value.trim();
+        const titre = formatReadableLine(document.getElementById("a-titre").value);
+        const sujet = formatReadableLine(document.getElementById("a-sujet").value);
         const tags = [...state.draftTags];
-        const infoDetail = document.getElementById("a-info").value.trim();
-        const texte = document.getElementById("a-texte").value.trim();
+        const infoDetail = formatReadableLine(document.getElementById("a-info").value);
+        const texte = formatReadableMultiline(document.getElementById("a-texte").value);
         const fb = document.getElementById("a-feedback");
 
         out.hidden = true;
@@ -1866,6 +1907,7 @@
         };
 
         POSTS.unshift(nouvelleAnnonce);
+        state.highlightedPostId = postId;
         savePosts();
         fillSelects();
         renderTagsBar();
@@ -1873,10 +1915,15 @@
         renderFeed();
 
         fb.className = "create-feedback ok";
-        fb.textContent = "Annonce publiée et sauvegardée (bloc JSON disponible ci-dessous) :";
+        fb.textContent = "Annonce mise en forme et publiée directement sur le blog :";
         out.textContent = JSON.stringify(nouvelleAnnonce, null, 2) + ",";
         out.hidden = false;
         btnCopy.hidden = false;
+
+        const publishedCard = document.querySelector(`.post[data-id="${CSS.escape(postId)}"]`);
+        if (publishedCard) {
+          publishedCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
       };
     });
   </script>
