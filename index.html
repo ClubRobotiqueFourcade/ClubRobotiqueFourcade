@@ -2628,7 +2628,15 @@
       });
 
       const sideBlogsEl = document.getElementById("side-blogs-list");
-      sideBlogsEl.innerHTML = POSTS.map((p) => {
+      const recentPosts = [...POSTS]
+        .sort((a, b) => {
+          const dComp = String(b.date || "").localeCompare(String(a.date || ""));
+          if (dComp !== 0) return dComp;
+          return String(b.id || "").localeCompare(String(a.id || ""));
+        })
+        .slice(0, 3);
+
+      sideBlogsEl.innerHTML = recentPosts.map((p) => {
         const title = p.titre || p.sujet || `Annonce #${p.id}`;
         return `
           <button type="button" class="side-link-item side-blog-item" data-jump-post="${esc(p.id)}" title="Aller à : ${esc(title)}">
