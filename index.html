@@ -313,6 +313,12 @@
       margin-bottom: 12px;
     }
 
+    .tag-empty-hint {
+      font-size: 0.8rem;
+      color: var(--dim);
+      font-style: italic;
+    }
+
     .tag-btn {
       border: 1px solid var(--border);
       background: rgba(10, 6, 23, 0.72);
@@ -668,7 +674,7 @@
     <header class="topbar">
       <div>
         <h1 class="brand-title">Club Robotique Fourcade</h1>
-        <p class="sub">Annonces du club • Auteur, date &amp; sujet • 1 à 5 tags • Archives .zip</p>
+        <p class="sub">Annonces du club • Auteur, date &amp; sujet • Tags libres (1 à 5) • Archives .zip</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
@@ -719,7 +725,7 @@
 
     <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
       <div class="panel-head">
-        <h2 class="panel-title">Publier une annonce (1 à 5 tags)</h2>
+        <h2 class="panel-title">Publier une annonce (1 à 5 tags créés par vous)</h2>
       </div>
 
       <div class="grid-3">
@@ -740,34 +746,34 @@
       <div class="grid-2">
         <div>
           <label for="a-titre">Titre de l'annonce</label>
-          <input id="a-titre" type="text" placeholder="Ex. Essais de déplacement & recalage" />
+          <input id="a-titre" type="text" placeholder="Titre de votre annonce" />
         </div>
         <div>
           <label for="a-sujet">Sujet (de quoi ça parle en bref)</label>
-          <input id="a-sujet" type="text" placeholder="Ex. Réglage PID des moteurs et stabilité du robot" />
+          <input id="a-sujet" type="text" placeholder="Résumé du sujet" />
         </div>
       </div>
 
       <div class="tag-picker-box">
         <div class="tag-picker-top">
-          <label style="margin: 0;">Affecter les tags à l'annonce (1 à 5 maximum)</label>
+          <label style="margin: 0;">Vos tags (1 à 5 maximum par annonce)</label>
           <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
         </div>
         <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
         <div class="tag-add-row">
-          <input id="a-new-tag" type="text" placeholder="Nouveau tag (ex. lidar, stratégie)..." />
-          <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter ce tag</button>
+          <input id="a-new-tag" type="text" placeholder="Créez un tag puis cliquez sur + Ajouter..." />
+          <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
         </div>
       </div>
 
       <div class="grid-2" style="margin-bottom: 0;">
         <div>
           <label for="a-texte">Contenu de l'annonce</label>
-          <textarea id="a-texte" placeholder="Détails de l'annonce pour tout le club..."></textarea>
+          <textarea id="a-texte" placeholder="Détails de l'annonce..."></textarea>
         </div>
         <div>
           <label for="a-info">Première info complémentaire (optionnel)</label>
-          <textarea id="a-info" placeholder="Ex. Pente d'accélération réduite de 15 %..."></textarea>
+          <textarea id="a-info" placeholder="Précision ou mise à jour..."></textarea>
         </div>
       </div>
 
@@ -800,7 +806,7 @@
       </div>
 
       <div class="tags-header">
-        <label style="margin: 0;">Tags (1 ou plusieurs)</label>
+        <label style="margin: 0;">Vos tags</label>
         <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
       </div>
       <div class="tags-bar" id="f-tags"></div>
@@ -822,7 +828,7 @@
         titre: "Essais de déplacement & recalage châssis",
         sujet: "Validation des trajectoires et réglage de l'asservissement moteur",
         auteur: "Lucas",
-        tags: ["cdfr", "asserv", "test"],
+        tags: [],
         texte: "Premiers essais complets validés sur le châssis principal. Les logs de vitesse et captures sont regroupés dans l'archive.",
         zip: "archives/essais-01.zip",
         infos: [
@@ -836,7 +842,7 @@
         titre: "Support capteur avant — Révision v2",
         sujet: "Conception CAO et préparation de l'impression 3D du support avant",
         auteur: "Emma",
-        tags: ["cao", "chassis"],
+        tags: [],
         texte: "Nouvelle révision du support capteur avant prête pour impression 3D avec dégagement supplémentaire pour le câblage.",
         zip: "archives/chassis-v2.zip",
         infos: [
@@ -849,7 +855,7 @@
         titre: "Distribution d'alimentation & protections",
         sujet: "Vérification de la carte de puissance, des masses et des fusibles",
         auteur: "Noah",
-        tags: ["elec", "alim"],
+        tags: [],
         texte: "Contrôle continuité, masses et calibres fusibles validés sur la carte de puissance.",
         zip: "",
         infos: []
@@ -860,8 +866,8 @@
       from: "",
       mode: "any",
       tags: new Set(),
-      draftTags: new Set(["cdfr"]),
-      customTagPool: new Set(["cdfr", "asserv", "test", "cao", "chassis", "elec", "alim"]),
+      draftTags: new Set(),
+      customTagPool: new Set(),
       openInfoForms: new Set(),
       trailEnabled: true,
       dotsEnabled: true,
@@ -886,6 +892,7 @@
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, today = new Date().toISOString().slice(0, 10) } = options;
       const auteur = getAuteur(p);
+      const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
 
@@ -901,6 +908,14 @@
                 </li>
               `).join("")}
             </ul>
+          </div>
+        `
+        : "";
+
+      const tagsHTML = tags.length
+        ? `
+          <div class="post-tags">
+            ${tags.map((t) => `<span class="tag-pill" data-filter-tag="${esc(t)}" title="Filtrer par #${esc(t)}">#${esc(t)}</span>`).join("")}
           </div>
         `
         : "";
@@ -958,11 +973,9 @@
           ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
-          <div class="post-tags">
-            ${p.tags.map((t) => `<span class="tag-pill" data-filter-tag="${esc(t)}" title="Filtrer par #${esc(t)}">#${esc(t)}</span>`).join("")}
-          </div>
+          ${tagsHTML}
           <div class="post-bot ${state.showZip ? "" : "hide-zip"}">
-            <span>${p.tags.length} tag(s) • ${infos.length} info(s)</span>
+            <span>${tags.length} tag(s) • ${infos.length} info(s)</span>
             ${footerRightHTML}
           </div>
           ${infoFormHTML}
@@ -973,13 +986,18 @@
     function renderDraftTagPicker() {
       const poolEl = document.getElementById("a-tag-pool");
       const counterEl = document.getElementById("a-tag-counter");
-      const allAvailable = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags)])].sort((a, b) =>
+      const allAvailable = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])].sort((a, b) =>
         a.localeCompare(b, "fr")
       );
 
       const count = state.draftTags.size;
       counterEl.textContent = `${count} / 5 tag(s) affecté(s)`;
       counterEl.classList.toggle("full", count >= 5);
+
+      if (!allAvailable.length) {
+        poolEl.innerHTML = `<span class="tag-empty-hint">Aucun tag créé pour l'instant. Ajoutez le vôtre ci-dessous.</span>`;
+        return;
+      }
 
       poolEl.innerHTML = allAvailable
         .map((tag) => {
@@ -1020,7 +1038,7 @@
         titre,
         sujet,
         auteur,
-        tags: tags.length ? tags : ["aucun-tag"],
+        tags,
         texte,
         zip,
         infos
@@ -1033,7 +1051,6 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Points blancs nombreux et dynamiques au passage de la souris */
     function initWhiteDots() {
       const canvas = document.getElementById("star-grid");
       const ctx = canvas.getContext("2d");
@@ -1098,7 +1115,6 @@
               nearDots.push({ x: d.x, y: d.y, proximity });
             }
 
-            // Rappel élastique vers la position d'origine
             d.vx += (targetX - d.x) * 0.028;
             d.vy += (targetY - d.y) * 0.028;
             d.vx *= 0.86;
@@ -1124,7 +1140,6 @@
             ctx.fill();
           }
 
-          // Connexions fines entre points excités près de la souris
           for (let i = 0; i < nearDots.length; i++) {
             for (let j = i + 1; j < nearDots.length; j++) {
               const a = nearDots[i];
@@ -1149,7 +1164,6 @@
       requestAnimationFrame(renderDots);
     }
 
-    /* Tracé arc-en-ciel continu de la souris */
     function initRainbowTrail() {
       const canvas = document.getElementById("rainbow-trail");
       const ctx = canvas.getContext("2d");
@@ -1226,9 +1240,16 @@
     function renderTagsBar() {
       const bar = document.getElementById("f-tags");
       const picked = document.getElementById("tags-picked");
-      const allTags = [...new Set(POSTS.flatMap((p) => p.tags))].sort((a, b) => a.localeCompare(b, "fr"));
+      const allTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])].sort((a, b) =>
+        a.localeCompare(b, "fr")
+      );
 
       picked.textContent = `${state.tags.size} sélectionné(s)`;
+      if (!allTags.length) {
+        bar.innerHTML = `<span class="tag-empty-hint">Aucun tag créé pour le moment.</span>`;
+        return;
+      }
+
       bar.innerHTML = allTags.map((t) => {
         const active = state.tags.has(t) ? "on" : "";
         return `<button type="button" class="tag-btn ${active}" data-tag="${esc(t)}">#${esc(t)}</button>`;
@@ -1250,13 +1271,13 @@
       const today = new Date().toISOString().slice(0, 10);
 
       const list = POSTS.filter((p) => {
-        if (!validTags(p.tags)) return false;
+        const tags = Array.isArray(p.tags) ? p.tags : [];
         const auteur = getAuteur(p);
         if (state.from && auteur !== state.from) return false;
         if (chosen.length) {
           return state.mode === "all"
-            ? chosen.every((t) => p.tags.includes(t))
-            : chosen.some((t) => p.tags.includes(t));
+            ? chosen.every((t) => tags.includes(t))
+            : chosen.some((t) => tags.includes(t));
         }
         return true;
       });
@@ -1374,6 +1395,7 @@
         }
         newTagInput.value = "";
         renderDraftTagPicker();
+        renderTagsBar();
         renderActuPreview();
       };
 
@@ -1441,7 +1463,7 @@
         }
         if (!validTags(tags)) {
           fb.className = "create-feedback err";
-          fb.textContent = "Affectez entre 1 et 5 tags à l'annonce avant de publier.";
+          fb.textContent = "Créez et affectez entre 1 et 5 tags à l'annonce avant de publier.";
           return;
         }
 
