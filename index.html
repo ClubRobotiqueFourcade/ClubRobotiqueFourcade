@@ -220,7 +220,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px 20px;
+      padding: 18px 22px;
       backdrop-filter: blur(14px);
       margin-bottom: 12px;
       box-shadow: 0 18px 38px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -238,17 +238,113 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(192, 132, 252, 0.16);
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(192, 132, 252, 0.2);
     }
 
     .panel-title {
       margin: 0;
-      font-size: 0.96rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      color: var(--accent-bright);
+      color: #ffffff;
+    }
+
+    .panel-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fae8ff;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(232, 121, 249, 0.42);
+    }
+
+    /* Nouvelle interface de création de message en sections */
+    .composer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .composer-step {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(10, 5, 24, 0.74);
+      border: 1px solid rgba(192, 132, 252, 0.22);
+      transition: border-color 0.15s ease;
+    }
+
+    .composer-step:focus-within {
+      border-color: rgba(232, 121, 249, 0.52);
+    }
+
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f5d0fe;
+    }
+
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      color: #ffffff;
+      background: linear-gradient(135deg, #9333ea, #d946ef);
+    }
+
+    .field-hint {
+      font-size: 0.74rem;
+      color: var(--dim);
+    }
+
+    .field-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 0.74rem;
+      color: var(--dim);
+    }
+
+    .composer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(192, 132, 252, 0.2);
+    }
+
+    .composer-actions-left,
+    .composer-actions-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .grid-2 {
@@ -290,7 +386,7 @@
       width: 100%;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: rgba(7, 4, 16, 0.88);
+      background: rgba(6, 3, 14, 0.92);
       color: var(--text);
       font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       font-size: 0.9rem;
@@ -311,7 +407,7 @@
       padding: 5px 8px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: rgba(7, 4, 16, 0.88);
+      background: rgba(6, 3, 14, 0.92);
       color: var(--muted);
       font-family: "Plus Jakarta Sans", system-ui, sans-serif;
       font-size: 0.82rem;
@@ -378,8 +474,8 @@
     }
 
     textarea {
-      min-height: 70px;
-      padding: 9px 12px;
+      min-height: 92px;
+      padding: 10px 12px;
       resize: vertical;
     }
 
@@ -388,7 +484,7 @@
     textarea:focus {
       outline: none;
       border-color: var(--accent-bright);
-      background: rgba(11, 6, 24, 0.95);
+      background: rgba(11, 6, 24, 0.96);
       box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.25);
     }
 
@@ -419,14 +515,6 @@
       cursor: pointer;
     }
 
-    .tag-picker-box {
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: rgba(8, 4, 18, 0.75);
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-
     .tag-picker-top {
       display: flex;
       justify-content: space-between;
@@ -455,7 +543,7 @@
     .tag-add-row {
       display: flex;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
     .tag-add-row input {
@@ -473,7 +561,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 7px;
-      margin-bottom: 12px;
+      margin-bottom: 4px;
     }
 
     .tag-empty-hint {
@@ -519,6 +607,7 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+      margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid rgba(192, 132, 252, 0.15);
       font-size: 0.82rem;
@@ -564,22 +653,22 @@
     .btn-grad:hover { filter: brightness(1.08); }
 
     .preview-wrap {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(192, 132, 252, 0.16);
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(192, 132, 252, 0.2);
     }
 
     .preview-label {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
       font-size: 0.74rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: var(--dim);
     }
 
     .create-feedback {
-      margin-top: 8px;
+      margin-top: 10px;
       font-size: 0.84rem;
       font-weight: 600;
     }
@@ -916,71 +1005,118 @@
 
     <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
       <div class="panel-head">
-        <h2 class="panel-title">Publier une annonce (1 à 5 tags créés par vous)</h2>
+        <h2 class="panel-title">Studio de création d'annonce</h2>
+        <span class="panel-badge">Correction auto &amp; publication directe</span>
       </div>
 
-      <div class="grid-3">
-        <div>
-          <label for="a-auteur">Auteur</label>
-          <input id="a-auteur" type="text" placeholder="Ex. Tony" />
+      <div class="composer-stack">
+        <!-- Étape 1 : Identité & Fichier -->
+        <div class="composer-step">
+          <div class="step-header">
+            <span class="step-label"><span class="step-num">1</span>Auteur, date &amp; fichier joint</span>
+            <span class="field-hint">Champs requis : Auteur, Sujet, Contenu + 1 à 5 tags</span>
+          </div>
+          <div class="grid-3" style="margin-bottom: 0;">
+            <div>
+              <label for="a-auteur">Auteur *</label>
+              <input id="a-auteur" type="text" placeholder="Ex. Tony" />
+            </div>
+            <div>
+              <label for="a-date">Date de publication</label>
+              <input id="a-date" type="date" />
+            </div>
+            <div>
+              <label for="a-file">Fichier joint (optionnel)</label>
+              <input id="a-file" type="file" />
+              <div class="file-meta-row" id="a-file-meta">
+                <span class="file-meta-name" id="a-file-label">Aucun fichier sélectionné</span>
+                <button type="button" class="link-clear" id="btn-clear-file" hidden>Retirer</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="a-date">Date de création</label>
-          <input id="a-date" type="date" />
+
+        <!-- Étape 2 : Titre & Sujet -->
+        <div class="composer-step">
+          <div class="step-header">
+            <span class="step-label"><span class="step-num">2</span>Titre &amp; sujet du message</span>
+            <span class="field-hint">Les majuscules, accents et espaces sont nettoyés automatiquement</span>
+          </div>
+          <div class="grid-2" style="margin-bottom: 0;">
+            <div>
+              <label for="a-titre">Titre de l'annonce</label>
+              <input id="a-titre" type="text" placeholder="Ex. Réunion de préparation robot" />
+              <div class="field-foot">
+                <span>Titre principal affiché en gras</span>
+                <span id="cnt-titre">0 car.</span>
+              </div>
+            </div>
+            <div>
+              <label for="a-sujet">Sujet en bref *</label>
+              <input id="a-sujet" type="text" placeholder="Ex. Planning, pièces et tests de la semaine" />
+              <div class="field-foot">
+                <span>Résumé court sous le titre</span>
+                <span id="cnt-sujet">0 car.</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div>
-          <label for="a-file">Fichier joint (optionnel)</label>
-          <input id="a-file" type="file" />
-          <div class="file-meta-row" id="a-file-meta">
-            <span class="file-meta-name" id="a-file-label">Aucun fichier sélectionné</span>
-            <button type="button" class="link-clear" id="btn-clear-file" hidden>Retirer</button>
+
+        <!-- Étape 3 : Tags -->
+        <div class="composer-step">
+          <div class="tag-picker-top">
+            <span class="step-label"><span class="step-num">3</span>Tags de classement</span>
+            <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
+          </div>
+          <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
+          <div class="tag-add-row">
+            <input id="a-new-tag" type="text" placeholder="Nouveau tag (ex. robot, tests, apéro) — Entrée pour ajouter" />
+            <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
+          </div>
+        </div>
+
+        <!-- Étape 4 : Contenu & Info complémentaire -->
+        <div class="composer-step">
+          <div class="step-header">
+            <span class="step-label"><span class="step-num">4</span>Message &amp; précision complémentaire</span>
+            <span class="field-hint">Ponctuation et fin de phrase ajustées à la publication</span>
+          </div>
+          <div class="grid-2" style="margin-bottom: 0;">
+            <div>
+              <label for="a-texte">Contenu de l'annonce *</label>
+              <textarea id="a-texte" placeholder="Écrivez votre message ici..."></textarea>
+              <div class="field-foot">
+                <span>Corps principal du message</span>
+                <span id="cnt-texte">0 car.</span>
+              </div>
+            </div>
+            <div>
+              <label for="a-info">Première info complémentaire (optionnel)</label>
+              <textarea id="a-info" placeholder="Ex. Horaires, lieu ou mise à jour rapide..."></textarea>
+              <div class="field-foot">
+                <span>Ajoutée directement dans l'encadré infos</span>
+                <span id="cnt-info">0 car.</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div>
-          <label for="a-titre">Titre de l'annonce</label>
-          <input id="a-titre" type="text" placeholder="Titre de votre annonce" />
+      <div class="composer-actions">
+        <div class="composer-actions-left">
+          <button type="button" class="btn btn-sm" id="btn-clear-draft">Vider le brouillon</button>
+          <button type="button" class="btn btn-sm" id="btn-copy-actu" hidden>Copier le bloc JSON</button>
         </div>
-        <div>
-          <label for="a-sujet">Sujet (de quoi ça parle en bref)</label>
-          <input id="a-sujet" type="text" placeholder="Résumé du sujet" />
-        </div>
-      </div>
-
-      <div class="tag-picker-box">
-        <div class="tag-picker-top">
-          <label style="margin: 0;">Vos tags (1 à 5 maximum par annonce)</label>
-          <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
-        </div>
-        <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
-        <div class="tag-add-row">
-          <input id="a-new-tag" type="text" placeholder="Créez un tag puis appuyez sur Entrée ou + Ajouter..." />
-          <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
+        <div class="composer-actions-right">
+          <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
         </div>
       </div>
 
-      <div class="grid-2" style="margin-bottom: 0;">
-        <div>
-          <label for="a-texte">Contenu de l'annonce</label>
-          <textarea id="a-texte" placeholder="Détails de l'annonce..."></textarea>
-        </div>
-        <div>
-          <label for="a-info">Première info complémentaire (optionnel)</label>
-          <textarea id="a-info" placeholder="Précision ou mise à jour..."></textarea>
-        </div>
-      </div>
-
-      <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
-        <button type="button" class="btn" id="btn-copy-actu" hidden>Copier le bloc JSON</button>
-      </div>
       <div class="create-feedback" id="a-feedback"></div>
       <pre class="code-box" id="a-out" hidden></pre>
 
       <div class="preview-wrap">
-        <p class="preview-label">Aperçu de l'annonce</p>
+        <p class="preview-label">Aperçu en direct</p>
         <div id="a-preview"></div>
       </div>
     </section>
@@ -1380,6 +1516,22 @@
       `;
     }
 
+    function updateFieldCounters() {
+      const pairs = [
+        ["a-titre", "cnt-titre"],
+        ["a-sujet", "cnt-sujet"],
+        ["a-texte", "cnt-texte"],
+        ["a-info", "cnt-info"]
+      ];
+      for (const [inputId, counterId] of pairs) {
+        const el = document.getElementById(inputId);
+        const cnt = document.getElementById(counterId);
+        if (el && cnt) {
+          cnt.textContent = `${el.value.length} car.`;
+        }
+      }
+    }
+
     function renderDraftTagPicker() {
       const poolEl = document.getElementById("a-tag-pool");
       const counterEl = document.getElementById("a-tag-counter");
@@ -1470,6 +1622,7 @@
     }
 
     function renderActuPreview() {
+      updateFieldCounters();
       const draft = readActuDraft();
       const previewEl = document.getElementById("a-preview");
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false, isDraftPreview: true });
@@ -1913,6 +2066,9 @@
 
       const fileInput = document.getElementById("a-file");
       const clearFileBtn = document.getElementById("btn-clear-file");
+      const btnCopy = document.getElementById("btn-copy-actu");
+      const out = document.getElementById("a-out");
+      const fb = document.getElementById("a-feedback");
 
       fileInput.addEventListener("change", (e) => {
         const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
@@ -1932,6 +2088,25 @@
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
+
+      document.getElementById("btn-clear-draft").onclick = () => {
+        document.getElementById("a-auteur").value = "";
+        document.getElementById("a-titre").value = "";
+        document.getElementById("a-sujet").value = "";
+        document.getElementById("a-texte").value = "";
+        document.getElementById("a-info").value = "";
+        dateInput.value = new Date().toISOString().slice(0, 10);
+        fileInput.value = "";
+        state.draftFile = null;
+        state.draftTags.clear();
+        fb.textContent = "";
+        fb.className = "create-feedback";
+        out.hidden = true;
+        btnCopy.hidden = true;
+        updateDraftFileUI();
+        renderDraftTagPicker();
+        renderActuPreview();
+      };
 
       const newTagInput = document.getElementById("a-new-tag");
       const addCustomTag = () => {
@@ -2014,9 +2189,6 @@
         renderActuPreview();
       };
 
-      const btnCopy = document.getElementById("btn-copy-actu");
-      const out = document.getElementById("a-out");
-
       btnCopy.onclick = async () => {
         if (!out.textContent) return;
         try {
@@ -2041,7 +2213,6 @@
         const infoDetail = infoRes.text;
         const texteRes = formatReadableMultiline(document.getElementById("a-texte").value);
         const texte = texteRes.text;
-        const fb = document.getElementById("a-feedback");
 
         out.hidden = true;
         btnCopy.hidden = true;
