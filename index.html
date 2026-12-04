@@ -695,10 +695,10 @@
           </label>
         </div>
         <div>
-          <label for="opt-dots">Points blancs &amp; VFX</label>
+          <label for="opt-dots">Gouttes blanches &amp; traînées</label>
           <label class="check-row">
             <input type="checkbox" id="opt-dots" checked />
-            <span>Afficher les points &amp; traînées</span>
+            <span>Afficher l'effet eau</span>
           </label>
         </div>
         <div>
@@ -1051,7 +1051,7 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Points blancs avec traînées blanches fluides (VFX) quand la souris les touche */
+    /* Points blancs plus gros qui flottent comme de l'eau avec traînées blanches au passage de la souris */
     function initWhiteDots() {
       const canvas = document.getElementById("star-grid");
       const ctx = canvas.getContext("2d");
@@ -1065,45 +1065,43 @@
         canvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(360, Math.max(160, Math.floor((w * h) / 4200)));
-        dots = Array.from({ length: count }, () => {
-          const x = Math.random() * w;
-          const y = Math.random() * h;
-          return {
-            baseX: x,
-            baseY: y,
-            x,
-            y,
-            vx: 0,
-            vy: 0,
-            r: 1.0 + Math.random() * 2.0,
-            baseAlpha: 0.36 + Math.random() * 0.6,
-            speed: 0.0014 + Math.random() * 0.003,
-            phase: Math.random() * Math.PI * 2,
-            orbitAmp: 2 + Math.random() * 4.5,
-            orbitSpeed: 0.0005 + Math.random() * 0.001,
-            trail: [],
-            excited: 0
-          };
-        });
+        const count = Math.min(180, Math.max(75, Math.floor((w * h) / 7800)));
+        dots = Array.from({ length: count }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          r: 2.4 + Math.random() * 3.2,
+          baseAlpha: 0.42 + Math.random() * 0.52,
+          phase: Math.random() * Math.PI * 2,
+          freq: 0.00055 + Math.random() * 0.00075,
+          trail: [],
+          wake: 0
+        }));
       }
 
       buildDots();
       window.addEventListener("resize", buildDots);
 
       function renderDots(now) {
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
 
-        state.mouseVx *= 0.85;
-        state.mouseVy *= 0.85;
+        state.mouseVx *= 0.86;
+        state.mouseVy *= 0.86;
 
         if (state.dotsEnabled) {
-          const touchRadius = 125;
+          const touchRadius = 155;
 
           for (const d of dots) {
-            const targetX = d.baseX + Math.cos(now * d.orbitSpeed + d.phase) * d.orbitAmp;
-            const targetY = d.baseY + Math.sin(now * d.orbitSpeed + d.phase) * d.orbitAmp;
+            // Courant d'eau doux et continu
+            const flowX = Math.cos(d.y * 0.0042 + now * d.freq + d.phase) * 0.022;
+            const flowY = Math.sin(d.x * 0.0042 - now * d.freq * 0.85 + d.phase) * 0.022;
+            d.vx += flowX;
+            d.vy += flowY;
 
+            // Remous quand la souris touche ou passe à proximité
             const dx = d.x - state.mouseX;
             const dy = d.y - state.mouseY;
             const dist = Math.hypot(dx, dy);
@@ -1111,32 +1109,51 @@
             let proximity = 0;
             if (dist < touchRadius && dist > 0.001) {
               proximity = 1 - dist / touchRadius;
-              const push = proximity * proximity * 1.9;
-              d.vx += (dx / dist) * push + state.mouseVx * proximity * 0.11;
-              d.vy += (dy / dist) * push + state.mouseVy * proximity * 0.11;
-              d.excited = Math.max(d.excited, proximity);
+              const swirlX = -dy / dist;
+              const swirlY = dx / dist;
+              const pushForce = proximity * proximity * 2.4;
+              const swirlForce = proximity * 0.65;
+
+              d.vx += (dx / dist) * pushForce + swirlX * swirlForce + state.mouseVx * proximity * 0.14;
+              d.vy += (dy / dist) * pushForce + swirlY * swirlForce + state.mouseVy * proximity * 0.14;
+              d.wake = Math.max(d.wake, proximity);
             }
 
-            d.vx += (targetX - d.x) * 0.025;
-            d.vy += (targetY - d.y) * 0.025;
-            d.vx *= 0.87;
-            d.vy *= 0.87;
+            // Glisse fluide dans l'eau (faible freinage)
+            d.vx *= 0.935;
+            d.vy *= 0.935;
+
+            const maxSpeed = 5.5;
+            const speed = Math.hypot(d.vx, d.vy);
+            if (speed > maxSpeed) {
+              d.vx = (d.vx / speed) * maxSpeed;
+              d.vy = (d.vy / speed) * maxSpeed;
+            }
 
             d.x += d.vx;
             d.y += d.vy;
 
-            const speed = Math.hypot(d.vx, d.vy);
-            if (d.excited > 0.02 || speed > 0.28) {
-              d.trail.push({ x: d.x, y: d.y, time: now, strength: Math.max(d.excited, Math.min(1, speed / 3)) });
-              if (d.trail.length > 26) d.trail.shift();
-            }
-            d.excited *= 0.94;
+            // Boucle douce sur les bords de l'écran et réinitialise la traînée si téléporté
+            let wrapped = false;
+            if (d.x < -30) { d.x = w + 30; wrapped = true; }
+            if (d.x > w + 30) { d.x = -30; wrapped = true; }
+            if (d.y < -30) { d.y = h + 30; wrapped = true; }
+            if (d.y > h + 30) { d.y = -30; wrapped = true; }
+            if (wrapped) d.trail.length = 0;
 
-            while (d.trail.length && now - d.trail[0].time > 620) {
+            // Enregistre la traînée blanche dès que le point est touché ou glisse dans l'eau
+            if (d.wake > 0.03 || speed > 0.32) {
+              const strength = Math.max(d.wake, Math.min(1, speed / 2.6));
+              d.trail.push({ x: d.x, y: d.y, time: now, strength });
+              if (d.trail.length > 36) d.trail.shift();
+            }
+            d.wake *= 0.955;
+
+            while (d.trail.length && now - d.trail[0].time > 780) {
               d.trail.shift();
             }
 
-            // Dessin de la traînée blanche fluide qui suit et s'efface
+            // Dessin des traînées blanches fluides qui suivent et s'effacent
             if (d.trail.length > 1) {
               ctx.save();
               ctx.lineCap = "round";
@@ -1145,35 +1162,32 @@
               for (let i = 1; i < d.trail.length; i++) {
                 const p0 = d.trail[i - 1];
                 const p1 = d.trail[i];
-                const age = (now - p1.time) / 620;
+                const age = (now - p1.time) / 780;
                 const fade = Math.max(0, 1 - age);
-                const alpha = fade * fade * p1.strength * 0.78;
+                const alpha = fade * fade * p1.strength * 0.85;
                 if (alpha <= 0.01) continue;
 
                 ctx.beginPath();
                 ctx.moveTo(p0.x, p0.y);
                 ctx.lineTo(p1.x, p1.y);
                 ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-                ctx.lineWidth = Math.max(0.7, fade * (d.r * 1.45 + p1.strength * 1.6));
+                ctx.lineWidth = Math.max(1.2, fade * (d.r * 1.65 + p1.strength * 2.2));
                 ctx.stroke();
-              }
-
-              // Halo doux en tête de traînée
-              const head = d.trail[d.trail.length - 1];
-              const headFade = Math.max(0, 1 - (now - head.time) / 620);
-              if (headFade > 0.05) {
-                ctx.beginPath();
-                ctx.arc(d.x, d.y, (d.r + 3.5) * (0.6 + headFade * 0.6), 0, Math.PI * 2);
-                ctx.fillStyle = `rgba(255, 255, 255, ${(headFade * head.strength * 0.16).toFixed(3)})`;
-                ctx.fill();
               }
               ctx.restore();
             }
 
-            const pulse = 0.55 + 0.45 * Math.sin(now * d.speed + d.phase);
-            const radius = d.r + proximity * 1.8 + d.excited * 0.8;
-            const alpha = Math.min(1, d.baseAlpha * (0.5 + 0.5 * pulse) + proximity * 0.45);
+            const pulse = 0.65 + 0.35 * Math.sin(now * 0.0018 + d.phase);
+            const radius = d.r + proximity * 2.6 + d.wake * 0.9;
+            const alpha = Math.min(1, d.baseAlpha * pulse + proximity * 0.42);
 
+            // Halo blanc/violet doux autour du point gros
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, radius * (1.85 + proximity * 0.9), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${(0.06 + proximity * 0.16).toFixed(3)})`;
+            ctx.fill();
+
+            // Goutte / point blanc principal
             ctx.beginPath();
             ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
