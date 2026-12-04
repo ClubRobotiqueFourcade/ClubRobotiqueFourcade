@@ -219,6 +219,8 @@
     }
 
     .panel {
+      position: relative;
+      z-index: 2;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -226,6 +228,10 @@
       backdrop-filter: blur(14px);
       margin-bottom: 12px;
       box-shadow: 0 18px 38px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .panel.has-open-dd {
+      z-index: 80;
     }
 
     .drawer { display: none; }
@@ -301,6 +307,7 @@
 
     .dd-wrap {
       position: relative;
+      z-index: 90;
     }
 
     .dd-trigger {
@@ -355,11 +362,11 @@
       top: calc(100% + 6px);
       left: 0;
       right: 0;
-      z-index: 40;
+      z-index: 250;
       border-radius: 12px;
       background: rgba(14, 7, 32, 0.98);
       border: 1px solid var(--border-strong);
-      box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.95), 0 0 24px -8px rgba(168, 85, 247, 0.45);
+      box-shadow: 0 24px 48px -10px rgba(0, 0, 0, 0.96), 0 0 28px -8px rgba(168, 85, 247, 0.52);
       backdrop-filter: blur(18px);
       padding: 8px;
     }
@@ -397,7 +404,7 @@
     }
 
     .dd-list {
-      max-height: 210px;
+      max-height: 240px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -860,12 +867,16 @@
     }
 
     .feed {
+      position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
     .post {
+      position: relative;
+      z-index: 1;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -1307,7 +1318,7 @@
       </div>
     </section>
 
-    <section class="panel" aria-label="Filtres">
+    <section class="panel" id="filter-panel" aria-label="Filtres">
       <div class="filter-top-grid">
         <div>
           <label for="btn-dd-members">Membres (menu déroulant)</label>
@@ -1640,7 +1651,9 @@
       state.membersDropdownOpen = Boolean(open);
       const wrap = document.getElementById("dd-members");
       const btn = document.getElementById("btn-dd-members");
+      const parentPanel = wrap ? wrap.closest(".panel") : null;
       if (wrap) wrap.classList.toggle("open", state.membersDropdownOpen);
+      if (parentPanel) parentPanel.classList.toggle("has-open-dd", state.membersDropdownOpen);
       if (btn) btn.setAttribute("aria-expanded", String(state.membersDropdownOpen));
     }
 
