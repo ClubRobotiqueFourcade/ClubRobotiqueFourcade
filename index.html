@@ -695,10 +695,10 @@
           </label>
         </div>
         <div>
-          <label for="opt-dots">Points blancs dynamiques</label>
+          <label for="opt-dots">Points blancs &amp; VFX</label>
           <label class="check-row">
             <input type="checkbox" id="opt-dots" checked />
-            <span>Afficher les points</span>
+            <span>Afficher les points &amp; traînées</span>
           </label>
         </div>
         <div>
@@ -1051,6 +1051,7 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
+    /* Points blancs avec traînées blanches fluides (VFX) quand la souris les touche */
     function initWhiteDots() {
       const canvas = document.getElementById("star-grid");
       const ctx = canvas.getContext("2d");
@@ -1064,7 +1065,7 @@
         canvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(420, Math.max(180, Math.floor((w * h) / 3600)));
+        const count = Math.min(360, Math.max(160, Math.floor((w * h) / 4200)));
         dots = Array.from({ length: count }, () => {
           const x = Math.random() * w;
           const y = Math.random() * h;
@@ -1075,12 +1076,14 @@
             y,
             vx: 0,
             vy: 0,
-            r: 0.9 + Math.random() * 2.1,
-            baseAlpha: 0.32 + Math.random() * 0.65,
-            speed: 0.0014 + Math.random() * 0.0032,
+            r: 1.0 + Math.random() * 2.0,
+            baseAlpha: 0.36 + Math.random() * 0.6,
+            speed: 0.0014 + Math.random() * 0.003,
             phase: Math.random() * Math.PI * 2,
-            orbitAmp: 2 + Math.random() * 5,
-            orbitSpeed: 0.0005 + Math.random() * 0.001
+            orbitAmp: 2 + Math.random() * 4.5,
+            orbitSpeed: 0.0005 + Math.random() * 0.001,
+            trail: [],
+            excited: 0
           };
         });
       }
@@ -1095,8 +1098,7 @@
         state.mouseVy *= 0.85;
 
         if (state.dotsEnabled) {
-          const nearDots = [];
-          const influenceRadius = 165;
+          const touchRadius = 125;
 
           for (const d of dots) {
             const targetX = d.baseX + Math.cos(now * d.orbitSpeed + d.phase) * d.orbitAmp;
@@ -1107,54 +1109,75 @@
             const dist = Math.hypot(dx, dy);
 
             let proximity = 0;
-            if (dist < influenceRadius && dist > 0.001) {
-              proximity = 1 - dist / influenceRadius;
-              const repel = proximity * proximity * 1.45;
-              d.vx += (dx / dist) * repel + state.mouseVx * proximity * 0.06;
-              d.vy += (dy / dist) * repel + state.mouseVy * proximity * 0.06;
-              nearDots.push({ x: d.x, y: d.y, proximity });
+            if (dist < touchRadius && dist > 0.001) {
+              proximity = 1 - dist / touchRadius;
+              const push = proximity * proximity * 1.9;
+              d.vx += (dx / dist) * push + state.mouseVx * proximity * 0.11;
+              d.vy += (dy / dist) * push + state.mouseVy * proximity * 0.11;
+              d.excited = Math.max(d.excited, proximity);
             }
 
-            d.vx += (targetX - d.x) * 0.028;
-            d.vy += (targetY - d.y) * 0.028;
-            d.vx *= 0.86;
-            d.vy *= 0.86;
+            d.vx += (targetX - d.x) * 0.025;
+            d.vy += (targetY - d.y) * 0.025;
+            d.vx *= 0.87;
+            d.vy *= 0.87;
 
             d.x += d.vx;
             d.y += d.vy;
 
-            const pulse = 0.55 + 0.45 * Math.sin(now * d.speed + d.phase);
-            const radius = d.r + proximity * 2.4;
-            const alpha = Math.min(1, d.baseAlpha * (0.5 + 0.5 * pulse) + proximity * 0.55);
-
-            if (proximity > 0.15) {
-              ctx.beginPath();
-              ctx.arc(d.x, d.y, radius * 2.8, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(216, 180, 254, ${(proximity * 0.18).toFixed(3)})`;
-              ctx.fill();
+            const speed = Math.hypot(d.vx, d.vy);
+            if (d.excited > 0.02 || speed > 0.28) {
+              d.trail.push({ x: d.x, y: d.y, time: now, strength: Math.max(d.excited, Math.min(1, speed / 3)) });
+              if (d.trail.length > 26) d.trail.shift();
             }
+            d.excited *= 0.94;
+
+            while (d.trail.length && now - d.trail[0].time > 620) {
+              d.trail.shift();
+            }
+
+            // Dessin de la traînée blanche fluide qui suit et s'efface
+            if (d.trail.length > 1) {
+              ctx.save();
+              ctx.lineCap = "round";
+              ctx.lineJoin = "round";
+
+              for (let i = 1; i < d.trail.length; i++) {
+                const p0 = d.trail[i - 1];
+                const p1 = d.trail[i];
+                const age = (now - p1.time) / 620;
+                const fade = Math.max(0, 1 - age);
+                const alpha = fade * fade * p1.strength * 0.78;
+                if (alpha <= 0.01) continue;
+
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+                ctx.lineWidth = Math.max(0.7, fade * (d.r * 1.45 + p1.strength * 1.6));
+                ctx.stroke();
+              }
+
+              // Halo doux en tête de traînée
+              const head = d.trail[d.trail.length - 1];
+              const headFade = Math.max(0, 1 - (now - head.time) / 620);
+              if (headFade > 0.05) {
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, (d.r + 3.5) * (0.6 + headFade * 0.6), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${(headFade * head.strength * 0.16).toFixed(3)})`;
+                ctx.fill();
+              }
+              ctx.restore();
+            }
+
+            const pulse = 0.55 + 0.45 * Math.sin(now * d.speed + d.phase);
+            const radius = d.r + proximity * 1.8 + d.excited * 0.8;
+            const alpha = Math.min(1, d.baseAlpha * (0.5 + 0.5 * pulse) + proximity * 0.45);
 
             ctx.beginPath();
             ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
             ctx.fill();
-          }
-
-          for (let i = 0; i < nearDots.length; i++) {
-            for (let j = i + 1; j < nearDots.length; j++) {
-              const a = nearDots[i];
-              const b = nearDots[j];
-              const linkDist = Math.hypot(a.x - b.x, a.y - b.y);
-              if (linkDist < 85) {
-                const strength = (1 - linkDist / 85) * Math.min(a.proximity, b.proximity) * 0.45;
-                ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.strokeStyle = `rgba(233, 213, 255, ${strength.toFixed(3)})`;
-                ctx.lineWidth = 0.9;
-                ctx.stroke();
-              }
-            }
           }
         }
 
