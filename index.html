@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CROF-ClubRobotiqueFourcade — Annonces &amp; Blog</title>
+  <title>CROF-ClubRobotiqueFourcade — Messages &amp; Annonces</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -12,11 +12,11 @@
       --bg-base: #04020b;
       --violet-glow: 1;
       --font-scale: 1;
-      --card: rgba(17, 10, 36, 0.82);
-      --card-elev: rgba(25, 15, 54, 0.90);
-      --card-hover: rgba(36, 21, 76, 0.94);
+      --card: rgba(17, 10, 36, 0.84);
+      --card-elev: rgba(25, 15, 54, 0.92);
+      --card-hover: rgba(36, 21, 76, 0.95);
       --border: rgba(192, 132, 252, 0.26);
-      --border-strong: rgba(216, 180, 254, 0.62);
+      --border-strong: rgba(216, 180, 254, 0.65);
       --text: #f8fafc;
       --muted: #e2d9ff;
       --dim: #b39ddb;
@@ -199,16 +199,23 @@
     .action-buttons {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       flex-wrap: wrap;
     }
 
+    .btn-tab.is-active {
+      background: rgba(168, 85, 247, 0.34);
+      border-color: var(--border-strong);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.32);
+    }
+
     .btn-cta {
-      padding: 9px 18px;
-      font-size: 0.9rem;
+      padding: 8px 16px;
+      font-size: 0.88rem;
       letter-spacing: 0.01em;
       border-radius: 12px;
-      box-shadow: 0 0 24px rgba(217, 70, 239, 0.45), 0 8px 20px -6px rgba(126, 34, 206, 0.75);
+      box-shadow: 0 0 24px rgba(217, 70, 239, 0.42), 0 8px 20px -6px rgba(126, 34, 206, 0.75);
     }
 
     .btn-cta:hover {
@@ -245,6 +252,12 @@
       border-bottom: 1px solid rgba(192, 132, 252, 0.2);
     }
 
+    .panel-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .panel-title {
       margin: 0;
       font-size: 1.02rem;
@@ -263,7 +276,101 @@
       border: 1px solid rgba(232, 121, 249, 0.42);
     }
 
-    /* Nouvelle interface de création de message en sections */
+    .btn-close-panel {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Barre de contrôle de l'onglet Messages */
+    .messages-tab-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 16px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      background: rgba(24, 13, 52, 0.88);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .messages-tab-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .messages-tab-heading {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .messages-tab-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-close-tab {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(127, 29, 29, 0.28);
+      color: #fecaca;
+    }
+
+    .btn-close-tab:hover {
+      background: rgba(153, 27, 27, 0.48);
+      border-color: rgba(248, 113, 113, 0.8);
+      color: #ffffff;
+    }
+
+    .closed-tab-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      background: var(--card);
+      border: 1px dashed rgba(216, 180, 254, 0.48);
+      backdrop-filter: blur(14px);
+    }
+
+    .closed-tab-banner.visible {
+      display: flex;
+      animation: fadeIn 0.16s ease;
+    }
+
+    .closed-tab-text {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .messages-workspace {
+      display: block;
+    }
+
+    .messages-workspace.is-closed {
+      display: none;
+    }
+
+    .filters-collapsible.is-collapsed {
+      display: none;
+    }
+
     .composer-stack {
       display: flex;
       flex-direction: column;
@@ -287,6 +394,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
 
@@ -950,14 +1058,18 @@
         </div>
       </div>
       <div class="action-buttons">
-        <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
-        <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu">+ Nouvelle annonce</button>
+        <button type="button" class="btn btn-tab is-active" id="btn-tab-messages" aria-pressed="true">💬 Messages</button>
+        <button type="button" class="btn btn-tab" id="btn-settings" aria-pressed="false">⚙ Paramètres</button>
+        <button type="button" class="btn btn-grad btn-cta btn-tab" id="btn-create-actu" aria-pressed="false">+ Nouvelle annonce</button>
       </div>
     </div>
 
     <section class="panel drawer" id="settings-panel" aria-label="Paramètres">
       <div class="panel-head">
         <h2 class="panel-title">Paramètres</h2>
+        <div class="panel-head-right">
+          <button type="button" class="btn btn-sm btn-close-panel" id="btn-close-settings" title="Fermer les paramètres">✕</button>
+        </div>
       </div>
       <div class="grid-5">
         <div>
@@ -1006,11 +1118,13 @@
     <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
       <div class="panel-head">
         <h2 class="panel-title">Studio de création d'annonce</h2>
-        <span class="panel-badge">Correction auto &amp; publication directe</span>
+        <div class="panel-head-right">
+          <span class="panel-badge">Correction auto &amp; publication directe</span>
+          <button type="button" class="btn btn-sm btn-close-panel" id="btn-close-create" title="Fermer le studio (Échap)">✕</button>
+        </div>
       </div>
 
       <div class="composer-stack">
-        <!-- Étape 1 : Identité & Fichier -->
         <div class="composer-step">
           <div class="step-header">
             <span class="step-label"><span class="step-num">1</span>Auteur, date &amp; fichier joint</span>
@@ -1036,7 +1150,6 @@
           </div>
         </div>
 
-        <!-- Étape 2 : Titre & Sujet -->
         <div class="composer-step">
           <div class="step-header">
             <span class="step-label"><span class="step-num">2</span>Titre &amp; sujet du message</span>
@@ -1062,7 +1175,6 @@
           </div>
         </div>
 
-        <!-- Étape 3 : Tags -->
         <div class="composer-step">
           <div class="tag-picker-top">
             <span class="step-label"><span class="step-num">3</span>Tags de classement</span>
@@ -1075,7 +1187,6 @@
           </div>
         </div>
 
-        <!-- Étape 4 : Contenu & Info complémentaire -->
         <div class="composer-step">
           <div class="step-header">
             <span class="step-label"><span class="step-num">4</span>Message &amp; précision complémentaire</span>
@@ -1121,45 +1232,73 @@
       </div>
     </section>
 
-    <section class="panel" aria-label="Filtres">
-      <div class="grid-3">
-        <div>
-          <label for="f-search">Recherche</label>
-          <input id="f-search" type="search" placeholder="Titre, sujet, texte, auteur..." />
+    <div class="closed-tab-banner" id="closed-messages-banner" role="region" aria-label="Onglet messages fermé">
+      <p class="closed-tab-text">L'onglet <strong>Messages</strong> est actuellement fermé.</p>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-grad" id="btn-reopen-messages">💬 Rouvrir l'onglet messages</button>
+      </div>
+    </div>
+
+    <div class="messages-workspace" id="messages-workspace">
+      <div class="messages-tab-bar">
+        <div class="messages-tab-left">
+          <h2 class="messages-tab-heading">💬 Onglet Messages</h2>
+          <span class="panel-badge" id="tab-msg-counter">0 annonce(s)</span>
         </div>
-        <div>
-          <label for="f-from">Auteur</label>
-          <select id="f-from"><option value="">Tous les auteurs</option></select>
-        </div>
-        <div>
-          <label for="f-mode">Filtre tags</label>
-          <select id="f-mode">
-            <option value="any">Au moins un tag</option>
-            <option value="all">Tous les tags sélectionnés</option>
-          </select>
+        <div class="messages-tab-actions">
+          <button type="button" class="btn btn-sm" id="btn-toggle-filters" aria-expanded="true">▾ Filtres</button>
+          <button type="button" class="btn btn-sm btn-close-tab" id="btn-close-messages-tab" title="Fermer l'onglet messages">✕ Fermer l'onglet messages</button>
         </div>
       </div>
 
-      <div class="tags-header">
-        <label style="margin: 0;">Vos tags</label>
-        <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
-      </div>
-      <div class="tags-bar" id="f-tags"></div>
-
-      <div class="foot-bar">
-        <div class="foot-actions">
-          <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
-          <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
+      <section class="panel filters-collapsible" id="filters-panel" aria-label="Filtres">
+        <div class="grid-3">
+          <div>
+            <label for="f-search">Recherche</label>
+            <input id="f-search" type="search" placeholder="Titre, sujet, texte, auteur..." />
+          </div>
+          <div>
+            <label for="f-from">Auteur</label>
+            <select id="f-from"><option value="">Tous les auteurs</option></select>
+          </div>
+          <div>
+            <label for="f-mode">Filtre tags</label>
+            <select id="f-mode">
+              <option value="any">Au moins un tag</option>
+              <option value="all">Tous les tags sélectionnés</option>
+            </select>
+          </div>
         </div>
-        <span id="count"></span>
-      </div>
-    </section>
 
-    <main class="feed" id="feed"></main>
+        <div class="tags-header">
+          <label style="margin: 0;">Vos tags</label>
+          <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
+        </div>
+        <div class="tags-bar" id="f-tags"></div>
+
+        <div class="foot-bar">
+          <div class="foot-actions">
+            <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+            <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
+          </div>
+          <span id="count"></span>
+        </div>
+      </section>
+
+      <main class="feed" id="feed"></main>
+    </div>
   </div>
 
   <script>
     const STORAGE_KEY = "crf_annonces_v1";
+
+    function getLocalToday() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
 
     const DEFAULT_POSTS = [
       {
@@ -1203,6 +1342,20 @@
     ];
 
     const sessionBlobUrls = new Map();
+
+    function revokeBlobUrl(key) {
+      const existing = sessionBlobUrls.get(key);
+      if (existing) {
+        URL.revokeObjectURL(existing);
+        sessionBlobUrls.delete(key);
+      }
+    }
+
+    function revokeAllBlobUrls(exceptKey = null) {
+      for (const [key] of sessionBlobUrls.entries()) {
+        if (key !== exceptKey) revokeBlobUrl(key);
+      }
+    }
 
     function clonePosts(list) {
       return JSON.parse(JSON.stringify(list));
@@ -1284,7 +1437,7 @@
       s = s.replace(/([.!?…])([A-Za-zÀ-ÿ])/g, "$1 $2");
       s = s.replace(/([!?])\1+/g, "$1");
       s = s.replace(/\.{4,}/g, "...");
-      s = s.replace(/([A-Za-zÀ-ÿ])\1{2,}/g, (m, ch) => ch + ch);
+      s = s.replace(/([A-Za-zÀ-ÿ])\1{2,}/g, (_, ch) => ch + ch);
 
       for (const [pattern, replacement] of SPELL_REPLACEMENTS) {
         s = s.replace(pattern, (matched) => matchCase(matched, replacement));
@@ -1360,6 +1513,8 @@
       openInfoForms: new Set(),
       highlightedPostId: null,
       draftFile: null,
+      messagesTabOpen: true,
+      filtersExpanded: true,
       autoSpellEnabled: true,
       trailEnabled: true,
       starsEnabled: true,
@@ -1420,8 +1575,42 @@
       return `<span>📎 ${esc(info.name)}${sizePart}</span>`;
     }
 
+    function syncTopButtonsUI() {
+      const msgBtn = document.getElementById("btn-tab-messages");
+      const settingsBtn = document.getElementById("btn-settings");
+      const createBtn = document.getElementById("btn-create-actu");
+      const settingsOpen = document.getElementById("settings-panel").classList.contains("open");
+      const createOpen = document.getElementById("create-actu-panel").classList.contains("open");
+
+      msgBtn.classList.toggle("is-active", state.messagesTabOpen && !createOpen);
+      msgBtn.setAttribute("aria-pressed", String(state.messagesTabOpen));
+
+      settingsBtn.classList.toggle("is-active", settingsOpen);
+      settingsBtn.setAttribute("aria-pressed", String(settingsOpen));
+
+      createBtn.setAttribute("aria-pressed", String(createOpen));
+    }
+
+    function setMessagesTabOpen(open) {
+      state.messagesTabOpen = Boolean(open);
+      const workspace = document.getElementById("messages-workspace");
+      const closedBanner = document.getElementById("closed-messages-banner");
+      workspace.classList.toggle("is-closed", !state.messagesTabOpen);
+      closedBanner.classList.toggle("visible", !state.messagesTabOpen);
+      syncTopButtonsUI();
+    }
+
+    function setFiltersExpanded(expanded) {
+      state.filtersExpanded = Boolean(expanded);
+      const filtersEl = document.getElementById("filters-panel");
+      const toggleBtn = document.getElementById("btn-toggle-filters");
+      filtersEl.classList.toggle("is-collapsed", !state.filtersExpanded);
+      toggleBtn.setAttribute("aria-expanded", String(state.filtersExpanded));
+      toggleBtn.textContent = state.filtersExpanded ? "▾ Filtres" : "▸ Filtres";
+    }
+
     function buildPostCardHTML(p, options = {}) {
-      const { interactive = true, isDraftPreview = false, today = new Date().toISOString().slice(0, 10) } = options;
+      const { interactive = true, isDraftPreview = false, today = getLocalToday() } = options;
       const auteur = getAuteur(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
@@ -1573,11 +1762,7 @@
     function updateDraftFileUI() {
       const labelEl = document.getElementById("a-file-label");
       const clearBtn = document.getElementById("btn-clear-file");
-      const prevUrl = sessionBlobUrls.get("draft");
-      if (prevUrl) {
-        URL.revokeObjectURL(prevUrl);
-        sessionBlobUrls.delete("draft");
-      }
+      revokeBlobUrl("draft");
 
       if (state.draftFile) {
         const url = URL.createObjectURL(state.draftFile);
@@ -1593,7 +1778,7 @@
 
     function readActuDraft() {
       const auteur = formatReadableLine(document.getElementById("a-auteur").value).text || "Auteur";
-      const date = document.getElementById("a-date").value || new Date().toISOString().slice(0, 10);
+      const date = document.getElementById("a-date").value || getLocalToday();
       const titre = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true }).text || "Nouvelle annonce du club";
       const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
@@ -1923,7 +2108,7 @@
       const feed = document.getElementById("feed");
       const chosen = [...state.tags];
       const q = state.search.trim().toLowerCase();
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalToday();
 
       const list = POSTS.filter((p) => {
         const tags = Array.isArray(p.tags) ? p.tags : [];
@@ -1951,6 +2136,7 @@
       });
 
       document.getElementById("count").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
+      document.getElementById("tab-msg-counter").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
 
       if (!list.length) {
         feed.innerHTML = `<div class="panel empty">Aucune annonce trouvée avec ces filtres.</div>`;
@@ -2058,9 +2244,11 @@
       fillSelects();
       renderTagsBar();
       renderFeed();
+      setMessagesTabOpen(true);
+      setFiltersExpanded(true);
 
       const dateInput = document.getElementById("a-date");
-      dateInput.value = new Date().toISOString().slice(0, 10);
+      dateInput.value = getLocalToday();
       renderDraftTagPicker();
       renderActuPreview();
 
@@ -2095,7 +2283,7 @@
         document.getElementById("a-sujet").value = "";
         document.getElementById("a-texte").value = "";
         document.getElementById("a-info").value = "";
-        dateInput.value = new Date().toISOString().slice(0, 10);
+        dateInput.value = getLocalToday();
         fileInput.value = "";
         state.draftFile = null;
         state.draftTags.clear();
@@ -2130,19 +2318,61 @@
         }
       });
 
+      document.getElementById("btn-tab-messages").onclick = () => {
+        setMessagesTabOpen(!state.messagesTabOpen);
+      };
+
+      document.getElementById("btn-close-messages-tab").onclick = () => {
+        setMessagesTabOpen(false);
+      };
+
+      document.getElementById("btn-reopen-messages").onclick = () => {
+        setMessagesTabOpen(true);
+      };
+
+      document.getElementById("btn-toggle-filters").onclick = () => {
+        setFiltersExpanded(!state.filtersExpanded);
+      };
+
       document.getElementById("btn-settings").onclick = () => {
         document.getElementById("settings-panel").classList.toggle("open");
+        syncTopButtonsUI();
+      };
+
+      document.getElementById("btn-close-settings").onclick = () => {
+        document.getElementById("settings-panel").classList.remove("open");
+        syncTopButtonsUI();
       };
 
       document.getElementById("btn-create-actu").onclick = () => {
         const panel = document.getElementById("create-actu-panel");
-        panel.classList.toggle("open");
-        if (panel.classList.contains("open")) {
+        const willOpen = !panel.classList.contains("open");
+        panel.classList.toggle("open", willOpen);
+        if (willOpen) {
+          setMessagesTabOpen(true);
           renderDraftTagPicker();
           renderActuPreview();
           document.getElementById("a-auteur").focus();
         }
+        syncTopButtonsUI();
       };
+
+      document.getElementById("btn-close-create").onclick = () => {
+        document.getElementById("create-actu-panel").classList.remove("open");
+        syncTopButtonsUI();
+      };
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const createPanel = document.getElementById("create-actu-panel");
+          const settingsPanel = document.getElementById("settings-panel");
+          if (createPanel.classList.contains("open") || settingsPanel.classList.contains("open")) {
+            createPanel.classList.remove("open");
+            settingsPanel.classList.remove("open");
+            syncTopButtonsUI();
+          }
+        }
+      });
 
       document.getElementById("f-search").oninput = (e) => { state.search = e.target.value; renderFeed(); };
       document.getElementById("f-from").onchange = (e) => { state.from = e.target.value; renderFeed(); };
@@ -2162,10 +2392,7 @@
 
       document.getElementById("btn-reset-data").onclick = () => {
         localStorage.removeItem(STORAGE_KEY);
-        for (const [key, url] of sessionBlobUrls.entries()) {
-          if (key !== "draft") URL.revokeObjectURL(url);
-          sessionBlobUrls.delete(key);
-        }
+        revokeAllBlobUrls();
         fileInput.value = "";
         state.draftFile = null;
         updateDraftFileUI();
@@ -2178,10 +2405,14 @@
         state.customTagPool.clear();
         state.openInfoForms.clear();
         state.highlightedPostId = null;
+        state.messagesTabOpen = true;
+        state.filtersExpanded = true;
         document.getElementById("f-search").value = "";
         document.getElementById("f-mode").value = "any";
         document.getElementById("opt-font").value = "1";
         document.documentElement.style.setProperty("--font-scale", "1");
+        setMessagesTabOpen(true);
+        setFiltersExpanded(true);
         fillSelects();
         renderTagsBar();
         renderDraftTagPicker();
@@ -2203,7 +2434,7 @@
       document.getElementById("btn-publish-actu").onclick = () => {
         const auteurRes = formatReadableLine(document.getElementById("a-auteur").value);
         const auteur = auteurRes.text;
-        const date = dateInput.value || new Date().toISOString().slice(0, 10);
+        const date = dateInput.value || getLocalToday();
         const titreRes = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true });
         const titre = titreRes.text;
         const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
@@ -2255,6 +2486,7 @@
 
         POSTS.unshift(nouvelleAnnonce);
         state.highlightedPostId = postId;
+        setMessagesTabOpen(true);
         savePosts();
         fillSelects();
         renderTagsBar();
