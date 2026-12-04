@@ -50,18 +50,36 @@
       font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
     }
 
-    /* Arrière-plan cosmique retravaillé */
+    /* Arrière-plan cosmique profond multicouche */
     .bg-nebula {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 78% 58% at 15% 14%, rgba(139, 92, 246, calc(0.36 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 72% 55% at 85% 18%, rgba(217, 70, 239, calc(0.24 * var(--violet-glow))), transparent 66%),
-        radial-gradient(ellipse 65% 50% at 52% 48%, rgba(126, 34, 206, calc(0.18 * var(--violet-glow))), transparent 70%),
-        radial-gradient(ellipse 95% 72% at 50% 98%, rgba(88, 28, 135, calc(0.40 * var(--violet-glow))), transparent 76%),
-        linear-gradient(180deg, #04020b 0%, #09041b 52%, #030109 100%);
+        radial-gradient(ellipse 80% 60% at 14% 12%, rgba(139, 92, 246, calc(0.38 * var(--violet-glow))), transparent 64%),
+        radial-gradient(ellipse 74% 56% at 86% 16%, rgba(217, 70, 239, calc(0.26 * var(--violet-glow))), transparent 65%),
+        radial-gradient(ellipse 68% 54% at 50% 48%, rgba(109, 40, 217, calc(0.22 * var(--violet-glow))), transparent 70%),
+        radial-gradient(ellipse 96% 74% at 50% 100%, rgba(88, 28, 135, calc(0.44 * var(--violet-glow))), transparent 76%),
+        linear-gradient(180deg, #030109 0%, #09041d 52%, #030109 100%);
+    }
+
+    .bg-aurora {
+      position: fixed;
+      inset: -12%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: calc(0.45 * var(--violet-glow));
+      background:
+        radial-gradient(circle at 28% 32%, rgba(192, 132, 252, 0.18), transparent 44%),
+        radial-gradient(circle at 74% 64%, rgba(232, 121, 249, 0.15), transparent 46%),
+        radial-gradient(circle at 52% 22%, rgba(129, 140, 248, 0.12), transparent 42%);
+      animation: auroraDrift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraDrift {
+      0% { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+      100% { transform: translate3d(1.5%, 1.2%, 0) scale(1.04); }
     }
 
     .bg-grid {
@@ -69,12 +87,12 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: calc(0.26 * var(--violet-glow));
+      opacity: calc(0.24 * var(--violet-glow));
       background-image:
         linear-gradient(to right, rgba(192, 132, 252, 0.11) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(192, 132, 252, 0.11) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, black 24%, rgba(0, 0, 0, 0.28) 72%, transparent 98%);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 86% 80% at 50% 42%, black 22%, rgba(0, 0, 0, 0.25) 72%, transparent 98%);
     }
 
     #space-canvas,
@@ -955,6 +973,7 @@
 </head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
+  <div class="bg-aurora" aria-hidden="true"></div>
   <div class="bg-grid" aria-hidden="true"></div>
   <canvas id="space-canvas" aria-hidden="true"></canvas>
   <canvas id="cursor-canvas" aria-hidden="true"></canvas>
@@ -993,7 +1012,7 @@
           <label for="opt-trail">VFX curseur eau</label>
           <label class="check-row">
             <input type="checkbox" id="opt-trail" checked />
-            <span>Ruban &amp; gouttes fluides</span>
+            <span>Sillage liquide &amp; ondes</span>
           </label>
         </div>
         <div>
@@ -1696,9 +1715,9 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(165, Math.max(85, Math.floor((w * h) / 8200)));
+        const count = Math.min(180, Math.max(95, Math.floor((w * h) / 7600)));
         stars = Array.from({ length: count }, (_, i) => {
-          const near = i % 3 === 0;
+          const layer = i % 3; // 0 = proche, 1 = moyen, 2 = lointain
           const x = Math.random() * w;
           const y = Math.random() * h;
           return {
@@ -1706,13 +1725,13 @@
             y,
             ox: x,
             oy: y,
-            r: near ? 1.85 + Math.random() * 1.45 : 0.95 + Math.random() * 1.05,
-            baseAlpha: near ? 0.65 + Math.random() * 0.34 : 0.3 + Math.random() * 0.34,
-            twinkleFreq: 0.0011 + Math.random() * 0.0018,
+            r: layer === 0 ? 1.9 + Math.random() * 1.4 : layer === 1 ? 1.2 + Math.random() * 0.9 : 0.8 + Math.random() * 0.6,
+            baseAlpha: layer === 0 ? 0.68 + Math.random() * 0.3 : layer === 1 ? 0.42 + Math.random() * 0.28 : 0.22 + Math.random() * 0.24,
+            twinkleFreq: 0.001 + Math.random() * 0.0018,
             phase: Math.random() * Math.PI * 2,
-            vx: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
-            vy: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
-            depth: near ? 1 : 0.45
+            vx: (Math.random() - 0.5) * (layer === 0 ? 8 : layer === 1 ? 4.5 : 2.2),
+            vy: (Math.random() - 0.5) * (layer === 0 ? 8 : layer === 1 ? 4.5 : 2.2),
+            depth: layer === 0 ? 1 : layer === 1 ? 0.55 : 0.25
           };
         });
       }
@@ -1729,7 +1748,7 @@
         ctx.clearRect(0, 0, w, h);
 
         if (state.starsEnabled) {
-          const influenceRadius = 145;
+          const influenceRadius = 155;
           const normX = state.mouseActive ? (state.mouseX / Math.max(1, w) - 0.5) * 2 : 0;
           const normY = state.mouseActive ? (state.mouseY / Math.max(1, h) - 0.5) * 2 : 0;
 
@@ -1742,8 +1761,8 @@
             if (s.oy < -16) s.oy = h + 16;
             if (s.oy > h + 16) s.oy = -16;
 
-            let targetX = s.ox - normX * 16 * s.depth;
-            let targetY = s.oy - normY * 16 * s.depth;
+            let targetX = s.ox - normX * 18 * s.depth;
+            let targetY = s.oy - normY * 18 * s.depth;
             let glow = 0;
 
             if (state.mouseActive) {
@@ -1752,14 +1771,14 @@
               const dist = Math.hypot(dx, dy);
               if (dist < influenceRadius && dist > 0.001) {
                 const factor = 1 - dist / influenceRadius;
-                const push = factor * factor * 24 * s.depth;
+                const push = factor * factor * 26 * s.depth;
                 targetX += (dx / dist) * push;
                 targetY += (dy / dist) * push;
-                glow = factor * 0.42;
+                glow = factor * 0.45;
               }
             }
 
-            const follow = 1 - Math.exp(-9 * dt);
+            const follow = 1 - Math.exp(-8.5 * dt);
             s.x += (targetX - s.x) * follow;
             s.y += (targetY - s.y) * follow;
 
@@ -1779,18 +1798,21 @@
       requestAnimationFrame(renderStars);
     }
 
-    /* Tracét souris fluide façon eau / onde liquide */
+    /* Tracét souris liquide haute fluidité (courbes de Bézier + sillage d'eau + ondes) */
     function initCursorVFX() {
       const canvas = document.getElementById("cursor-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
       const trail = [];
       const droplets = [];
       const ripples = [];
-      const palette = ["232, 121, 249", "192, 132, 252", "168, 85, 247", "243, 232, 255"];
+      const palette = ["232, 121, 249", "192, 132, 252", "168, 85, 247", "245, 208, 254"];
 
       let tipX = null;
       let tipY = null;
+      let velX = 0;
+      let velY = 0;
       let lastDroplet = 0;
+      let lastWakeRipple = 0;
       let lastTime = performance.now();
 
       function resize() {
@@ -1806,32 +1828,33 @@
       function addDroplets(x, y, vxHint, vyHint, count) {
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 12 + Math.random() * 34;
+          const speed = 10 + Math.random() * 28;
           droplets.push({
-            x: x + (Math.random() - 0.5) * 8,
-            y: y + (Math.random() - 0.5) * 8,
-            vx: Math.cos(angle) * speed + vxHint * 0.14,
-            vy: Math.sin(angle) * speed + vyHint * 0.14,
-            r: 1.8 + Math.random() * 2.8,
+            x: x + (Math.random() - 0.5) * 9,
+            y: y + (Math.random() - 0.5) * 9,
+            vx: Math.cos(angle) * speed + vxHint * 0.16,
+            vy: Math.sin(angle) * speed + vyHint * 0.16,
+            r: 2 + Math.random() * 3.1,
             rgb: palette[Math.floor(Math.random() * palette.length)],
             age: 0,
-            life: 0.45 + Math.random() * 0.32,
+            life: 0.52 + Math.random() * 0.36,
             phase: Math.random() * Math.PI * 2
           });
         }
-        if (droplets.length > 85) droplets.splice(0, droplets.length - 85);
+        if (droplets.length > 95) droplets.splice(0, droplets.length - 95);
       }
 
-      function addRipple(x, y, maxR = 44) {
+      function addRipple(x, y, maxR = 46, life = 0.72, alphaScale = 0.42) {
         ripples.push({
           x,
           y,
-          r: 4,
+          r: 3,
           maxR,
           age: 0,
-          life: 0.65
+          life,
+          alphaScale
         });
-        if (ripples.length > 18) ripples.shift();
+        if (ripples.length > 26) ripples.shift();
       }
 
       window.addEventListener("mousemove", (e) => {
@@ -1852,9 +1875,14 @@
         const vy = prevY > -1000 ? e.clientY - prevY : 0;
         const moveDist = Math.hypot(vx, vy);
 
-        if (now - lastDroplet > 32 && moveDist > 4) {
-          addDroplets(e.clientX, e.clientY, vx, vy, moveDist > 22 ? 2 : 1);
+        if (now - lastDroplet > 28 && moveDist > 3.5) {
+          addDroplets(e.clientX, e.clientY, vx, vy, moveDist > 20 ? 2 : 1);
           lastDroplet = now;
+        }
+
+        if (now - lastWakeRipple > 95 && moveDist > 12) {
+          addRipple(e.clientX, e.clientY, 26 + Math.min(18, moveDist * 0.5), 0.58, 0.24);
+          lastWakeRipple = now;
         }
       }, { passive: true });
 
@@ -1871,10 +1899,64 @@
           tipY = e.clientY;
         }
         if (state.trailEnabled) {
-          addDroplets(e.clientX, e.clientY, 0, 0, 7);
-          addRipple(e.clientX, e.clientY, 54);
+          addDroplets(e.clientX, e.clientY, 0, 0, 8);
+          addRipple(e.clientX, e.clientY, 64, 0.78, 0.48);
+          setTimeout(() => {
+            if (state.trailEnabled) addRipple(e.clientX, e.clientY, 42, 0.65, 0.34);
+          }, 90);
         }
       }, { passive: true });
+
+      function buildWavePoints(points, now, ampScale, freq, phaseOffset) {
+        const out = [];
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          const prev = points[Math.max(0, i - 1)];
+          const next = points[Math.min(points.length - 1, i + 1)];
+          const tx = next.x - prev.x;
+          const ty = next.y - prev.y;
+          const len = Math.hypot(tx, ty) || 1;
+          const nx = -ty / len;
+          const ny = tx / len;
+
+          const progress = i / Math.max(1, points.length - 1);
+          const envelope = Math.sin(progress * Math.PI) * (1 - progress * 0.45);
+          const wave = Math.sin(now * 0.0075 - i * freq + phaseOffset) * ampScale * envelope;
+
+          out.push({
+            x: p.x + nx * wave,
+            y: p.y + ny * wave,
+            time: p.time
+          });
+        }
+        return out;
+      }
+
+      function strokeSmoothRibbon(pts, now, maxAge, baseWidth, colorFn) {
+        if (pts.length < 2) return;
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1];
+          const p1 = pts[i];
+          const p2 = pts[Math.min(pts.length - 1, i + 1)];
+
+          const mid0x = (p0.x + p1.x) * 0.5;
+          const mid0y = (p0.y + p1.y) * 0.5;
+          const mid1x = (p1.x + p2.x) * 0.5;
+          const mid1y = (p1.y + p2.y) * 0.5;
+
+          const progress = i / pts.length;
+          const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
+          const fade = Math.pow(ageFade, 1.15) * Math.pow(progress, 0.85);
+          if (fade <= 0.015) continue;
+
+          ctx.beginPath();
+          ctx.moveTo(mid0x, mid0y);
+          ctx.quadraticCurveTo(p1.x, p1.y, mid1x, mid1y);
+          ctx.strokeStyle = colorFn(progress, fade);
+          ctx.lineWidth = Math.max(1, fade * baseWidth);
+          ctx.stroke();
+        }
+      }
 
       function draw(now) {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -1896,91 +1978,72 @@
             continue;
           }
           const t = rp.age / rp.life;
-          const easeOut = 1 - Math.pow(1 - t, 2.2);
-          rp.r = 4 + (rp.maxR - 4) * easeOut;
-          const alpha = (1 - t) * 0.42;
+          const easeOut = 1 - Math.pow(1 - t, 2.4);
+          rp.r = 3 + (rp.maxR - 3) * easeOut;
+          const alpha = (1 - t) * rp.alphaScale;
 
           ctx.beginPath();
           ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(232, 121, 249, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.8, (1 - t) * 2.4);
+          ctx.lineWidth = Math.max(0.7, (1 - t) * 2.2);
           ctx.stroke();
         }
 
-        /* Ruban d'eau continu avec ondulation organique */
+        /* Ruban d'eau lissé avec inertie fluide */
         if (state.mouseActive && tipX !== null && tipY !== null) {
-          const lerp = 1 - Math.exp(-20 * dt);
-          tipX += (state.mouseX - tipX) * lerp;
-          tipY += (state.mouseY - tipY) * lerp;
+          const spring = 1 - Math.exp(-18 * dt);
+          const nextTipX = tipX + (state.mouseX - tipX) * spring;
+          const nextTipY = tipY + (state.mouseY - tipY) * spring;
+          velX = (nextTipX - tipX) / dt;
+          velY = (nextTipY - tipY) / dt;
+          tipX = nextTipX;
+          tipY = nextTipY;
 
           const last = trail[trail.length - 1];
-          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 1.8) {
-            trail.push({ x: tipX, y: tipY, time: now, seed: Math.random() * Math.PI * 2 });
-            if (trail.length > 34) trail.shift();
+          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 1.5) {
+            trail.push({ x: tipX, y: tipY, time: now });
+            if (trail.length > 44) trail.shift();
           }
 
-          const maxAge = 340;
+          const maxAge = 420;
           while (trail.length && now - trail[0].time > maxAge) {
             trail.shift();
           }
 
-          if (trail.length > 1) {
+          if (trail.length > 2) {
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            /* Couche extérieure fluide (halo d'eau violet/magenta) */
-            for (let i = 1; i < trail.length; i++) {
-              const p0 = trail[i - 1];
-              const p1 = trail[i];
-              const progress = i / trail.length;
-              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
-              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.4 * (1 - progress);
-              const fade = ageFade * progress;
-              if (fade <= 0.02) continue;
+            const speedBoost = Math.min(2.4, Math.hypot(velX, velY) / 480);
+            const waveAmp = 2.2 + speedBoost * 2.6;
 
-              const rgb = progress > 0.62 ? "232, 121, 249" : "168, 85, 247";
-              ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y + wave * 0.6);
-              ctx.lineTo(p1.x, p1.y + wave);
-              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.36).toFixed(3)})`;
-              ctx.lineWidth = Math.max(2, fade * 13);
-              ctx.stroke();
-            }
+            const waveA = buildWavePoints(trail, now, waveAmp, 0.42, 0);
+            const waveB = buildWavePoints(trail, now, waveAmp * 0.75, 0.42, Math.PI * 0.85);
 
-            /* Couche médiane cristalline */
-            for (let i = 1; i < trail.length; i++) {
-              const p0 = trail[i - 1];
-              const p1 = trail[i];
-              const progress = i / trail.length;
-              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
-              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.1 * (1 - progress);
-              const fade = ageFade * progress;
-              if (fade <= 0.02) continue;
+            /* 1. Halo liquide externe */
+            strokeSmoothRibbon(waveA, now, maxAge, 16, (progress, fade) => {
+              const rgb = progress > 0.58 ? "232, 121, 249" : "168, 85, 247";
+              return `rgba(${rgb}, ${(fade * 0.30).toFixed(3)})`;
+            });
 
-              ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y + wave * 0.4);
-              ctx.lineTo(p1.x, p1.y + wave * 0.7);
-              ctx.strokeStyle = `rgba(243, 232, 255, ${(fade * 0.68).toFixed(3)})`;
-              ctx.lineWidth = Math.max(1.2, fade * 5.2);
-              ctx.stroke();
-            }
+            /* 2. Contre-onde fluide secondaire */
+            strokeSmoothRibbon(waveB, now, maxAge, 9.5, (progress, fade) => {
+              return `rgba(216, 180, 254, ${(fade * 0.36).toFixed(3)})`;
+            });
 
-            /* Filet lumineux central */
-            ctx.beginPath();
-            ctx.moveTo(trail[0].x, trail[0].y);
-            for (let i = 1; i < trail.length; i++) {
-              const p = trail[i];
-              const progress = i / trail.length;
-              const wave = Math.sin(now * 0.008 + i * 0.55) * 0.8 * (1 - progress);
-              ctx.lineTo(p.x, p.y + wave);
-            }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
+            /* 3. Cœur cristallin translucide */
+            strokeSmoothRibbon(waveA, now, maxAge, 4.6, (progress, fade) => {
+              return `rgba(250, 232, 255, ${(fade * 0.72).toFixed(3)})`;
+            });
+
+            /* 4. Reflet spéculaire fin à la surface de l'eau */
+            strokeSmoothRibbon(trail, now, maxAge, 1.7, (progress, fade) => {
+              return `rgba(255, 255, 255, ${(fade * 0.9).toFixed(3)})`;
+            });
           }
         }
 
-        /* Gouttelettes fluides qui dérivent et s'estompent */
+        /* Gouttelettes fluides avec halo radial */
         if (droplets.length) {
           for (let i = droplets.length - 1; i >= 0; i--) {
             const d = droplets[i];
@@ -1990,23 +2053,23 @@
               continue;
             }
             const t = d.age / d.life;
-            const driftX = Math.sin(now * 0.006 + d.phase) * 9 * dt;
-            const driftY = Math.cos(now * 0.005 + d.phase) * 9 * dt + 8 * dt;
+            const driftX = Math.sin(now * 0.0055 + d.phase) * 11 * dt;
+            const driftY = Math.cos(now * 0.0048 + d.phase) * 11 * dt + 6 * dt;
             d.x += d.vx * dt + driftX;
             d.y += d.vy * dt + driftY;
-            d.vx *= Math.exp(-3.4 * dt);
-            d.vy *= Math.exp(-3.4 * dt);
+            d.vx *= Math.exp(-3.0 * dt);
+            d.vy *= Math.exp(-3.0 * dt);
 
-            const alpha = Math.pow(1 - t, 1.35) * 0.72;
-            const radius = Math.max(0.7, d.r * (1 - t * 0.48));
+            const alpha = Math.pow(1 - t, 1.3) * 0.76;
+            const radius = Math.max(0.8, d.r * (1 - t * 0.42));
 
-            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.6);
-            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.9).toFixed(3)})`);
-            grad.addColorStop(0.55, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
+            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.75);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.92).toFixed(3)})`);
+            grad.addColorStop(0.5, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
             grad.addColorStop(1, `rgba(${d.rgb}, 0)`);
 
             ctx.beginPath();
-            ctx.arc(d.x, d.y, radius * 1.6, 0, Math.PI * 2);
+            ctx.arc(d.x, d.y, radius * 1.75, 0, Math.PI * 2);
             ctx.fillStyle = grad;
             ctx.fill();
           }
