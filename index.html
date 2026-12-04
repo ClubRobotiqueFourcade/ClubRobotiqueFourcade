@@ -251,6 +251,78 @@
       padding: 0 12px;
     }
 
+    input[type="file"] {
+      width: 100%;
+      min-height: 38px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(7, 4, 16, 0.88);
+      color: var(--muted);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    input[type="file"]:hover {
+      border-color: var(--border-strong);
+      background: rgba(11, 6, 24, 0.95);
+    }
+
+    input[type="file"]::file-selector-button {
+      margin-right: 10px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(216, 180, 254, 0.36);
+      background: rgba(126, 34, 206, 0.45);
+      color: #ffffff;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: rgba(168, 85, 247, 0.65);
+      border-color: var(--border-strong);
+    }
+
+    .file-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: var(--dim);
+    }
+
+    .file-meta-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+
+    .link-clear {
+      border: none;
+      background: transparent;
+      color: #f0abfc;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .link-clear:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+
     textarea {
       min-height: 70px;
       padding: 9px 12px;
@@ -688,15 +760,21 @@
       flex-wrap: wrap;
     }
 
-    .post-bot.hide-zip .zip-slot { display: none; }
+    .post-bot.hide-files .file-slot { display: none; }
 
-    a.zip {
+    a.file-link {
       color: var(--accent-bright);
       font-weight: 600;
       text-decoration: none;
     }
 
-    a.zip:hover { text-decoration: underline; }
+    a.file-link:hover { text-decoration: underline; }
+
+    .file-size-hint {
+      font-size: 0.74rem;
+      color: var(--dim);
+      margin-left: 4px;
+    }
 
     .empty {
       text-align: center;
@@ -743,10 +821,10 @@
           </label>
         </div>
         <div>
-          <label for="opt-zip">Archives .zip</label>
+          <label for="opt-files">Fichiers joints</label>
           <label class="check-row">
-            <input type="checkbox" id="opt-zip" checked />
-            <span>Afficher les liens .zip</span>
+            <input type="checkbox" id="opt-files" checked />
+            <span>Afficher les fichiers</span>
           </label>
         </div>
         <div>
@@ -779,8 +857,12 @@
           <input id="a-date" type="date" />
         </div>
         <div>
-          <label for="a-zip">Archive .zip (optionnel)</label>
-          <input id="a-zip" type="text" placeholder="archives/essais-01.zip" />
+          <label for="a-file">Fichier joint (optionnel)</label>
+          <input id="a-file" type="file" />
+          <div class="file-meta-row" id="a-file-meta">
+            <span class="file-meta-name" id="a-file-label">Aucun fichier sélectionné</span>
+            <button type="button" class="link-clear" id="btn-clear-file" hidden>Retirer</button>
+          </div>
         </div>
       </div>
 
@@ -880,7 +962,7 @@
         auteur: "Lucas",
         tags: [],
         texte: "Premiers essais complets validés sur le châssis principal. Les logs de vitesse et captures sont regroupés dans l'archive.",
-        zip: "archives/essais-01.zip",
+        fichier: "archives/essais-01.zip",
         infos: [
           { date: "2026-12-03", auteur: "Lucas", detail: "Pente d'accélération réduite de 15 % pour éviter le patinage." },
           { date: "2026-12-03", auteur: "Emma", detail: "Mesure batterie : 11,8 V en charge continue." }
@@ -894,7 +976,7 @@
         auteur: "Emma",
         tags: [],
         texte: "Nouvelle révision du support capteur avant prête pour impression 3D avec dégagement supplémentaire pour le câblage.",
-        zip: "archives/chassis-v2.zip",
+        fichier: "archives/chassis-v2.zip",
         infos: [
           { date: "2026-12-02", auteur: "Emma", detail: "Impression prévue en PLA+ remplissage 35 %." }
         ]
@@ -907,10 +989,12 @@
         auteur: "Noah",
         tags: [],
         texte: "Contrôle continuité, masses et calibres fusibles validés sur la carte de puissance.",
-        zip: "",
+        fichier: "",
         infos: []
       }
     ];
+
+    const sessionBlobUrls = new Map();
 
     function clonePosts(list) {
       return JSON.parse(JSON.stringify(list));
@@ -945,9 +1029,10 @@
       draftTags: new Set(),
       customTagPool: new Set(),
       openInfoForms: new Set(),
+      draftFile: null,
       trailEnabled: true,
       starsEnabled: true,
-      showZip: true,
+      showFiles: true,
       mouseX: -9999,
       mouseY: -9999,
       mouseActive: false
@@ -962,12 +1047,55 @@
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getAuteur = (p) => p.auteur ?? p.membre ?? p.emetteur ?? "Auteur";
 
+    function formatFileSize(bytes) {
+      if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
+      if (bytes < 1024) return `${bytes} o`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+    }
+
+    function getPostFileInfo(p) {
+      if (p.fichier && typeof p.fichier === "object") {
+        const name = p.fichier.nom || p.fichier.name || "";
+        const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
+        const href = sessionBlobUrls.get(p.id) || p.fichier.href || "";
+        return { name, sizeLabel, href, downloadName: name };
+      }
+      const raw = p.fichier ?? p.zip ?? "";
+      if (!raw) return { name: "", sizeLabel: "", href: "", downloadName: "" };
+      const name = String(raw);
+      const href = sessionBlobUrls.get(p.id) || name;
+      return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
+    }
+
+    function renderFileSlotHTML(p, isDraftPreview = false) {
+      const info = isDraftPreview && state.draftFile
+        ? {
+            name: state.draftFile.name,
+            sizeLabel: formatFileSize(state.draftFile.size),
+            href: sessionBlobUrls.get("draft") || "",
+            downloadName: state.draftFile.name
+          }
+        : getPostFileInfo(p);
+
+      if (!info.name) {
+        return `<span>Aucun fichier joint</span>`;
+      }
+
+      const sizePart = info.sizeLabel ? `<span class="file-size-hint">(${esc(info.sizeLabel)})</span>` : "";
+      if (info.href) {
+        return `<a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>${sizePart}`;
+      }
+      return `<span>📎 ${esc(info.name)}${sizePart}</span>`;
+    }
+
     function buildPostCardHTML(p, options = {}) {
-      const { interactive = true, today = new Date().toISOString().slice(0, 10) } = options;
+      const { interactive = true, isDraftPreview = false, today = new Date().toISOString().slice(0, 10) } = options;
       const auteur = getAuteur(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
+      const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
 
       const infosHTML = infos.length
         ? `
@@ -996,13 +1124,13 @@
       const footerRightHTML = interactive
         ? `
           <div class="post-bot-right">
-            <span class="zip-slot">${p.zip ? `<a class="zip" href="${esc(p.zip)}" download>📦 ${esc(p.zip)}</a>` : `<span>Sans archive</span>`}</span>
+            <span class="file-slot">${fileSlotHTML}</span>
             <button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>
           </div>
         `
         : `
           <div class="post-bot-right">
-            <span class="zip-slot">${p.zip ? `<a class="zip" href="${esc(p.zip)}" download>📦 ${esc(p.zip)}</a>` : `<span>Sans archive</span>`}</span>
+            <span class="file-slot">${fileSlotHTML}</span>
           </div>
         `;
 
@@ -1047,7 +1175,7 @@
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
           ${tagsHTML}
-          <div class="post-bot ${state.showZip ? "" : "hide-zip"}">
+          <div class="post-bot ${state.showFiles ? "" : "hide-files"}">
             <span>${tags.length} tag(s) • ${infos.length} info(s)</span>
             ${footerRightHTML}
           </div>
@@ -1094,16 +1222,43 @@
       });
     }
 
+    function updateDraftFileUI() {
+      const labelEl = document.getElementById("a-file-label");
+      const clearBtn = document.getElementById("btn-clear-file");
+      const prevUrl = sessionBlobUrls.get("draft");
+      if (prevUrl) {
+        URL.revokeObjectURL(prevUrl);
+        sessionBlobUrls.delete("draft");
+      }
+
+      if (state.draftFile) {
+        const url = URL.createObjectURL(state.draftFile);
+        sessionBlobUrls.set("draft", url);
+        const sz = formatFileSize(state.draftFile.size);
+        labelEl.textContent = sz ? `${state.draftFile.name} (${sz})` : state.draftFile.name;
+        clearBtn.hidden = false;
+      } else {
+        labelEl.textContent = "Aucun fichier sélectionné";
+        clearBtn.hidden = true;
+      }
+    }
+
     function readActuDraft() {
       const auteur = document.getElementById("a-auteur").value.trim() || "Auteur";
       const date = document.getElementById("a-date").value || new Date().toISOString().slice(0, 10);
-      const zip = document.getElementById("a-zip").value.trim();
       const titre = document.getElementById("a-titre").value.trim() || "Nouvelle annonce du club";
       const sujet = document.getElementById("a-sujet").value.trim() || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
       const infoDetail = document.getElementById("a-info").value.trim();
       const texte = document.getElementById("a-texte").value.trim() || "Aperçu de votre annonce...";
       const infos = infoDetail ? [{ date, auteur, detail: infoDetail }] : [];
+      const fichier = state.draftFile
+        ? {
+            nom: state.draftFile.name,
+            taille: state.draftFile.size,
+            type: state.draftFile.type || "application/octet-stream"
+          }
+        : "";
 
       return {
         id: "preview",
@@ -1113,7 +1268,7 @@
         auteur,
         tags,
         texte,
-        zip,
+        fichier,
         infos
       };
     }
@@ -1121,7 +1276,7 @@
     function renderActuPreview() {
       const draft = readActuDraft();
       const previewEl = document.getElementById("a-preview");
-      previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
+      previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false, isDraftPreview: true });
     }
 
     function initSpaceStars() {
@@ -1432,11 +1587,13 @@
           if (!matchTags) return false;
         }
         if (q) {
+          const fileName = getPostFileInfo(p).name;
           const hay = [
             p.titre,
             p.sujet,
             p.texte,
             auteur,
+            fileName,
             ...(p.infos || []).map((i) => i.detail)
           ].join(" ").toLowerCase();
           if (!hay.includes(q)) return false;
@@ -1510,15 +1667,15 @@
     function initSettings() {
       const trailChk = document.getElementById("opt-trail");
       const starsChk = document.getElementById("opt-stars");
-      const zipChk = document.getElementById("opt-zip");
+      const filesChk = document.getElementById("opt-files");
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
       const glowVal = document.getElementById("glow-val");
 
       trailChk.onchange = (e) => { state.trailEnabled = e.target.checked; };
       starsChk.onchange = (e) => { state.starsEnabled = e.target.checked; };
-      zipChk.onchange = (e) => {
-        state.showZip = e.target.checked;
+      filesChk.onchange = (e) => {
+        state.showFiles = e.target.checked;
         renderFeed();
         renderActuPreview();
       };
@@ -1543,7 +1700,24 @@
       renderDraftTagPicker();
       renderActuPreview();
 
-      ["a-auteur", "a-date", "a-zip", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
+      const fileInput = document.getElementById("a-file");
+      const clearFileBtn = document.getElementById("btn-clear-file");
+
+      fileInput.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        state.draftFile = f;
+        updateDraftFileUI();
+        renderActuPreview();
+      });
+
+      clearFileBtn.addEventListener("click", () => {
+        fileInput.value = "";
+        state.draftFile = null;
+        updateDraftFileUI();
+        renderActuPreview();
+      });
+
+      ["a-auteur", "a-date", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
@@ -1602,6 +1776,13 @@
 
       document.getElementById("btn-reset-data").onclick = () => {
         localStorage.removeItem(STORAGE_KEY);
+        for (const [key, url] of sessionBlobUrls.entries()) {
+          if (key !== "draft") URL.revokeObjectURL(url);
+          sessionBlobUrls.delete(key);
+        }
+        fileInput.value = "";
+        state.draftFile = null;
+        updateDraftFileUI();
         POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
         state.search = "";
         state.from = "";
@@ -1638,7 +1819,6 @@
       document.getElementById("btn-publish-actu").onclick = () => {
         const auteur = document.getElementById("a-auteur").value.trim();
         const date = dateInput.value || new Date().toISOString().slice(0, 10);
-        const zip = document.getElementById("a-zip").value.trim();
         const titre = document.getElementById("a-titre").value.trim();
         const sujet = document.getElementById("a-sujet").value.trim();
         const tags = [...state.draftTags];
@@ -1660,15 +1840,28 @@
           return;
         }
 
+        const postId = String(Date.now());
+        let fichierPayload = "";
+        if (state.draftFile) {
+          const blobUrl = URL.createObjectURL(state.draftFile);
+          sessionBlobUrls.set(postId, blobUrl);
+          fichierPayload = {
+            nom: state.draftFile.name,
+            taille: state.draftFile.size,
+            tailleLabel: formatFileSize(state.draftFile.size),
+            type: state.draftFile.type || "application/octet-stream"
+          };
+        }
+
         const nouvelleAnnonce = {
-          id: String(Date.now()),
+          id: postId,
           date,
           titre: titre || sujet,
           sujet,
           auteur,
           tags,
           texte,
-          zip,
+          fichier: fichierPayload,
           infos: infoDetail ? [{ date, auteur, detail: infoDetail }] : []
         };
 
