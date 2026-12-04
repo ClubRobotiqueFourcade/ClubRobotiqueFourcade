@@ -9,19 +9,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-base: #05020c;
+      --bg-base: #04020b;
       --violet-glow: 1;
       --font-scale: 1;
-      --card: rgba(16, 10, 34, 0.78);
-      --card-elev: rgba(24, 14, 50, 0.88);
-      --card-hover: rgba(34, 20, 70, 0.92);
+      --card: rgba(16, 9, 34, 0.78);
+      --card-elev: rgba(24, 14, 52, 0.88);
+      --card-hover: rgba(35, 20, 74, 0.92);
       --border: rgba(192, 132, 252, 0.24);
-      --border-strong: rgba(216, 180, 254, 0.55);
+      --border-strong: rgba(216, 180, 254, 0.58);
       --text: #f8fafc;
       --muted: #ddd6fe;
       --dim: #a78bfa;
       --accent: #a855f7;
-      --accent-bright: #e9d5ff;
+      --accent-bright: #f3e8ff;
       --accent-soft: rgba(168, 85, 247, 0.16);
       --ok: #4ade80;
       --err: #f87171;
@@ -56,10 +56,10 @@
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 75% 55% at 18% 12%, rgba(124, 58, 237, calc(0.28 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 65% 50% at 84% 20%, rgba(168, 85, 247, calc(0.18 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 90% 70% at 50% 95%, rgba(88, 28, 135, calc(0.32 * var(--violet-glow))), transparent 75%),
-        linear-gradient(180deg, #05020d 0%, #080416 55%, #04020a 100%);
+        radial-gradient(ellipse 75% 55% at 16% 12%, rgba(139, 92, 246, calc(0.32 * var(--violet-glow))), transparent 66%),
+        radial-gradient(ellipse 68% 52% at 84% 18%, rgba(217, 70, 239, calc(0.20 * var(--violet-glow))), transparent 66%),
+        radial-gradient(ellipse 90% 70% at 50% 96%, rgba(88, 28, 135, calc(0.36 * var(--violet-glow))), transparent 75%),
+        linear-gradient(180deg, #04020b 0%, #080417 55%, #030109 100%);
     }
 
     .bg-grid {
@@ -67,12 +67,12 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: calc(0.32 * var(--violet-glow));
+      opacity: calc(0.28 * var(--violet-glow));
       background-image:
         linear-gradient(to right, rgba(192, 132, 252, 0.12) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(192, 132, 252, 0.12) 1px, transparent 1px);
       background-size: 42px 42px;
-      mask-image: radial-gradient(circle at 50% 45%, black 32%, rgba(0, 0, 0, 0.25) 75%, transparent 96%);
+      mask-image: radial-gradient(circle at 50% 45%, black 28%, rgba(0, 0, 0, 0.25) 72%, transparent 96%);
     }
 
     #space-canvas,
@@ -111,7 +111,7 @@
       padding: 16px 20px;
       backdrop-filter: blur(14px);
       margin-bottom: 12px;
-      box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 18px 38px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .drawer { display: none; }
@@ -420,7 +420,7 @@
       border-radius: var(--radius);
       padding: 16px 20px;
       backdrop-filter: blur(14px);
-      box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       transition: all 0.15s ease;
     }
 
@@ -696,17 +696,17 @@
       </div>
       <div class="grid-4">
         <div>
-          <label for="opt-trail">Tracé curseur</label>
+          <label for="opt-trail">VFX curseur</label>
           <label class="check-row">
             <input type="checkbox" id="opt-trail" checked />
-            <span>Activer le tracé</span>
+            <span>Ruban &amp; particules</span>
           </label>
         </div>
         <div>
-          <label for="opt-stars">Étoiles spatiales</label>
+          <label for="opt-stars">Champ d'étoiles</label>
           <label class="check-row">
             <input type="checkbox" id="opt-stars" checked />
-            <span>Afficher les étoiles</span>
+            <span>Points blancs spatiaux</span>
           </label>
         </div>
         <div>
@@ -845,14 +845,18 @@
       }
     ];
 
+    function clonePosts(list) {
+      return JSON.parse(JSON.stringify(list));
+    }
+
     function loadInitialPosts() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_POSTS);
+        if (!raw) return clonePosts(DEFAULT_POSTS);
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) && parsed.length ? parsed : structuredClone(DEFAULT_POSTS);
+        return Array.isArray(parsed) && parsed.length ? parsed : clonePosts(DEFAULT_POSTS);
       } catch {
-        return structuredClone(DEFAULT_POSTS);
+        return clonePosts(DEFAULT_POSTS);
       }
     }
 
@@ -862,7 +866,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
       } catch {
-        // Ignore storage quota errors
+        // Ignore storage errors
       }
     }
 
@@ -878,7 +882,8 @@
       starsEnabled: true,
       showZip: true,
       mouseX: -9999,
-      mouseY: -9999
+      mouseY: -9999,
+      mouseActive: false
     };
 
     const esc = (s) => {
@@ -1052,11 +1057,12 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Étoiles spatiales sur 2 plans de profondeur + interaction douce au passage de la souris */
+    /* Arrière-plan spatial : étoiles blanches sur 2 plans + parallaxe et léger écartement autour du curseur */
     function initSpaceStars() {
       const canvas = document.getElementById("space-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
       let stars = [];
+      let lastTime = performance.now();
 
       function buildStars() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1066,9 +1072,9 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(130, Math.max(65, Math.floor((w * h) / 10500)));
-        stars = Array.from({ length: count }, (_, idx) => {
-          const far = idx % 3 !== 0;
+        const count = Math.min(145, Math.max(70, Math.floor((w * h) / 9500)));
+        stars = Array.from({ length: count }, (_, i) => {
+          const near = i % 3 === 0;
           const x = Math.random() * w;
           const y = Math.random() * h;
           return {
@@ -1076,12 +1082,13 @@
             y,
             ox: x,
             oy: y,
-            r: far ? 1.1 + Math.random() * 1.1 : 1.9 + Math.random() * 1.5,
-            alpha: far ? 0.32 + Math.random() * 0.35 : 0.6 + Math.random() * 0.35,
-            twinkleSpeed: 0.001 + Math.random() * 0.002,
+            r: near ? 1.85 + Math.random() * 1.45 : 0.95 + Math.random() * 1.05,
+            baseAlpha: near ? 0.62 + Math.random() * 0.34 : 0.28 + Math.random() * 0.32,
+            twinkleFreq: 0.0011 + Math.random() * 0.0018,
             phase: Math.random() * Math.PI * 2,
-            driftX: (Math.random() - 0.5) * (far ? 0.08 : 0.16),
-            driftY: (Math.random() - 0.5) * (far ? 0.08 : 0.16)
+            vx: (Math.random() - 0.5) * (near ? 8 : 3.5),
+            vy: (Math.random() - 0.5) * (near ? 8 : 3.5),
+            depth: near ? 1 : 0.45
           };
         });
       }
@@ -1090,43 +1097,54 @@
       window.addEventListener("resize", buildStars);
 
       function renderStars(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
         const w = window.innerWidth;
         const h = window.innerHeight;
         ctx.clearRect(0, 0, w, h);
 
         if (state.starsEnabled) {
-          const radiusHover = 115;
+          const influenceRadius = 135;
+          const normX = state.mouseActive ? (state.mouseX / Math.max(1, w) - 0.5) * 2 : 0;
+          const normY = state.mouseActive ? (state.mouseY / Math.max(1, h) - 0.5) * 2 : 0;
+
           for (const s of stars) {
-            s.ox += s.driftX;
-            s.oy += s.driftY;
-            if (s.ox < -10) s.ox = w + 10;
-            if (s.ox > w + 10) s.ox = -10;
-            if (s.oy < -10) s.oy = h + 10;
-            if (s.oy > h + 10) s.oy = -10;
+            s.ox += s.vx * dt;
+            s.oy += s.vy * dt;
 
-            let targetX = s.ox;
-            let targetY = s.oy;
-            let boost = 0;
+            if (s.ox < -16) s.ox = w + 16;
+            if (s.ox > w + 16) s.ox = -16;
+            if (s.oy < -16) s.oy = h + 16;
+            if (s.oy > h + 16) s.oy = -16;
 
-            const dx = s.ox - state.mouseX;
-            const dy = s.oy - state.mouseY;
-            const dist = Math.hypot(dx, dy);
-            if (dist < radiusHover && dist > 0.001) {
-              const force = 1 - dist / radiusHover;
-              targetX += (dx / dist) * force * 14;
-              targetY += (dy / dist) * force * 14;
-              boost = force * 0.35;
+            let targetX = s.ox - normX * 14 * s.depth;
+            let targetY = s.oy - normY * 14 * s.depth;
+            let glow = 0;
+
+            if (state.mouseActive) {
+              const dx = targetX - state.mouseX;
+              const dy = targetY - state.mouseY;
+              const dist = Math.hypot(dx, dy);
+              if (dist < influenceRadius && dist > 0.001) {
+                const factor = 1 - dist / influenceRadius;
+                const push = factor * factor * 22 * s.depth;
+                targetX += (dx / dist) * push;
+                targetY += (dy / dist) * push;
+                glow = factor * 0.4;
+              }
             }
 
-            s.x += (targetX - s.x) * 0.12;
-            s.y += (targetY - s.y) * 0.12;
+            const follow = 1 - Math.exp(-10 * dt);
+            s.x += (targetX - s.x) * follow;
+            s.y += (targetY - s.y) * follow;
 
-            const twinkle = 0.72 + 0.28 * Math.sin(now * s.twinkleSpeed + s.phase);
-            const finalAlpha = Math.min(1, s.alpha * twinkle + boost);
+            const twinkle = 0.75 + 0.25 * Math.sin(now * s.twinkleFreq + s.phase);
+            const alpha = Math.min(1, s.baseAlpha * twinkle + glow);
 
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r + boost * 1.2, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${finalAlpha.toFixed(3)})`;
+            ctx.arc(s.x, s.y, s.r + glow * 1.1, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
             ctx.fill();
           }
         }
@@ -1137,13 +1155,18 @@
       requestAnimationFrame(renderStars);
     }
 
-    /* Tracé curseur fin et fluide */
-    function initCursorTrail() {
+    /* VFX souris : ruban dégradé violet/rose/blanc, halo doux et particules légères */
+    function initCursorVFX() {
       const canvas = document.getElementById("cursor-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
-      const points = [];
+      const trail = [];
+      const sparks = [];
+      const colors = ["233, 213, 255", "192, 132, 252", "240, 171, 252", "255, 255, 255"];
+
       let tipX = null;
       let tipY = null;
+      let lastSpark = 0;
+      let lastTime = performance.now();
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1155,58 +1178,140 @@
       resize();
       window.addEventListener("resize", resize);
 
+      function addSparks(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 25 + Math.random() * 65;
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            r: 1.1 + Math.random() * 1.7,
+            rgb: colors[Math.floor(Math.random() * colors.length)],
+            age: 0,
+            life: 0.34 + Math.random() * 0.22
+          });
+        }
+        if (sparks.length > 75) sparks.splice(0, sparks.length - 75);
+      }
+
       window.addEventListener("mousemove", (e) => {
+        const prevX = state.mouseX;
+        const prevY = state.mouseY;
         state.mouseX = e.clientX;
         state.mouseY = e.clientY;
+        state.mouseActive = true;
+
         if (tipX === null) {
           tipX = e.clientX;
           tipY = e.clientY;
         }
+
+        if (!state.trailEnabled) return;
+        const now = performance.now();
+        const moveDist = prevX > -1000 ? Math.hypot(e.clientX - prevX, e.clientY - prevY) : 0;
+        if (now - lastSpark > 36 && moveDist > 4) {
+          addSparks(e.clientX, e.clientY, moveDist > 22 ? 2 : 1);
+          lastSpark = now;
+        }
+      }, { passive: true });
+
+      window.addEventListener("mouseleave", () => {
+        state.mouseActive = false;
+      });
+
+      window.addEventListener("click", (e) => {
+        state.mouseX = e.clientX;
+        state.mouseY = e.clientY;
+        state.mouseActive = true;
+        if (tipX === null) {
+          tipX = e.clientX;
+          tipY = e.clientY;
+        }
+        if (state.trailEnabled) addSparks(e.clientX, e.clientY, 7);
       }, { passive: true });
 
       function draw(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-        if (state.trailEnabled && tipX !== null && tipY !== null) {
-          tipX += (state.mouseX - tipX) * 0.45;
-          tipY += (state.mouseY - tipY) * 0.45;
+        if (state.trailEnabled && state.mouseActive && tipX !== null && tipY !== null) {
+          const lerp = 1 - Math.exp(-26 * dt);
+          tipX += (state.mouseX - tipX) * lerp;
+          tipY += (state.mouseY - tipY) * lerp;
 
-          const last = points[points.length - 1];
+          const last = trail[trail.length - 1];
           if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 2) {
-            points.push({ x: tipX, y: tipY, time: now });
-            if (points.length > 24) points.shift();
+            trail.push({ x: tipX, y: tipY, time: now });
+            if (trail.length > 26) trail.shift();
           }
 
-          while (points.length && now - points[0].time > 220) {
-            points.shift();
+          while (trail.length && now - trail[0].time > 240) {
+            trail.shift();
           }
 
-          if (points.length > 1) {
+          if (trail.length > 1) {
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            for (let i = 1; i < points.length; i++) {
-              const p0 = points[i - 1];
-              const p1 = points[i];
-              const fade = Math.max(0, 1 - (now - p1.time) / 220) * (i / points.length);
+            for (let i = 1; i < trail.length; i++) {
+              const p0 = trail[i - 1];
+              const p1 = trail[i];
+              const progress = i / trail.length;
+              const fade = Math.max(0, 1 - (now - p1.time) / 240) * progress;
               if (fade <= 0.02) continue;
 
+              const rgb = progress > 0.65 ? "240, 171, 252" : "192, 132, 252";
               ctx.beginPath();
               ctx.moveTo(p0.x, p0.y);
               ctx.lineTo(p1.x, p1.y);
-              ctx.strokeStyle = `rgba(216, 180, 254, ${(fade * 0.45).toFixed(3)})`;
-              ctx.lineWidth = Math.max(1.2, fade * 6.5);
+              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.48).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.4, fade * 7.5);
               ctx.stroke();
             }
 
             ctx.beginPath();
-            ctx.moveTo(points[0].x, points[0].y);
-            for (let i = 1; i < points.length; i++) {
-              ctx.lineTo(points[i].x, points[i].y);
+            ctx.moveTo(trail[0].x, trail[0].y);
+            for (let i = 1; i < trail.length; i++) {
+              ctx.lineTo(trail[i].x, trail[i].y);
             }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 1.75;
             ctx.stroke();
+          }
+
+          const halo = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 22);
+          halo.addColorStop(0, "rgba(243, 232, 255, 0.24)");
+          halo.addColorStop(0.55, "rgba(192, 132, 252, 0.10)");
+          halo.addColorStop(1, "rgba(192, 132, 252, 0)");
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, 22, 0, Math.PI * 2);
+          ctx.fillStyle = halo;
+          ctx.fill();
+        }
+
+        if (state.trailEnabled && sparks.length) {
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const sp = sparks[i];
+            sp.age += dt;
+            if (sp.age >= sp.life) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            const t = sp.age / sp.life;
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.vx *= Math.exp(-5 * dt);
+            sp.vy *= Math.exp(-5 * dt);
+
+            const alpha = (1 - t) * 0.85;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, Math.max(0.5, sp.r * (1 - t * 0.55)), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${sp.rgb}, ${alpha.toFixed(3)})`;
+            ctx.fill();
           }
         }
 
@@ -1371,7 +1476,7 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       initSpaceStars();
-      initCursorTrail();
+      initCursorVFX();
       initSettings();
       fillSelects();
       renderTagsBar();
@@ -1437,7 +1542,7 @@
 
       document.getElementById("btn-reset-data").onclick = () => {
         localStorage.removeItem(STORAGE_KEY);
-        POSTS.splice(0, POSTS.length, ...structuredClone(DEFAULT_POSTS));
+        POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
         state.tags.clear();
         state.draftTags.clear();
         state.customTagPool.clear();
