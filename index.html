@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Club Robotique Fourcade — Annonces &amp; Blog</title>
+  <title>CROF-ClubRobotiqueFourcade — Annonces &amp; Blog</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -46,7 +46,7 @@
       overflow-x: hidden;
     }
 
-    h1, h2, h3, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-auteur, .date-badge {
+    h1, h2, h3, .blog-title, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-auteur, .date-badge {
       font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
     }
 
@@ -95,26 +95,51 @@
       padding: 20px 16px 64px;
     }
 
-    /* Barre d'action principale placée bien en vue en haut */
     .action-strip {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
-      padding: 12px 16px;
+      padding: 13px 18px;
       margin-bottom: 12px;
       border-radius: var(--radius);
-      background: var(--card-elev);
+      background: linear-gradient(135deg, rgba(28, 16, 62, 0.92), rgba(16, 9, 36, 0.88));
       border: 1px solid var(--border-strong);
       backdrop-filter: blur(16px);
-      box-shadow: 0 16px 36px -20px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 18px 38px -20px rgba(168, 85, 247, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
-    .action-strip-hint {
-      font-size: 0.84rem;
-      color: var(--muted);
-      font-weight: 500;
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fae8ff;
+      background: rgba(168, 85, 247, 0.22);
+      border: 1px solid rgba(232, 121, 249, 0.45);
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.25);
+    }
+
+    .blog-title {
+      margin: 0;
+      font-size: clamp(1.08rem, 2.2vw, 1.32rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      background: linear-gradient(90deg, #ffffff 0%, #f3e8ff 48%, #e879f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(192, 132, 252, 0.28));
     }
 
     .action-buttons {
@@ -688,7 +713,10 @@
 
   <div class="wrap">
     <div class="action-strip">
-      <span class="action-strip-hint">Fil d'annonces &amp; notes techniques</span>
+      <div class="brand-lockup">
+        <span class="brand-tag">CROF</span>
+        <h1 class="blog-title">CROF-ClubRobotiqueFourcade</h1>
+      </div>
       <div class="action-buttons">
         <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
         <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu">+ Nouvelle annonce</button>
