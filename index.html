@@ -240,6 +240,53 @@
       min-width: 0;
     }
 
+    .profile-delete-box {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed rgba(192, 132, 252, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .profile-delete-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .profile-delete-row select {
+      height: 30px;
+      font-size: 0.78rem;
+      padding: 0 7px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-danger-sm {
+      border-color: rgba(248, 113, 113, 0.48);
+      background: rgba(127, 29, 29, 0.36);
+      color: #fecaca;
+      flex-shrink: 0;
+    }
+
+    .btn-danger-sm:hover:not(:disabled) {
+      background: rgba(153, 27, 27, 0.65);
+      border-color: rgba(248, 113, 113, 0.85);
+      color: #ffffff;
+    }
+
+    .btn-danger-sm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .profile-delete-status {
+      font-size: 0.73rem;
+      font-weight: 600;
+      min-height: 1em;
+    }
+
     .side-link-item {
       width: 100%;
       border: none;
@@ -1387,6 +1434,15 @@
               <input type="text" id="profile-name-input" placeholder="Pseudo..." aria-label="Modifier le nom du profil" />
               <button type="button" class="btn btn-sm" id="btn-save-profile">OK</button>
             </div>
+
+            <div class="profile-delete-box">
+              <label for="profile-delete-select" style="margin: 0;">Supprimer un blog / annonce</label>
+              <div class="profile-delete-row">
+                <select id="profile-delete-select" aria-label="Choisir une annonce ou un blog à supprimer"></select>
+                <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-post" title="Supprimer l'annonce sélectionnée">Supprimer</button>
+              </div>
+              <div class="profile-delete-status" id="profile-delete-status"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1931,6 +1987,64 @@
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getMembre = (p) => p.membre ?? p.auteur ?? p.emetteur ?? "Membre";
 
+    function renderProfileDeleteSelect() {
+      const sel = document.getElementById("profile-delete-select");
+      const btn = document.getElementById("btn-profile-delete-post");
+      if (!sel || !btn) return;
+
+      const prevValue = sel.value;
+      if (!POSTS.length) {
+        sel.innerHTML = `<option value="">Aucun blog / annonce</option>`;
+        sel.disabled = true;
+        btn.disabled = true;
+        return;
+      }
+
+      sel.disabled = false;
+      btn.disabled = false;
+      sel.innerHTML = POSTS.map((p) => {
+        const title = p.titre || p.sujet || `Annonce #${p.id}`;
+        const owner = getMembre(p);
+        return `<option value="${esc(p.id)}">${esc(owner)} — ${esc(title)}</option>`;
+      }).join("");
+
+      if (prevValue && POSTS.some((p) => String(p.id) === String(prevValue))) {
+        sel.value = prevValue;
+      }
+    }
+
+    function deletePostById(postId) {
+      const idx = POSTS.findIndex((p) => String(p.id) === String(postId));
+      const statusEl = document.getElementById("profile-delete-status");
+      if (idx === -1) {
+        if (statusEl) {
+          statusEl.className = "profile-delete-status err";
+          statusEl.textContent = "Annonce introuvable.";
+        }
+        return;
+      }
+
+      const [removed] = POSTS.splice(idx, 1);
+      revokeBlobUrl(removed.id);
+      state.openInfoForms.delete(removed.id);
+      if (state.highlightedPostId === removed.id) {
+        state.highlightedPostId = null;
+      }
+
+      savePosts();
+      renderProfileDeleteSelect();
+      renderMembersDropdown();
+      renderSidebarLists();
+      renderTagsBar();
+      renderFeed();
+
+      if (statusEl) {
+        const removedLabel = removed.titre || removed.sujet || `#${removed.id}`;
+        statusEl.className = "profile-delete-status ok";
+        statusEl.textContent = `Supprimé : ${removedLabel} (${getMembre(removed)})`;
+      }
+    }
+
     function syncProfileUI() {
       const name = state.profileName || "Tony";
       const nameDisplay = document.getElementById("profile-name-display");
@@ -1952,6 +2066,8 @@
       if (statsEl) {
         statsEl.textContent = `${myPostsCount} annonce(s) • ${totalInfosCount} info(s)`;
       }
+
+      renderProfileDeleteSelect();
 
       document.querySelectorAll(".info-membre").forEach((inp) => {
         if (document.activeElement !== inp && inp.dataset.synced !== "1") {
@@ -2956,6 +3072,7 @@
         if (e.key === STORAGE_KEY) {
           const fresh = loadInitialPosts();
           POSTS.splice(0, POSTS.length, ...fresh);
+          renderProfileDeleteSelect();
           renderMembersDropdown();
           renderSidebarLists();
           renderTagsBar();
@@ -3006,6 +3123,12 @@
           applyProfileName();
         }
       });
+
+      document.getElementById("btn-profile-delete-post").onclick = () => {
+        const sel = document.getElementById("profile-delete-select");
+        if (!sel || !sel.value) return;
+        deletePostById(sel.value);
+      };
 
       document.getElementById("btn-dd-members").onclick = (e) => {
         e.stopPropagation();
@@ -3189,6 +3312,9 @@
         fb.className = "create-feedback";
         out.hidden = true;
         btnCopy.hidden = true;
+        const delStatus = document.getElementById("profile-delete-status");
+        if (delStatus) delStatus.textContent = "";
+        renderProfileDeleteSelect();
         renderMembersDropdown();
         renderSidebarLists();
         renderTagsBar();
@@ -3267,6 +3393,7 @@
         state.highlightedPostId = postId;
         state.openInfoForms.add(postId);
         savePosts();
+        renderProfileDeleteSelect();
         renderMembersDropdown();
         renderSidebarLists();
         renderTagsBar();
