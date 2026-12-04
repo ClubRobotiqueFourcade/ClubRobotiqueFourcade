@@ -9,12 +9,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-base: #06030d;
+      --bg-base: #05020c;
       --violet-glow: 1;
       --font-scale: 1;
-      --card: rgba(18, 11, 38, 0.78);
-      --card-elev: rgba(25, 15, 52, 0.88);
-      --card-hover: rgba(36, 21, 74, 0.92);
+      --card: rgba(16, 10, 34, 0.78);
+      --card-elev: rgba(24, 14, 50, 0.88);
+      --card-hover: rgba(34, 20, 70, 0.92);
       --border: rgba(192, 132, 252, 0.24);
       --border-strong: rgba(216, 180, 254, 0.55);
       --text: #f8fafc;
@@ -56,10 +56,10 @@
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 75% 55% at 15% 10%, rgba(139, 92, 246, calc(0.34 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 70% 55% at 85% 18%, rgba(192, 38, 211, calc(0.24 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 85% 65% at 50% 95%, rgba(107, 33, 168, calc(0.36 * var(--violet-glow))), transparent 72%),
-        linear-gradient(180deg, #070412 0%, #0a0518 55%, #05020c 100%);
+        radial-gradient(ellipse 75% 55% at 18% 12%, rgba(124, 58, 237, calc(0.28 * var(--violet-glow))), transparent 65%),
+        radial-gradient(ellipse 65% 50% at 84% 20%, rgba(168, 85, 247, calc(0.18 * var(--violet-glow))), transparent 65%),
+        radial-gradient(ellipse 90% 70% at 50% 95%, rgba(88, 28, 135, calc(0.32 * var(--violet-glow))), transparent 75%),
+        linear-gradient(180deg, #05020d 0%, #080416 55%, #04020a 100%);
     }
 
     .bg-grid {
@@ -67,26 +67,25 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: calc(0.45 * var(--violet-glow));
+      opacity: calc(0.32 * var(--violet-glow));
       background-image:
-        linear-gradient(to right, rgba(192, 132, 252, 0.16) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(192, 132, 252, 0.16) 1px, transparent 1px);
-      background-size: 38px 38px;
-      mask-image: radial-gradient(circle at 50% 42%, black 38%, rgba(0, 0, 0, 0.35) 78%, transparent 98%);
+        linear-gradient(to right, rgba(192, 132, 252, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(192, 132, 252, 0.12) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at 50% 45%, black 32%, rgba(0, 0, 0, 0.25) 75%, transparent 96%);
     }
 
-    #star-grid,
-    #rainbow-trail {
+    #space-canvas,
+    #cursor-canvas {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       pointer-events: none;
-      will-change: transform;
     }
 
-    #star-grid { z-index: 1; }
-    #rainbow-trail { z-index: 9990; }
+    #space-canvas { z-index: 1; }
+    #cursor-canvas { z-index: 9990; }
 
     .wrap {
       position: relative;
@@ -110,7 +109,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px 20px;
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(14px);
       margin-bottom: 12px;
       box-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
@@ -142,7 +141,7 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
       margin-bottom: 12px;
     }
@@ -173,6 +172,7 @@
 
     select,
     input[type="text"],
+    input[type="search"],
     input[type="date"],
     textarea {
       width: 100%;
@@ -187,6 +187,7 @@
 
     select,
     input[type="text"],
+    input[type="search"],
     input[type="date"] {
       height: 36px;
       padding: 0 11px;
@@ -335,6 +336,12 @@
       color: var(--dim);
     }
 
+    .foot-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .btn {
       border: 1px solid var(--border);
       background: rgba(33, 18, 66, 0.84);
@@ -412,7 +419,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px 20px;
-      backdrop-filter: blur(16px);
+      backdrop-filter: blur(14px);
       box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
       transition: all 0.15s ease;
     }
@@ -640,12 +647,16 @@
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
   <div class="bg-grid" aria-hidden="true"></div>
-  <canvas id="star-grid" aria-hidden="true"></canvas>
-  <canvas id="rainbow-trail" aria-hidden="true"></canvas>
+  <canvas id="space-canvas" aria-hidden="true"></canvas>
+  <canvas id="cursor-canvas" aria-hidden="true"></canvas>
 
   <div class="wrap">
     <section class="panel" aria-label="Filtres">
-      <div class="grid-2">
+      <div class="grid-3">
+        <div>
+          <label for="f-search">Recherche</label>
+          <input id="f-search" type="search" placeholder="Titre, sujet, texte, auteur..." />
+        </div>
         <div>
           <label for="f-from">Auteur</label>
           <select id="f-from"><option value="">Tous les auteurs</option></select>
@@ -666,7 +677,10 @@
       <div class="tags-bar" id="f-tags"></div>
 
       <div class="foot-bar">
-        <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+        <div class="foot-actions">
+          <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+          <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
+        </div>
         <span id="count"></span>
       </div>
     </section>
@@ -682,17 +696,17 @@
       </div>
       <div class="grid-4">
         <div>
-          <label for="opt-trail">Effet souris VFX</label>
+          <label for="opt-trail">Tracé curseur</label>
           <label class="check-row">
             <input type="checkbox" id="opt-trail" checked />
-            <span>Ruban &amp; étincelles</span>
+            <span>Activer le tracé</span>
           </label>
         </div>
         <div>
-          <label for="opt-dots">Gouttes blanches &amp; traînées</label>
+          <label for="opt-stars">Étoiles spatiales</label>
           <label class="check-row">
-            <input type="checkbox" id="opt-dots" checked />
-            <span>Afficher l'effet eau</span>
+            <input type="checkbox" id="opt-stars" checked />
+            <span>Afficher les étoiles</span>
           </label>
         </div>
         <div>
@@ -712,8 +726,8 @@
         </div>
       </div>
       <div>
-        <label for="opt-glow">Intensité fond violet (<span id="glow-val">100%</span>)</label>
-        <input type="range" id="opt-glow" min="30" max="150" value="100" />
+        <label for="opt-glow">Lueur cosmique violette (<span id="glow-val">100%</span>)</label>
+        <input type="range" id="opt-glow" min="25" max="150" value="100" />
       </div>
     </section>
 
@@ -755,7 +769,7 @@
         </div>
         <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
         <div class="tag-add-row">
-          <input id="a-new-tag" type="text" placeholder="Créez un tag puis cliquez sur + Ajouter..." />
+          <input id="a-new-tag" type="text" placeholder="Créez un tag puis appuyez sur Entrée ou + Ajouter..." />
           <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
         </div>
       </div>
@@ -788,7 +802,9 @@
   </div>
 
   <script>
-    const POSTS = [
+    const STORAGE_KEY = "crf_annonces_v1";
+
+    const DEFAULT_POSTS = [
       {
         id: "1",
         date: "2026-12-03",
@@ -829,7 +845,29 @@
       }
     ];
 
+    function loadInitialPosts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_POSTS);
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length ? parsed : structuredClone(DEFAULT_POSTS);
+      } catch {
+        return structuredClone(DEFAULT_POSTS);
+      }
+    }
+
+    const POSTS = loadInitialPosts();
+
+    function savePosts() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
     const state = {
+      search: "",
       from: "",
       mode: "any",
       tags: new Set(),
@@ -837,14 +875,10 @@
       customTagPool: new Set(),
       openInfoForms: new Set(),
       trailEnabled: true,
-      dotsEnabled: true,
+      starsEnabled: true,
       showZip: true,
       mouseX: -9999,
-      mouseY: -9999,
-      prevMouseX: null,
-      prevMouseY: null,
-      mouseVx: 0,
-      mouseVy: 0
+      mouseY: -9999
     };
 
     const esc = (s) => {
@@ -1018,13 +1052,13 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Gouttes blanches fluides avec rappel renforcé vers leur zone d'origine + traînées blanches légères */
-    function initWhiteDots() {
-      const canvas = document.getElementById("star-grid");
+    /* Étoiles spatiales sur 2 plans de profondeur + interaction douce au passage de la souris */
+    function initSpaceStars() {
+      const canvas = document.getElementById("space-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
-      let dots = [];
+      let stars = [];
 
-      function buildDots() {
+      function buildStars() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -1032,137 +1066,84 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(120, Math.max(55, Math.floor((w * h) / 11500)));
-        dots = Array.from({ length: count }, () => {
-          const ax = Math.random() * w;
-          const ay = Math.random() * h;
+        const count = Math.min(130, Math.max(65, Math.floor((w * h) / 10500)));
+        stars = Array.from({ length: count }, (_, idx) => {
+          const far = idx % 3 !== 0;
+          const x = Math.random() * w;
+          const y = Math.random() * h;
           return {
-            anchorX: ax,
-            anchorY: ay,
-            x: ax,
-            y: ay,
-            vx: 0,
-            vy: 0,
-            r: 2.3 + Math.random() * 2.7,
-            baseAlpha: 0.44 + Math.random() * 0.48,
+            x,
+            y,
+            ox: x,
+            oy: y,
+            r: far ? 1.1 + Math.random() * 1.1 : 1.9 + Math.random() * 1.5,
+            alpha: far ? 0.32 + Math.random() * 0.35 : 0.6 + Math.random() * 0.35,
+            twinkleSpeed: 0.001 + Math.random() * 0.002,
             phase: Math.random() * Math.PI * 2,
-            freq: 0.0005 + Math.random() * 0.0006,
-            trail: [],
-            wake: 0
+            driftX: (Math.random() - 0.5) * (far ? 0.08 : 0.16),
+            driftY: (Math.random() - 0.5) * (far ? 0.08 : 0.16)
           };
         });
       }
 
-      buildDots();
-      window.addEventListener("resize", buildDots);
+      buildStars();
+      window.addEventListener("resize", buildStars);
 
-      function renderDots(now) {
+      function renderStars(now) {
         const w = window.innerWidth;
         const h = window.innerHeight;
         ctx.clearRect(0, 0, w, h);
 
-        state.mouseVx *= 0.84;
-        state.mouseVy *= 0.84;
+        if (state.starsEnabled) {
+          const radiusHover = 115;
+          for (const s of stars) {
+            s.ox += s.driftX;
+            s.oy += s.driftY;
+            if (s.ox < -10) s.ox = w + 10;
+            if (s.ox > w + 10) s.ox = -10;
+            if (s.oy < -10) s.oy = h + 10;
+            if (s.oy > h + 10) s.oy = -10;
 
-        if (state.dotsEnabled) {
-          const touchRadius = 150;
-          ctx.lineCap = "round";
+            let targetX = s.ox;
+            let targetY = s.oy;
+            let boost = 0;
 
-          for (const d of dots) {
-            const driftX = Math.cos(now * d.freq + d.phase) * 7;
-            const driftY = Math.sin(now * d.freq * 0.85 + d.phase) * 7;
-            const targetX = d.anchorX + driftX;
-            const targetY = d.anchorY + driftY;
-
-            const pullX = targetX - d.x;
-            const pullY = targetY - d.y;
-            const distFromHome = Math.hypot(pullX, pullY);
-            const springStrength = 0.022 + Math.min(0.055, distFromHome * 0.00022);
-
-            d.vx += pullX * springStrength;
-            d.vy += pullY * springStrength;
-
-            const dx = d.x - state.mouseX;
-            const dy = d.y - state.mouseY;
+            const dx = s.ox - state.mouseX;
+            const dy = s.oy - state.mouseY;
             const dist = Math.hypot(dx, dy);
-
-            let proximity = 0;
-            if (dist < touchRadius && dist > 0.001) {
-              proximity = 1 - dist / touchRadius;
-              const push = proximity * proximity * 2.1;
-              d.vx += (dx / dist) * push + state.mouseVx * proximity * 0.11;
-              d.vy += (dy / dist) * push + state.mouseVy * proximity * 0.11;
-              d.wake = Math.max(d.wake, proximity);
+            if (dist < radiusHover && dist > 0.001) {
+              const force = 1 - dist / radiusHover;
+              targetX += (dx / dist) * force * 14;
+              targetY += (dy / dist) * force * 14;
+              boost = force * 0.35;
             }
 
-            d.vx *= 0.9;
-            d.vy *= 0.9;
+            s.x += (targetX - s.x) * 0.12;
+            s.y += (targetY - s.y) * 0.12;
 
-            if (d.x < -80) d.vx += 0.35;
-            if (d.x > w + 80) d.vx -= 0.35;
-            if (d.y < -80) d.vy += 0.35;
-            if (d.y > h + 80) d.vy -= 0.35;
-
-            d.x += d.vx;
-            d.y += d.vy;
-
-            const speed = Math.hypot(d.vx, d.vy);
-            if (d.wake > 0.04 || speed > 0.45) {
-              d.trail.push({ x: d.x, y: d.y, time: now, strength: Math.max(d.wake, Math.min(1, speed / 3)) });
-              if (d.trail.length > 18) d.trail.shift();
-            }
-            d.wake *= 0.93;
-
-            while (d.trail.length && now - d.trail[0].time > 520) {
-              d.trail.shift();
-            }
-
-            if (d.trail.length > 1) {
-              for (let i = 1; i < d.trail.length; i++) {
-                const p0 = d.trail[i - 1];
-                const p1 = d.trail[i];
-                const ratio = i / d.trail.length;
-                const ageFade = Math.max(0, 1 - (now - p1.time) / 520);
-                const alpha = ratio * ageFade * p1.strength * 0.72;
-                if (alpha <= 0.02) continue;
-
-                ctx.beginPath();
-                ctx.moveTo(p0.x, p0.y);
-                ctx.lineTo(p1.x, p1.y);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-                ctx.lineWidth = Math.max(1, ratio * d.r * 1.45);
-                ctx.stroke();
-              }
-            }
-
-            const radius = d.r + proximity * 2.2;
-            const alpha = Math.min(1, d.baseAlpha + proximity * 0.35);
+            const twinkle = 0.72 + 0.28 * Math.sin(now * s.twinkleSpeed + s.phase);
+            const finalAlpha = Math.min(1, s.alpha * twinkle + boost);
 
             ctx.beginPath();
-            ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            ctx.arc(s.x, s.y, s.r + boost * 1.2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${finalAlpha.toFixed(3)})`;
             ctx.fill();
           }
         }
 
-        requestAnimationFrame(renderDots);
+        requestAnimationFrame(renderStars);
       }
 
-      requestAnimationFrame(renderDots);
+      requestAnimationFrame(renderStars);
     }
 
-    /* Effet souris VFX léger et ultra-fluide : ruban lumineux + étincelles */
-    function initRainbowTrail() {
-      const canvas = document.getElementById("rainbow-trail");
+    /* Tracé curseur fin et fluide */
+    function initCursorTrail() {
+      const canvas = document.getElementById("cursor-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
-      const ribbon = [];
-      const sparks = [];
-      const palette = ["245, 208, 254", "192, 132, 252", "232, 121, 249", "255, 255, 255"];
-
+      const points = [];
       let tipX = null;
       let tipY = null;
-      let hasPointer = false;
-      let lastSparkTime = 0;
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1174,118 +1155,58 @@
       resize();
       window.addEventListener("resize", resize);
 
-      function spawnSparks(x, y, vx, vy, count) {
-        for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 0.5 + Math.random() * 1.6;
-          sparks.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed + vx * 0.03,
-            vy: Math.sin(angle) * speed + vy * 0.03,
-            size: 1.2 + Math.random() * 2,
-            rgb: palette[Math.floor(Math.random() * palette.length)],
-            born: performance.now(),
-            life: 380 + Math.random() * 240
-          });
-        }
-        if (sparks.length > 90) sparks.splice(0, sparks.length - 90);
-      }
-
       window.addEventListener("mousemove", (e) => {
-        if (state.prevMouseX !== null && state.prevMouseY !== null) {
-          state.mouseVx = e.clientX - state.prevMouseX;
-          state.mouseVy = e.clientY - state.prevMouseY;
-        }
-        state.prevMouseX = e.clientX;
-        state.prevMouseY = e.clientY;
         state.mouseX = e.clientX;
         state.mouseY = e.clientY;
-
-        if (!hasPointer) {
+        if (tipX === null) {
           tipX = e.clientX;
           tipY = e.clientY;
-          hasPointer = true;
         }
-
-        if (!state.trailEnabled) return;
-        const now = performance.now();
-        const speed = Math.hypot(state.mouseVx, state.mouseVy);
-        if (now - lastSparkTime > 32 && speed > 2) {
-          spawnSparks(e.clientX, e.clientY, state.mouseVx, state.mouseVy, speed > 16 ? 2 : 1);
-          lastSparkTime = now;
-        }
-      }, { passive: true });
-
-      window.addEventListener("click", (e) => {
-        state.mouseX = e.clientX;
-        state.mouseY = e.clientY;
-        if (!hasPointer) {
-          tipX = e.clientX;
-          tipY = e.clientY;
-          hasPointer = true;
-        }
-        if (state.trailEnabled) spawnSparks(e.clientX, e.clientY, 0, -1.5, 8);
       }, { passive: true });
 
       function draw(now) {
         ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-        if (state.trailEnabled && hasPointer && tipX !== null && tipY !== null) {
+        if (state.trailEnabled && tipX !== null && tipY !== null) {
           tipX += (state.mouseX - tipX) * 0.45;
           tipY += (state.mouseY - tipY) * 0.45;
 
-          const last = ribbon[ribbon.length - 1];
+          const last = points[points.length - 1];
           if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 2) {
-            ribbon.push({ x: tipX, y: tipY, time: now });
-            if (ribbon.length > 28) ribbon.shift();
+            points.push({ x: tipX, y: tipY, time: now });
+            if (points.length > 24) points.shift();
           }
 
-          while (ribbon.length && now - ribbon[0].time > 260) {
-            ribbon.shift();
+          while (points.length && now - points[0].time > 220) {
+            points.shift();
           }
 
-          if (ribbon.length > 1) {
+          if (points.length > 1) {
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            ctx.beginPath();
-            ctx.moveTo(ribbon[0].x, ribbon[0].y);
-            for (let i = 1; i < ribbon.length; i++) {
-              ctx.lineTo(ribbon[i].x, ribbon[i].y);
+            for (let i = 1; i < points.length; i++) {
+              const p0 = points[i - 1];
+              const p1 = points[i];
+              const fade = Math.max(0, 1 - (now - p1.time) / 220) * (i / points.length);
+              if (fade <= 0.02) continue;
+
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.lineTo(p1.x, p1.y);
+              ctx.strokeStyle = `rgba(216, 180, 254, ${(fade * 0.45).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.2, fade * 6.5);
+              ctx.stroke();
             }
-            ctx.strokeStyle = "rgba(216, 180, 254, 0.35)";
-            ctx.lineWidth = 10;
+
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+              ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+            ctx.lineWidth = 1.8;
             ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(ribbon[0].x, ribbon[0].y);
-            for (let i = 1; i < ribbon.length; i++) {
-              ctx.lineTo(ribbon[i].x, ribbon[i].y);
-            }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-            ctx.lineWidth = 2.6;
-            ctx.stroke();
-          }
-        }
-
-        if (state.trailEnabled && sparks.length) {
-          for (let i = sparks.length - 1; i >= 0; i--) {
-            const s = sparks[i];
-            const elapsed = now - s.born;
-            if (elapsed >= s.life) {
-              sparks.splice(i, 1);
-              continue;
-            }
-            const progress = elapsed / s.life;
-            const alpha = (1 - progress) * 0.85;
-            s.x += s.vx;
-            s.y += s.vy;
-
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, Math.max(0.5, s.size * (1 - progress * 0.6)), 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${s.rgb}, ${alpha.toFixed(2)})`;
-            ctx.fill();
           }
         }
 
@@ -1314,7 +1235,7 @@
 
       picked.textContent = `${state.tags.size} sélectionné(s)`;
       if (!allTags.length) {
-        bar.innerHTML = `<span class="tag-empty-hint">Aucun tag créé pour le moment.</span>`;
+        bar.innerHTML = `<span class="tag-empty-hint">Aucun tag créé pour l'instant.</span>`;
         return;
       }
 
@@ -1336,6 +1257,7 @@
     function renderFeed() {
       const feed = document.getElementById("feed");
       const chosen = [...state.tags];
+      const q = state.search.trim().toLowerCase();
       const today = new Date().toISOString().slice(0, 10);
 
       const list = POSTS.filter((p) => {
@@ -1343,9 +1265,20 @@
         const auteur = getAuteur(p);
         if (state.from && auteur !== state.from) return false;
         if (chosen.length) {
-          return state.mode === "all"
+          const matchTags = state.mode === "all"
             ? chosen.every((t) => tags.includes(t))
             : chosen.some((t) => tags.includes(t));
+          if (!matchTags) return false;
+        }
+        if (q) {
+          const hay = [
+            p.titre,
+            p.sujet,
+            p.texte,
+            auteur,
+            ...(p.infos || []).map((i) => i.detail)
+          ].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
@@ -1399,13 +1332,14 @@
           if (!Array.isArray(post.infos)) post.infos = [];
           const nouvelleInfo = { date, auteur, detail };
           post.infos.push(nouvelleInfo);
+          savePosts();
           state.openInfoForms.add(id);
           renderFeed();
 
           const updatedFb = document.getElementById(`info-fb-${id}`);
           const updatedSnip = document.getElementById(`info-snip-${id}`);
           updatedFb.className = "info-feedback ok";
-          updatedFb.textContent = "Info ajoutée à l'annonce (copiez ce morceau dans infos du fichier si besoin) :";
+          updatedFb.textContent = "Info ajoutée et sauvegardée localement (bloc JSON disponible ci-dessous) :";
           updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
           updatedSnip.hidden = false;
         };
@@ -1414,14 +1348,14 @@
 
     function initSettings() {
       const trailChk = document.getElementById("opt-trail");
-      const dotsChk = document.getElementById("opt-dots");
+      const starsChk = document.getElementById("opt-stars");
       const zipChk = document.getElementById("opt-zip");
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
       const glowVal = document.getElementById("glow-val");
 
       trailChk.onchange = (e) => { state.trailEnabled = e.target.checked; };
-      dotsChk.onchange = (e) => { state.dotsEnabled = e.target.checked; };
+      starsChk.onchange = (e) => { state.starsEnabled = e.target.checked; };
       zipChk.onchange = (e) => {
         state.showZip = e.target.checked;
         renderFeed();
@@ -1436,8 +1370,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      initWhiteDots();
-      initRainbowTrail();
+      initSpaceStars();
+      initCursorTrail();
       initSettings();
       fillSelects();
       renderTagsBar();
@@ -1485,15 +1419,34 @@
         renderActuPreview();
       };
 
+      document.getElementById("f-search").oninput = (e) => { state.search = e.target.value; renderFeed(); };
       document.getElementById("f-from").onchange = (e) => { state.from = e.target.value; renderFeed(); };
       document.getElementById("f-mode").onchange = (e) => { state.mode = e.target.value; renderFeed(); };
 
       document.getElementById("btn-reset").onclick = () => {
-        state.from = ""; state.mode = "any"; state.tags.clear();
+        state.search = "";
+        state.from = "";
+        state.mode = "any";
+        state.tags.clear();
+        document.getElementById("f-search").value = "";
         document.getElementById("f-from").value = "";
         document.getElementById("f-mode").value = "any";
         renderTagsBar();
         renderFeed();
+      };
+
+      document.getElementById("btn-reset-data").onclick = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        POSTS.splice(0, POSTS.length, ...structuredClone(DEFAULT_POSTS));
+        state.tags.clear();
+        state.draftTags.clear();
+        state.customTagPool.clear();
+        state.openInfoForms.clear();
+        fillSelects();
+        renderTagsBar();
+        renderDraftTagPicker();
+        renderFeed();
+        renderActuPreview();
       };
 
       const btnCopy = document.getElementById("btn-copy-actu");
@@ -1548,13 +1501,14 @@
         };
 
         POSTS.unshift(nouvelleAnnonce);
+        savePosts();
         fillSelects();
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
 
         fb.className = "create-feedback ok";
-        fb.textContent = "Annonce publiée (copiez ce bloc dans POSTS pour la garder après rechargement) :";
+        fb.textContent = "Annonce publiée et sauvegardée (bloc JSON disponible ci-dessous) :";
         out.textContent = JSON.stringify(nouvelleAnnonce, null, 2) + ",";
         out.hidden = false;
         btnCopy.hidden = false;
