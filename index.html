@@ -533,10 +533,13 @@
       color: #ffffff;
     }
 
-    /* Page dédiée d'un membre */
-    .member-page-panel {
-      border-color: rgba(232, 121, 249, 0.58);
-      box-shadow: 0 22px 48px -18px rgba(192, 38, 211, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    /* Page dédiée à un blog et page dédiée à un membre */
+    .dedicated-page-panel {
+      border-color: rgba(232, 121, 249, 0.65);
+      background:
+        radial-gradient(ellipse 70% 100% at 85% 15%, rgba(217, 70, 239, 0.16), transparent 65%),
+        var(--card-elev);
+      box-shadow: 0 24px 52px -18px rgba(192, 38, 211, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .member-page-hero {
@@ -1523,6 +1526,12 @@
       margin-left: 2px;
     }
 
+    .file-status-note {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #fca5a5;
+    }
+
     .empty {
       text-align: center;
       color: var(--muted);
@@ -1610,10 +1619,27 @@
         </div>
       </div>
 
-      <!-- Page dédiée au membre cliqué depuis une info -->
-      <section class="panel member-page-panel drawer" id="member-page-panel" aria-label="Page du membre">
+      <!-- Page dédiée spécialement au blog cliqué -->
+      <section class="panel dedicated-page-panel drawer" id="blog-page-panel" aria-label="Page dédiée au blog">
         <div class="member-page-hero">
           <div>
+            <span class="panel-badge" style="margin-bottom: 6px; display: inline-block;">Page spéciale du blog</span>
+            <h2 class="member-page-title" id="blog-page-title">Blog</h2>
+            <p class="member-page-sub" id="blog-page-sub"></p>
+          </div>
+          <div class="member-page-links">
+            <button type="button" class="btn btn-sm" id="btn-blog-page-member">👤 Page du membre</button>
+            <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-blog-page">✕ Fermer la page du blog</button>
+          </div>
+        </div>
+        <div id="blog-page-body"></div>
+      </section>
+
+      <!-- Page dédiée au membre cliqué depuis une info -->
+      <section class="panel dedicated-page-panel drawer" id="member-page-panel" aria-label="Page du membre">
+        <div class="member-page-hero">
+          <div>
+            <span class="panel-badge" style="margin-bottom: 6px; display: inline-block;">Page dédiée au membre</span>
             <h2 class="member-page-title" id="member-page-title">Page de membre</h2>
             <p class="member-page-sub" id="member-page-sub"></p>
           </div>
@@ -1851,7 +1877,7 @@
     const STORAGE_KEY = "crf_annonces_v1";
     const CLEARED_KEY = "crf_annonces_cleared_v1";
     const PROFILE_KEY = "crf_profil_v1";
-    const MAX_PERSIST_FILE_BYTES = 400 * 1024;
+    const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
 
     function getLocalToday() {
       const now = new Date();
@@ -1938,6 +1964,7 @@
 
     const sessionBlobUrls = new Map();
     let draftDataUrl = "";
+    let lastFileStatusMessage = "";
 
     function revokeBlobUrl(key) {
       const existing = sessionBlobUrls.get(key);
@@ -2003,7 +2030,20 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
         setClearedFlag(POSTS.length === 0);
       } catch {
-        // Ignore storage errors
+        // Si le fichier joint est trop volumineux pour localStorage, on sauvegarde sans le dataUrl lourd
+        try {
+          const slim = POSTS.map((p) => {
+            if (p.fichier && typeof p.fichier === "object") {
+              const { dataUrl, ...restFile } = p.fichier;
+              return { ...p, fichier: restFile };
+            }
+            return p;
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+          setClearedFlag(slim.length === 0);
+        } catch {
+          // Ignore
+        }
       }
     }
 
@@ -2168,6 +2208,7 @@
 
     const state = {
       profileName: initialProfile.name,
+      activeBlogId: null,
       activeMemberPage: null,
       members: new Set(),
       membersDropdownOpen: false,
@@ -2195,6 +2236,118 @@
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getMembre = (p) => p.membre ?? p.auteur ?? p.emetteur ?? "Membre";
+
+    function formatFileSize(bytes) {
+      if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
+      if (bytes < 1024) return `${bytes} o`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+    }
+
+    function getPostFileInfo(p, isDraftPreview = false) {
+      if (isDraftPreview && state.draftFile) {
+        const href = sessionBlobUrls.get("draft") || draftDataUrl || "";
+        return {
+          name: state.draftFile.name,
+          sizeLabel: formatFileSize(state.draftFile.size),
+          href,
+          downloadName: state.draftFile.name
+        };
+      }
+      if (p.fichier && typeof p.fichier === "object") {
+        const name = p.fichier.nom || p.fichier.name || "";
+        const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
+        const href = sessionBlobUrls.get(p.id) || p.fichier.dataUrl || p.fichier.href || "";
+        return { name, sizeLabel, href, downloadName: name };
+      }
+      const raw = p.fichier ?? p.zip ?? "";
+      if (!raw) return { name: "", sizeLabel: "", href: "", downloadName: "" };
+      const name = String(raw);
+      const href = sessionBlobUrls.get(p.id) || "";
+      return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
+    }
+
+    function openFileInfo(info) {
+      if (!info || !info.name) return;
+      if (!info.href) {
+        lastFileStatusMessage = `Fichier « ${info.name} » : contenu non disponible dans le navigateur (re-sélectionnez le fichier si besoin).`;
+        renderFeed();
+        renderBlogPage();
+        return;
+      }
+      lastFileStatusMessage = "";
+      if (info.href.startsWith("data:")) {
+        fetch(info.href)
+          .then((res) => res.blob())
+          .then((blob) => {
+            const tempUrl = URL.createObjectURL(blob);
+            window.open(tempUrl, "_blank", "noopener,noreferrer");
+            setTimeout(() => URL.revokeObjectURL(tempUrl), 15000);
+          })
+          .catch(() => {
+            window.open(info.href, "_blank", "noopener,noreferrer");
+          });
+        return;
+      }
+      window.open(info.href, "_blank", "noopener,noreferrer");
+    }
+
+    function renderFileSlotHTML(p, isDraftPreview = false) {
+      const info = getPostFileInfo(p, isDraftPreview);
+
+      if (!info.name) {
+        return `<span>Aucun fichier joint</span>`;
+      }
+
+      const sizePart = info.sizeLabel ? `<span class="file-size-hint">(${esc(info.sizeLabel)})</span>` : "";
+      const postIdAttr = isDraftPreview ? "preview" : String(p.id || "");
+      const openBtn = `<button type="button" class="file-open-btn" data-open-post="${esc(postIdAttr)}" data-draft="${isDraftPreview ? "1" : "0"}">Ouvrir</button>`;
+      const linkPart = info.href
+        ? `<a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>`
+        : `<span>📎 ${esc(info.name)}</span>`;
+      const statusNote = !isDraftPreview && lastFileStatusMessage && state.highlightedPostId === p.id
+        ? `<span class="file-status-note">${esc(lastFileStatusMessage)}</span>`
+        : "";
+
+      return `<span class="file-actions">${openBtn} ${linkPart}${sizePart}${statusNote}</span>`;
+    }
+
+    function openBlogPage(blogId) {
+      const post = POSTS.find((p) => String(p.id) === String(blogId));
+      if (!post) return;
+      state.activeBlogId = post.id;
+      state.highlightedPostId = post.id;
+      renderBlogPage();
+      renderSidebarLists();
+      renderFeed();
+      const panel = document.getElementById("blog-page-panel");
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderBlogPage() {
+      const panel = document.getElementById("blog-page-panel");
+      const titleEl = document.getElementById("blog-page-title");
+      const subEl = document.getElementById("blog-page-sub");
+      const bodyEl = document.getElementById("blog-page-body");
+      const memberBtn = document.getElementById("btn-blog-page-member");
+      if (!panel || !titleEl || !subEl || !bodyEl || !memberBtn) return;
+
+      const post = POSTS.find((p) => String(p.id) === String(state.activeBlogId));
+      if (!post) {
+        state.activeBlogId = null;
+        panel.classList.remove("open");
+        return;
+      }
+
+      panel.classList.add("open");
+      const membre = getMembre(post);
+      titleEl.textContent = post.titre || post.sujet || `Blog #${post.id}`;
+      subEl.textContent = `Publié par ${membre} le ${formatDateFR(post.date)}`;
+      memberBtn.onclick = () => openMemberPageFromInfo(membre, "");
+
+      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, today: getLocalToday() });
+      bindFeedOrPageEvents(bodyEl);
+    }
 
     function renderMemberPage() {
       const panel = document.getElementById("member-page-panel");
@@ -2334,9 +2487,8 @@
       const [removed] = POSTS.splice(idx, 1);
       revokeBlobUrl(removed.id);
       state.openInfoForms.delete(removed.id);
-      if (state.highlightedPostId === removed.id) {
-        state.highlightedPostId = null;
-      }
+      if (state.highlightedPostId === removed.id) state.highlightedPostId = null;
+      if (state.activeBlogId === removed.id) state.activeBlogId = null;
 
       savePosts();
       renderProfileDeleteSelect();
@@ -2344,6 +2496,7 @@
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
+      renderBlogPage();
       if (state.activeMemberPage) renderMemberPage();
 
       if (statusEl) {
@@ -2359,6 +2512,7 @@
       revokeAllBlobUrls();
       state.openInfoForms.clear();
       state.highlightedPostId = null;
+      state.activeBlogId = null;
       state.members.clear();
       state.tags.clear();
       savePosts();
@@ -2367,6 +2521,7 @@
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
+      renderBlogPage();
       if (state.activeMemberPage) renderMemberPage();
 
       if (statusEl) {
@@ -2404,73 +2559,6 @@
           inp.value = name;
         }
       });
-    }
-
-    function formatFileSize(bytes) {
-      if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
-      if (bytes < 1024) return `${bytes} o`;
-      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
-      return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
-    }
-
-    function getPostFileInfo(p, isDraftPreview = false) {
-      if (isDraftPreview && state.draftFile) {
-        const href = sessionBlobUrls.get("draft") || draftDataUrl || "";
-        return {
-          name: state.draftFile.name,
-          sizeLabel: formatFileSize(state.draftFile.size),
-          href,
-          downloadName: state.draftFile.name
-        };
-      }
-      if (p.fichier && typeof p.fichier === "object") {
-        const name = p.fichier.nom || p.fichier.name || "";
-        const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
-        const href = sessionBlobUrls.get(p.id) || p.fichier.dataUrl || p.fichier.href || "";
-        return { name, sizeLabel, href, downloadName: name };
-      }
-      const raw = p.fichier ?? p.zip ?? "";
-      if (!raw) return { name: "", sizeLabel: "", href: "", downloadName: "" };
-      const name = String(raw);
-      const href = sessionBlobUrls.get(p.id) || "";
-      return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
-    }
-
-    function openFileUrl(href) {
-      if (!href) return;
-      if (href.startsWith("data:")) {
-        fetch(href)
-          .then((res) => res.blob())
-          .then((blob) => {
-            const tempUrl = URL.createObjectURL(blob);
-            window.open(tempUrl, "_blank", "noopener,noreferrer");
-            setTimeout(() => URL.revokeObjectURL(tempUrl), 15000);
-          })
-          .catch(() => {
-            window.open(href, "_blank", "noopener,noreferrer");
-          });
-        return;
-      }
-      window.open(href, "_blank", "noopener,noreferrer");
-    }
-
-    function renderFileSlotHTML(p, isDraftPreview = false) {
-      const info = getPostFileInfo(p, isDraftPreview);
-
-      if (!info.name) {
-        return `<span>Aucun fichier joint</span>`;
-      }
-
-      const sizePart = info.sizeLabel ? `<span class="file-size-hint">(${esc(info.sizeLabel)})</span>` : "";
-      if (info.href) {
-        return `
-          <span class="file-actions">
-            <button type="button" class="file-open-btn" data-open-href="${esc(info.href)}" data-open-name="${esc(info.downloadName)}">Ouvrir</button>
-            <a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>${sizePart}
-          </span>
-        `;
-      }
-      return `<span>📎 ${esc(info.name)}${sizePart}</span>`;
     }
 
     function setMembersDropdownOpen(open) {
@@ -2515,7 +2603,7 @@
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
-      const isHighlighted = interactive && state.highlightedPostId === p.id;
+      const isHighlighted = interactive && (state.highlightedPostId === p.id || state.activeBlogId === p.id);
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
 
       const infosHTML = infos.length
@@ -2551,6 +2639,7 @@
         ? `
           <div class="post-bot-right">
             <span class="file-slot">${fileSlotHTML}</span>
+            <button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">Page blog</button>
             <button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>
           </div>
         `
@@ -2743,7 +2832,7 @@
       previewEl.querySelectorAll(".file-open-btn").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          openFileUrl(btn.dataset.openHref);
+          openFileInfo(getPostFileInfo(draft, true));
         };
       });
     }
@@ -3143,8 +3232,9 @@
       } else {
         sideBlogsEl.innerHTML = recentPosts.map((p) => {
           const title = p.titre || p.sujet || `Annonce #${p.id}`;
+          const isActive = state.activeBlogId === p.id;
           return `
-            <button type="button" class="side-link-item side-blog-item" data-jump-post="${esc(p.id)}" title="Aller à : ${esc(title)}">
+            <button type="button" class="side-link-item side-blog-item ${isActive ? "active" : ""}" data-jump-post="${esc(p.id)}" title="Ouvrir la page du blog : ${esc(title)}">
               <span class="side-blog-title">${esc(title)}</span>
               <span class="side-blog-date">${esc(getMembre(p))} • ${esc(formatDateFR(p.date))}</span>
             </button>
@@ -3153,14 +3243,7 @@
 
         sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
           btn.onclick = () => {
-            const id = btn.dataset.jumpPost;
-            state.highlightedPostId = id;
-            state.openInfoForms.add(id);
-            renderFeed();
-            const card = document.querySelector(`.post[data-id="${CSS.escape(id)}"]`);
-            if (card) {
-              card.scrollIntoView({ behavior: "smooth", block: "center" });
-            }
+            openBlogPage(btn.dataset.jumpPost);
           };
         });
       }
@@ -3244,6 +3327,121 @@
       });
     }
 
+    function bindFeedOrPageEvents(container) {
+      const today = getLocalToday();
+
+      container.querySelectorAll(".info-membre").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          inp.dataset.synced = "1";
+        });
+      });
+
+      container.querySelectorAll(".info-jump-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openMemberPageFromInfo(btn.dataset.infoMember, btn.dataset.infoSite);
+        };
+      });
+
+      container.querySelectorAll("article.post[data-id]").forEach((card) => {
+        card.onclick = (e) => {
+          if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
+            return;
+          }
+          openBlogPage(card.dataset.id);
+        };
+      });
+
+      container.querySelectorAll(".file-open-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const postId = btn.dataset.openPost;
+          state.highlightedPostId = postId;
+          const post = POSTS.find((item) => String(item.id) === String(postId));
+          if (!post) return;
+          openFileInfo(getPostFileInfo(post, false));
+        };
+      });
+
+      container.querySelectorAll("[data-filter-membre]").forEach((chip) => {
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          const m = chip.dataset.filterMembre;
+          state.members.has(m) ? state.members.delete(m) : state.members.add(m);
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+        };
+      });
+
+      container.querySelectorAll("[data-filter-tag]").forEach((pill) => {
+        pill.onclick = (e) => {
+          e.stopPropagation();
+          const t = pill.dataset.filterTag;
+          state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
+          renderTagsBar();
+          renderFeed();
+        };
+      });
+
+      container.querySelectorAll(".btn-open-blog").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openBlogPage(btn.dataset.id);
+        };
+      });
+
+      container.querySelectorAll(".btn-add-info").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
+          renderFeed();
+          if (state.activeBlogId === id) renderBlogPage();
+          const inputDetail = container.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
+          if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
+        };
+      });
+
+      container.querySelectorAll(".btn-save-info").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          const post = POSTS.find((item) => item.id === id);
+          const form = container.querySelector(`#info-form-${CSS.escape(id)}`);
+          if (!post || !form) return;
+
+          const membreRes = formatReadableLine(form.querySelector(".info-membre").value);
+          const membre = membreRes.text || state.profileName || "Membre";
+          const date = form.querySelector(".info-date").value || today;
+          const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
+          const detail = detailRes.text;
+          const pageNote = formatReadableLine(form.querySelector(".info-page-note")?.value || "", { addFinalPeriod: true }).text;
+          const site = normalizeExternalSite(form.querySelector(".info-site")?.value || "");
+
+          if (!detail) {
+            const fb = form.querySelector(".info-feedback");
+            if (fb) {
+              fb.className = "info-feedback err";
+              fb.textContent = "Écrivez une information avant de l'ajouter.";
+            }
+            return;
+          }
+
+          if (!Array.isArray(post.infos)) post.infos = [];
+          const nouvelleInfo = { date, membre, detail, pageNote, site };
+          post.infos.push(nouvelleInfo);
+          state.highlightedPostId = id;
+          savePosts();
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+          if (state.activeBlogId === id) renderBlogPage();
+          if (state.activeMemberPage) renderMemberPage();
+        };
+      });
+    }
+
     function renderFeed() {
       syncProfileUI();
       const feed = document.getElementById("feed");
@@ -3272,126 +3470,7 @@
       }
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
-
-      feed.querySelectorAll(".info-membre").forEach((inp) => {
-        inp.addEventListener("input", () => {
-          inp.dataset.synced = "1";
-        });
-      });
-
-      feed.querySelectorAll(".info-jump-btn").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openMemberPageFromInfo(btn.dataset.infoMember, btn.dataset.infoSite);
-        };
-      });
-
-      feed.querySelectorAll("article.post[data-id]").forEach((card) => {
-        card.onclick = (e) => {
-          if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
-            return;
-          }
-          const id = card.dataset.id;
-          if (state.openInfoForms.has(id)) {
-            state.openInfoForms.delete(id);
-          } else {
-            state.openInfoForms.add(id);
-          }
-          state.highlightedPostId = id;
-          renderFeed();
-          const inputDetail = document.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
-          if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
-        };
-      });
-
-      feed.querySelectorAll(".file-open-btn").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openFileUrl(btn.dataset.openHref);
-        };
-      });
-
-      feed.querySelectorAll("[data-filter-membre]").forEach((chip) => {
-        chip.onclick = (e) => {
-          e.stopPropagation();
-          const m = chip.dataset.filterMembre;
-          state.members.has(m) ? state.members.delete(m) : state.members.add(m);
-          renderMembersDropdown();
-          renderSidebarLists();
-          renderFeed();
-        };
-      });
-
-      feed.querySelectorAll("[data-filter-tag]").forEach((pill) => {
-        pill.onclick = (e) => {
-          e.stopPropagation();
-          const t = pill.dataset.filterTag;
-          state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
-          renderTagsBar();
-          renderFeed();
-        };
-      });
-
-      feed.querySelectorAll(".btn-add-info").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const id = btn.dataset.id;
-          state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
-          renderFeed();
-          const inputDetail = document.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
-          if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
-        };
-      });
-
-      feed.querySelectorAll(".btn-save-info").forEach((btn) => {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          const id = btn.dataset.id;
-          const post = POSTS.find((item) => item.id === id);
-          const form = document.getElementById(`info-form-${id}`);
-          const fb = document.getElementById(`info-fb-${id}`);
-          const snip = document.getElementById(`info-snip-${id}`);
-          if (!post || !form) return;
-
-          const membreRes = formatReadableLine(form.querySelector(".info-membre").value);
-          const membre = membreRes.text || state.profileName || "Membre";
-          const date = form.querySelector(".info-date").value || today;
-          const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
-          const detail = detailRes.text;
-          const pageNote = formatReadableLine(form.querySelector(".info-page-note")?.value || "", { addFinalPeriod: true }).text;
-          const site = normalizeExternalSite(form.querySelector(".info-site")?.value || "");
-
-          snip.hidden = true;
-          if (!detail) {
-            fb.className = "info-feedback err";
-            fb.textContent = "Écrivez une information avant de l'ajouter.";
-            return;
-          }
-
-          if (!Array.isArray(post.infos)) post.infos = [];
-          const nouvelleInfo = { date, membre, detail, pageNote, site };
-          post.infos.push(nouvelleInfo);
-          state.highlightedPostId = id;
-          savePosts();
-          renderMembersDropdown();
-          renderSidebarLists();
-          renderFeed();
-          if (state.activeMemberPage) renderMemberPage();
-
-          const updatedFb = document.getElementById(`info-fb-${id}`);
-          const updatedSnip = document.getElementById(`info-snip-${id}`);
-          if (updatedFb) {
-            updatedFb.className = "info-feedback ok";
-            updatedFb.textContent = detailRes.changed
-              ? "Fautes & ponctuation corrigées, info publiée avec page membre :"
-              : "Info publiée avec page membre :";
-          }
-          if (updatedSnip) {
-            updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
-            updatedSnip.hidden = false;
-          }
-        };
-      });
+      bindFeedOrPageEvents(feed);
     }
 
     function initSettings() {
@@ -3412,6 +3491,7 @@
       filesChk.onchange = (e) => {
         state.showFiles = e.target.checked;
         renderFeed();
+        renderBlogPage();
         renderActuPreview();
       };
       fontSel.onchange = (e) => { document.documentElement.style.setProperty("--font-scale", e.target.value); };
@@ -3431,6 +3511,7 @@
       renderSidebarLists();
       renderTagsBar();
       renderFeed();
+      renderBlogPage();
 
       window.addEventListener("storage", (e) => {
         if (e.key === STORAGE_KEY || e.key === CLEARED_KEY) {
@@ -3442,6 +3523,7 @@
           renderTagsBar();
           renderDraftTagPicker();
           renderFeed();
+          renderBlogPage();
           if (state.activeMemberPage) renderMemberPage();
         } else if (e.key === PROFILE_KEY) {
           const prof = loadProfile();
@@ -3450,6 +3532,7 @@
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
+          renderBlogPage();
           renderActuPreview();
         }
       });
@@ -3478,6 +3561,7 @@
         renderMembersDropdown();
         renderSidebarLists();
         renderFeed();
+        renderBlogPage();
         renderActuPreview();
       };
 
@@ -3496,6 +3580,13 @@
       document.getElementById("btn-close-member-page").onclick = () => {
         state.activeMemberPage = null;
         renderMemberPage();
+      };
+
+      document.getElementById("btn-close-blog-page").onclick = () => {
+        state.activeBlogId = null;
+        renderBlogPage();
+        renderSidebarLists();
+        renderFeed();
       };
 
       document.getElementById("btn-profile-delete-post").onclick = () => {
@@ -3666,6 +3757,7 @@
         revokeAllBlobUrls();
         fileInput.value = "";
         state.draftFile = null;
+        lastFileStatusMessage = "";
         await updateDraftFileUI();
         POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
         state.members.clear();
@@ -3675,6 +3767,7 @@
         state.customTagPool.clear();
         state.openInfoForms.clear();
         state.highlightedPostId = null;
+        state.activeBlogId = null;
         setMembersDropdownOpen(false);
         document.getElementById("f-mode").value = "any";
         document.getElementById("opt-spell").checked = true;
@@ -3702,6 +3795,7 @@
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
+        renderBlogPage();
         renderActuPreview();
         if (state.activeMemberPage) renderMemberPage();
       };
@@ -3777,7 +3871,9 @@
         POSTS.unshift(nouvelleAnnonce);
         setClearedFlag(false);
         state.highlightedPostId = postId;
+        state.activeBlogId = postId;
         state.openInfoForms.add(postId);
+        lastFileStatusMessage = "";
         savePosts();
         renderProfileDeleteSelect();
         renderMembersDropdown();
@@ -3785,6 +3881,7 @@
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
+        renderBlogPage();
         if (state.activeMemberPage) renderMemberPage();
 
         const anyFixed = membreRes.changed || titreRes.changed || sujetRes.changed || texteRes.changed || infoRes.changed;
@@ -3796,9 +3893,9 @@
         out.hidden = false;
         btnCopy.hidden = false;
 
-        const publishedCard = document.querySelector(`.post[data-id="${CSS.escape(postId)}"]`);
-        if (publishedCard) {
-          publishedCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        const blogPagePanel = document.getElementById("blog-page-panel");
+        if (blogPagePanel) {
+          blogPagePanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
       };
     });
