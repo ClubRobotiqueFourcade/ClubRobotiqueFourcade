@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Club Robotique Fourcade — Blog &amp; Actualités</title>
+  <title>Club Robotique Fourcade — Annonces &amp; Blog</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -256,7 +256,6 @@
       cursor: pointer;
     }
 
-    /* Sélecteur visuel de tags (1 à 5) */
     .tag-picker-box {
       padding: 12px 14px;
       border-radius: var(--radius-sm);
@@ -423,7 +422,7 @@
       overflow-x: auto;
     }
 
-    /* Flux des articles de blog */
+    /* Flux des annonces */
     .feed {
       display: flex;
       flex-direction: column;
@@ -468,6 +467,18 @@
       font-weight: 600;
     }
 
+    .badge-annonce {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(232, 121, 249, 0.16);
+      border: 1px solid rgba(232, 121, 249, 0.36);
+      color: #f5d0fe;
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
     .chip-auteur {
       padding: 2px 10px;
       border-radius: 999px;
@@ -475,16 +486,6 @@
       border: 1px solid rgba(216, 180, 254, 0.4);
       color: #ffffff;
       font-weight: 700;
-      font-size: 0.78rem;
-    }
-
-    .chip-dest {
-      padding: 2px 9px;
-      border-radius: 999px;
-      background: rgba(168, 85, 247, 0.12);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-weight: 600;
       font-size: 0.78rem;
     }
 
@@ -668,11 +669,11 @@
     <header class="topbar">
       <div>
         <h1 class="brand-title">Club Robotique Fourcade</h1>
-        <p class="sub">Blog d'équipe • Auteur, date &amp; sujet • 1 à 5 tags • Archives .zip</p>
+        <p class="sub">Annonces du club • Auteur, date &amp; sujet • 1 à 5 tags • Archives .zip</p>
       </div>
       <div class="header-actions">
         <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
-        <button type="button" class="btn btn-grad" id="btn-create-actu">+ Créer un bloc blog</button>
+        <button type="button" class="btn btn-grad" id="btn-create-actu">+ Nouvelle annonce</button>
       </div>
     </header>
 
@@ -717,12 +718,12 @@
       </div>
     </section>
 
-    <section class="panel drawer" id="create-actu-panel" aria-label="Créer un bloc blog">
+    <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
       <div class="panel-head">
-        <h2 class="panel-title">Créer un nouveau bloc de blog</h2>
+        <h2 class="panel-title">Publier une annonce (1 à 5 tags)</h2>
       </div>
 
-      <div class="grid-4">
+      <div class="grid-3">
         <div>
           <label for="a-auteur">Auteur</label>
           <input id="a-auteur" type="text" placeholder="Ex. Lucas" />
@@ -732,10 +733,6 @@
           <input id="a-date" type="date" />
         </div>
         <div>
-          <label for="a-dest">Destinataire(s)</label>
-          <input id="a-dest" type="text" placeholder="Ex. Emma, Noah" />
-        </div>
-        <div>
           <label for="a-zip">Archive .zip (optionnel)</label>
           <input id="a-zip" type="text" placeholder="archives/essais-01.zip" />
         </div>
@@ -743,7 +740,7 @@
 
       <div class="grid-2">
         <div>
-          <label for="a-titre">Titre du bloc</label>
+          <label for="a-titre">Titre de l'annonce</label>
           <input id="a-titre" type="text" placeholder="Ex. Essais de déplacement & recalage" />
         </div>
         <div>
@@ -754,7 +751,7 @@
 
       <div class="tag-picker-box">
         <div class="tag-picker-top">
-          <label style="margin: 0;">Affecter les tags au bloc (1 à 5 maximum)</label>
+          <label style="margin: 0;">Affecter les tags à l'annonce (1 à 5 maximum)</label>
           <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
         </div>
         <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
@@ -766,8 +763,8 @@
 
       <div class="grid-2" style="margin-bottom: 0;">
         <div>
-          <label for="a-texte">Contenu détaillé du blog</label>
-          <textarea id="a-texte" placeholder="Expliquez les tests, observations ou résultats..."></textarea>
+          <label for="a-texte">Contenu de l'annonce</label>
+          <textarea id="a-texte" placeholder="Détails de l'annonce pour tout le club..."></textarea>
         </div>
         <div>
           <label for="a-info">Première info complémentaire (optionnel)</label>
@@ -776,27 +773,23 @@
       </div>
 
       <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier le bloc</button>
+        <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
         <button type="button" class="btn" id="btn-copy-actu" hidden>Copier le bloc JSON</button>
       </div>
       <div class="create-feedback" id="a-feedback"></div>
       <pre class="code-box" id="a-out" hidden></pre>
 
       <div class="preview-wrap">
-        <p class="preview-label">Aperçu du bloc tel qu'il apparaîtra</p>
+        <p class="preview-label">Aperçu de l'annonce</p>
         <div id="a-preview"></div>
       </div>
     </section>
 
     <section class="panel" aria-label="Filtres">
-      <div class="grid-3">
+      <div class="grid-2">
         <div>
-          <label for="f-from">Auteur / Membre</label>
+          <label for="f-from">Auteur</label>
           <select id="f-from"><option value="">Tous les auteurs</option></select>
-        </div>
-        <div>
-          <label for="f-to">Destinataire</label>
-          <select id="f-to"><option value="">Tous les destinataires</option></select>
         </div>
         <div>
           <label for="f-mode">Filtre tags</label>
@@ -808,7 +801,7 @@
       </div>
 
       <div class="tags-header">
-        <label style="margin: 0;">Tags affectés aux blocs (1 ou plusieurs)</label>
+        <label style="margin: 0;">Tags (1 ou plusieurs)</label>
         <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
       </div>
       <div class="tags-bar" id="f-tags"></div>
@@ -830,7 +823,6 @@
         titre: "Essais de déplacement & recalage châssis",
         sujet: "Validation des trajectoires et réglage de l'asservissement moteur",
         auteur: "Lucas",
-        destinataires: ["Emma", "Noah"],
         tags: ["cdfr", "asserv", "test"],
         texte: "Premiers essais complets validés sur le châssis principal. Les logs de vitesse et captures sont regroupés dans l'archive.",
         zip: "archives/essais-01.zip",
@@ -845,7 +837,6 @@
         titre: "Support capteur avant — Révision v2",
         sujet: "Conception CAO et préparation de l'impression 3D du support avant",
         auteur: "Emma",
-        destinataires: ["Lucas"],
         tags: ["cao", "chassis"],
         texte: "Nouvelle révision du support capteur avant prête pour impression 3D avec dégagement supplémentaire pour le câblage.",
         zip: "archives/chassis-v2.zip",
@@ -859,7 +850,6 @@
         titre: "Distribution d'alimentation & protections",
         sujet: "Vérification de la carte de puissance, des masses et des fusibles",
         auteur: "Noah",
-        destinataires: ["Lucas", "Emma", "Léa"],
         tags: ["elec", "alim"],
         texte: "Contrôle continuité, masses et calibres fusibles validés sur la carte de puissance.",
         zip: "",
@@ -869,7 +859,6 @@
 
     const state = {
       from: "",
-      to: "",
       mode: "any",
       tags: new Set(),
       draftTags: new Set(["cdfr"]),
@@ -888,20 +877,14 @@
       return d.innerHTML;
     };
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
-    const splitList = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getAuteur = (p) => p.auteur ?? p.membre ?? p.emetteur ?? "Auteur";
 
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, today = new Date().toISOString().slice(0, 10) } = options;
       const auteur = getAuteur(p);
-      const dests = p.destinataires || [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
-
-      const destHTML = dests.length
-        ? dests.map((d) => `<span class="chip-dest">${esc(d)}</span>`).join("")
-        : `<span class="role-lbl">Toute l'équipe</span>`;
 
       const infosHTML = infos.length
         ? `
@@ -935,7 +918,7 @@
       const infoFormHTML = interactive
         ? `
           <div class="add-info-form ${isFormOpen ? "open" : ""}" id="info-form-${esc(p.id)}">
-            <div class="grid-3" style="margin-bottom: 8px;">
+            <div class="grid-2" style="margin-bottom: 8px;">
               <div>
                 <label>Auteur de l'info</label>
                 <input type="text" class="info-auteur" value="${esc(auteur)}" />
@@ -962,10 +945,9 @@
         <article class="post" data-id="${esc(p.id)}">
           <div class="post-top">
             <div class="who">
+              <span class="badge-annonce">Annonce</span>
               <span class="role-lbl">Auteur</span>
               <span class="chip-auteur">${esc(auteur)}</span>
-              <span class="role-lbl">→</span>
-              ${destHTML}
             </div>
             <span class="date-badge">📅 ${esc(p.date)}</span>
           </div>
@@ -1020,14 +1002,13 @@
 
     function readActuDraft() {
       const auteur = document.getElementById("a-auteur").value.trim() || "Auteur";
-      const destinataires = splitList(document.getElementById("a-dest").value);
       const date = document.getElementById("a-date").value || new Date().toISOString().slice(0, 10);
       const zip = document.getElementById("a-zip").value.trim();
-      const titre = document.getElementById("a-titre").value.trim() || "Nouveau bloc du club";
-      const sujet = document.getElementById("a-sujet").value.trim() || "Résumé du sujet du bloc...";
+      const titre = document.getElementById("a-titre").value.trim() || "Nouvelle annonce du club";
+      const sujet = document.getElementById("a-sujet").value.trim() || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
       const infoDetail = document.getElementById("a-info").value.trim();
-      const texte = document.getElementById("a-texte").value.trim() || "Aperçu du contenu de votre blog...";
+      const texte = document.getElementById("a-texte").value.trim() || "Aperçu de votre annonce...";
       const infos = infoDetail ? [{ date, auteur, detail: infoDetail }] : [];
 
       return {
@@ -1036,9 +1017,7 @@
         titre,
         sujet,
         auteur,
-        destinataires,
         tags: tags.length ? tags : ["aucun-tag"],
-        rawTags: tags,
         texte,
         zip,
         infos
@@ -1168,20 +1147,12 @@
 
     function fillSelects() {
       const fFrom = document.getElementById("f-from");
-      const fTo = document.getElementById("f-to");
       const prevFrom = state.from;
-      const prevTo = state.to;
 
       const auteurs = [...new Set(POSTS.map(getAuteur))].sort((a, b) => a.localeCompare(b, "fr"));
-      const recips = [...new Set(POSTS.flatMap((p) => p.destinataires || []))].sort((a, b) => a.localeCompare(b, "fr"));
-
       fFrom.innerHTML = `<option value="">Tous les auteurs</option>` + auteurs.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
-      fTo.innerHTML = `<option value="">Tous les destinataires</option>` + recips.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
-
       fFrom.value = auteurs.includes(prevFrom) ? prevFrom : "";
-      fTo.value = recips.includes(prevTo) ? prevTo : "";
       state.from = fFrom.value;
-      state.to = fTo.value;
     }
 
     function renderTagsBar() {
@@ -1213,9 +1184,7 @@
       const list = POSTS.filter((p) => {
         if (!validTags(p.tags)) return false;
         const auteur = getAuteur(p);
-        const dests = p.destinataires || [];
         if (state.from && auteur !== state.from) return false;
-        if (state.to && !dests.includes(state.to)) return false;
         if (chosen.length) {
           return state.mode === "all"
             ? chosen.every((t) => p.tags.includes(t))
@@ -1224,10 +1193,10 @@
         return true;
       });
 
-      document.getElementById("count").textContent = `${list.length} / ${POSTS.length} bloc(s)`;
+      document.getElementById("count").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
 
       if (!list.length) {
-        feed.innerHTML = `<div class="panel empty">Aucun bloc trouvé avec ces filtres.</div>`;
+        feed.innerHTML = `<div class="panel empty">Aucune annonce trouvée avec ces filtres.</div>`;
         return;
       }
 
@@ -1279,7 +1248,7 @@
           const updatedFb = document.getElementById(`info-fb-${id}`);
           const updatedSnip = document.getElementById(`info-snip-${id}`);
           updatedFb.className = "info-feedback ok";
-          updatedFb.textContent = "Info ajoutée au bloc (copiez ce morceau dans infos du fichier si besoin) :";
+          updatedFb.textContent = "Info ajoutée à l'annonce (copiez ce morceau dans infos du fichier si besoin) :";
           updatedSnip.textContent = JSON.stringify(nouvelleInfo, null, 2) + ",";
           updatedSnip.hidden = false;
         };
@@ -1322,7 +1291,7 @@
       renderDraftTagPicker();
       renderActuPreview();
 
-      ["a-auteur", "a-dest", "a-date", "a-zip", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
+      ["a-auteur", "a-date", "a-zip", "a-titre", "a-sujet", "a-info", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
@@ -1359,13 +1328,11 @@
       };
 
       document.getElementById("f-from").onchange = (e) => { state.from = e.target.value; renderFeed(); };
-      document.getElementById("f-to").onchange = (e) => { state.to = e.target.value; renderFeed(); };
       document.getElementById("f-mode").onchange = (e) => { state.mode = e.target.value; renderFeed(); };
 
       document.getElementById("btn-reset").onclick = () => {
-        state.from = ""; state.to = ""; state.mode = "any"; state.tags.clear();
+        state.from = ""; state.mode = "any"; state.tags.clear();
         document.getElementById("f-from").value = "";
-        document.getElementById("f-to").value = "";
         document.getElementById("f-mode").value = "any";
         renderTagsBar();
         renderFeed();
@@ -1387,7 +1354,6 @@
 
       document.getElementById("btn-publish-actu").onclick = () => {
         const auteur = document.getElementById("a-auteur").value.trim();
-        const destinataires = splitList(document.getElementById("a-dest").value);
         const date = dateInput.value || new Date().toISOString().slice(0, 10);
         const zip = document.getElementById("a-zip").value.trim();
         const titre = document.getElementById("a-titre").value.trim();
@@ -1402,37 +1368,36 @@
 
         if (!auteur || !sujet || !texte) {
           fb.className = "create-feedback err";
-          fb.textContent = "Auteur, sujet et contenu du blog requis.";
+          fb.textContent = "Auteur, sujet et contenu de l'annonce requis.";
           return;
         }
         if (!validTags(tags)) {
           fb.className = "create-feedback err";
-          fb.textContent = "Affectez entre 1 et 5 tags au bloc avant de publier.";
+          fb.textContent = "Affectez entre 1 et 5 tags à l'annonce avant de publier.";
           return;
         }
 
-        const nouveauBloc = {
+        const nouvelleAnnonce = {
           id: String(Date.now()),
           date,
           titre: titre || sujet,
           sujet,
           auteur,
-          destinataires,
           tags,
           texte,
           zip,
           infos: infoDetail ? [{ date, auteur, detail: infoDetail }] : []
         };
 
-        POSTS.unshift(nouveauBloc);
+        POSTS.unshift(nouvelleAnnonce);
         fillSelects();
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
 
         fb.className = "create-feedback ok";
-        fb.textContent = "Bloc publié et tags synchronisés (copiez ce code dans POSTS pour le garder après rechargement) :";
-        out.textContent = JSON.stringify(nouveauBloc, null, 2) + ",";
+        fb.textContent = "Annonce publiée (copiez ce bloc dans POSTS pour la garder après rechargement) :";
+        out.textContent = JSON.stringify(nouvelleAnnonce, null, 2) + ",";
         out.hidden = false;
         btnCopy.hidden = false;
       };
