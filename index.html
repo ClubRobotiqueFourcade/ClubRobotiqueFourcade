@@ -177,6 +177,7 @@
     .acc-arrow {
       font-size: 0.78rem;
       color: #e879f9;
+      display: inline-block;
       transition: transform 0.16s ease;
     }
 
@@ -204,6 +205,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       margin-bottom: 6px;
     }
 
@@ -212,23 +214,30 @@
       font-weight: 700;
       color: #ffffff;
       font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .profile-mini-sub {
       font-size: 0.72rem;
       color: var(--dim);
+      flex-shrink: 0;
     }
 
     .profile-mini-edit {
       display: flex;
       gap: 5px;
       margin-top: 6px;
+      align-items: center;
     }
 
     .profile-mini-edit input {
       height: 30px;
       font-size: 0.8rem;
       padding: 0 8px;
+      flex: 1;
+      min-width: 0;
     }
 
     .side-link-item {
@@ -1363,7 +1372,7 @@
       <div class="side-top-pill">Menu CROF</div>
 
       <div class="acc-group" id="acc-profil">
-        <button type="button" class="acc-toggle" data-acc-target="acc-profil">
+        <button type="button" class="acc-toggle" data-acc-target="acc-profil" aria-expanded="true">
           <span>Profil</span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
@@ -1373,7 +1382,7 @@
               <span class="profile-mini-name" id="profile-name-display">Tony</span>
               <span class="profile-mini-sub">Membre</span>
             </div>
-            <div class="profile-mini-sub" id="profile-summary-stats">0 annonce • 0 info</div>
+            <div class="profile-mini-sub" id="profile-summary-stats">0 annonce(s) • 0 info(s)</div>
             <div class="profile-mini-edit">
               <input type="text" id="profile-name-input" placeholder="Pseudo..." aria-label="Modifier le nom du profil" />
               <button type="button" class="btn btn-sm" id="btn-save-profile">OK</button>
@@ -1383,7 +1392,7 @@
       </div>
 
       <div class="acc-group" id="acc-membres">
-        <button type="button" class="acc-toggle" data-acc-target="acc-membres">
+        <button type="button" class="acc-toggle" data-acc-target="acc-membres" aria-expanded="true">
           <span>Membres</span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
@@ -1391,7 +1400,7 @@
       </div>
 
       <div class="acc-group" id="acc-blogs">
-        <button type="button" class="acc-toggle" data-acc-target="acc-blogs">
+        <button type="button" class="acc-toggle" data-acc-target="acc-blogs" aria-expanded="true">
           <span>Blogs &amp; Annonces</span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
@@ -1413,8 +1422,8 @@
           </div>
         </div>
         <div class="action-buttons">
-          <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
-          <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu">+ Nouvelle annonce</button>
+          <button type="button" class="btn" id="btn-settings" aria-expanded="false">⚙ Paramètres</button>
+          <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu" aria-expanded="false">+ Nouvelle annonce</button>
         </div>
       </div>
 
@@ -1613,7 +1622,7 @@
 
         <div class="tags-header">
           <label style="margin: 0;">Vos tags</label>
-          <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
+          <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné(s)</span>
         </div>
         <div class="tags-bar" id="f-tags"></div>
 
@@ -1924,19 +1933,31 @@
 
     function syncProfileUI() {
       const name = state.profileName || "Tony";
-      document.getElementById("profile-name-display").textContent = name;
+      const nameDisplay = document.getElementById("profile-name-display");
+      if (nameDisplay) nameDisplay.textContent = name;
+
       const inputEl = document.getElementById("profile-name-input");
       if (inputEl && document.activeElement !== inputEl) {
         inputEl.value = name;
       }
+
       const membreField = document.getElementById("a-membre");
-      if (membreField && !membreField.value.trim()) {
+      if (membreField && document.activeElement !== membreField && !membreField.value.trim()) {
         membreField.value = name;
       }
 
       const myPostsCount = POSTS.filter((p) => getMembre(p).toLowerCase() === name.toLowerCase()).length;
       const totalInfosCount = POSTS.reduce((acc, p) => acc + (Array.isArray(p.infos) ? p.infos.length : 0), 0);
-      document.getElementById("profile-summary-stats").textContent = `${myPostsCount} annonce(s) • ${totalInfosCount} info(s)`;
+      const statsEl = document.getElementById("profile-summary-stats");
+      if (statsEl) {
+        statsEl.textContent = `${myPostsCount} annonce(s) • ${totalInfosCount} info(s)`;
+      }
+
+      document.querySelectorAll(".info-membre").forEach((inp) => {
+        if (document.activeElement !== inp && inp.dataset.synced !== "1") {
+          inp.value = name;
+        }
+      });
     }
 
     function formatFileSize(bytes) {
@@ -2018,12 +2039,27 @@
 
     function setCreateAnnonceOpen(open) {
       const panel = document.getElementById("create-actu-panel");
-      panel.classList.toggle("open", Boolean(open));
-      if (open) {
+      const btn = document.getElementById("btn-create-actu");
+      const isOpen = Boolean(open);
+      panel.classList.toggle("open", isOpen);
+      if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen) {
         setMembersDropdownOpen(false);
+        syncProfileUI();
         renderDraftTagPicker();
         renderActuPreview();
         document.getElementById("a-membre").focus();
+      }
+    }
+
+    function setSettingsOpen(open) {
+      const panel = document.getElementById("settings-panel");
+      const btn = document.getElementById("btn-settings");
+      const isOpen = Boolean(open);
+      panel.classList.toggle("open", isOpen);
+      if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+      if (isOpen) {
+        setMembersDropdownOpen(false);
       }
     }
 
@@ -2767,6 +2803,12 @@
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
 
+      feed.querySelectorAll(".info-membre").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          inp.dataset.synced = "1";
+        });
+      });
+
       feed.querySelectorAll("article.post[data-id]").forEach((card) => {
         card.onclick = (e) => {
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
@@ -2910,10 +2952,32 @@
       renderTagsBar();
       renderFeed();
 
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) {
+          const fresh = loadInitialPosts();
+          POSTS.splice(0, POSTS.length, ...fresh);
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderTagsBar();
+          renderDraftTagPicker();
+          renderFeed();
+        } else if (e.key === PROFILE_KEY) {
+          const prof = loadProfile();
+          state.profileName = prof.name;
+          syncProfileUI();
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+          renderActuPreview();
+        }
+      });
+
       document.querySelectorAll("[data-acc-target]").forEach((btn) => {
         btn.onclick = () => {
           const group = document.getElementById(btn.dataset.accTarget);
-          if (group) group.classList.toggle("collapsed");
+          if (!group) return;
+          const isCollapsed = group.classList.toggle("collapsed");
+          btn.setAttribute("aria-expanded", String(!isCollapsed));
         };
       });
 
@@ -2925,9 +2989,13 @@
         saveProfile(formatted);
         const membreField = document.getElementById("a-membre");
         if (membreField) membreField.value = formatted;
+        document.querySelectorAll(".info-membre").forEach((inp) => {
+          delete inp.dataset.synced;
+        });
         syncProfileUI();
         renderMembersDropdown();
         renderSidebarLists();
+        renderFeed();
         renderActuPreview();
       };
 
@@ -3039,8 +3107,8 @@
       });
 
       document.getElementById("btn-settings").onclick = () => {
-        setMembersDropdownOpen(false);
-        document.getElementById("settings-panel").classList.toggle("open");
+        const panel = document.getElementById("settings-panel");
+        setSettingsOpen(!panel.classList.contains("open"));
       };
 
       document.getElementById("btn-create-actu").onclick = () => {
@@ -3062,9 +3130,14 @@
             setMembersDropdownOpen(false);
             return;
           }
-          const panel = document.getElementById("create-actu-panel");
-          if (panel.classList.contains("open")) {
+          const createPanel = document.getElementById("create-actu-panel");
+          if (createPanel.classList.contains("open")) {
             setCreateAnnonceOpen(false);
+            return;
+          }
+          const settingsPanel = document.getElementById("settings-panel");
+          if (settingsPanel.classList.contains("open")) {
+            setSettingsOpen(false);
           }
         }
       });
@@ -3099,8 +3172,23 @@
         state.highlightedPostId = null;
         setMembersDropdownOpen(false);
         document.getElementById("f-mode").value = "any";
+        document.getElementById("opt-spell").checked = true;
+        document.getElementById("opt-trail").checked = true;
+        document.getElementById("opt-stars").checked = true;
+        document.getElementById("opt-files").checked = true;
         document.getElementById("opt-font").value = "1";
+        document.getElementById("opt-glow").value = "100";
+        document.getElementById("glow-val").textContent = "100%";
+        state.autoSpellEnabled = true;
+        state.trailEnabled = true;
+        state.starsEnabled = true;
+        state.showFiles = true;
         document.documentElement.style.setProperty("--font-scale", "1");
+        document.documentElement.style.setProperty("--violet-glow", "1");
+        fb.textContent = "";
+        fb.className = "create-feedback";
+        out.hidden = true;
+        btnCopy.hidden = true;
         renderMembersDropdown();
         renderSidebarLists();
         renderTagsBar();
