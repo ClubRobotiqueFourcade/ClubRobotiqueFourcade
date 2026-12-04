@@ -46,7 +46,7 @@
       overflow-x: hidden;
     }
 
-    h1, h2, h3, .blog-title, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-membre, .date-badge, .dd-trigger, .dd-action-btn {
+    h1, h2, h3, .blog-title, .btn, label, .tag-btn, .tag-pill, .badge-annonce, .chip-membre, .date-badge, .dd-trigger, .dd-action-btn, .side-nav-title, .side-item-title {
       font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
     }
 
@@ -89,12 +89,209 @@
     #space-canvas { z-index: 1; }
     #cursor-canvas { z-index: 9990; }
 
-    .wrap {
+    /* Layout global avec menu latéral à gauche */
+    .app-shell {
       position: relative;
       z-index: 2;
-      max-width: 920px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 20px 16px 64px;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Menu latéral gauche */
+    .sidebar {
+      position: sticky;
+      top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        position: static;
+      }
+    }
+
+    .side-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 16px 34px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .side-nav-title {
+      margin: 0 0 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #f5d0fe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .side-count-pill {
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      background: rgba(168, 85, 247, 0.24);
+      border: 1px solid rgba(216, 180, 254, 0.35);
+      color: #ffffff;
+    }
+
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 10px;
+    }
+
+    .profile-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #ffffff;
+      background: linear-gradient(135deg, #9333ea, #d946ef);
+      border: 1px solid rgba(245, 208, 254, 0.65);
+      box-shadow: 0 0 18px rgba(217, 70, 239, 0.45);
+      flex-shrink: 0;
+    }
+
+    .profile-name-display {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .profile-role-badge {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .profile-edit-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .profile-edit-row input {
+      height: 32px;
+      font-size: 0.82rem;
+      padding: 0 9px;
+    }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(192, 132, 252, 0.16);
+      font-size: 0.76rem;
+      color: var(--dim);
+    }
+
+    .profile-stat strong {
+      display: block;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.96rem;
+      color: #ffffff;
+    }
+
+    .side-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+
+    .side-member-btn,
+    .side-blog-link {
+      width: 100%;
+      text-align: left;
+      border: 1px solid rgba(192, 132, 252, 0.16);
+      background: rgba(10, 5, 24, 0.68);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .side-member-btn:hover,
+    .side-blog-link:hover {
+      background: rgba(126, 34, 206, 0.34);
+      border-color: var(--border-strong);
+      transform: translateX(2px);
+    }
+
+    .side-member-btn.active {
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.62), rgba(217, 70, 239, 0.42));
+      border-color: rgba(245, 208, 254, 0.78);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .side-blog-link {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+
+    .side-item-title {
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: #ffffff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      width: 100%;
+    }
+
+    .side-item-meta {
+      font-size: 0.72rem;
+      color: var(--dim);
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .main-column {
+      min-width: 0;
     }
 
     /* Bannière CROF */
@@ -160,7 +357,7 @@
 
     .blog-title {
       margin: 0;
-      font-size: clamp(1.32rem, 3.2vw, 1.95rem);
+      font-size: clamp(1.25rem, 2.8vw, 1.85rem);
       font-weight: 700;
       letter-spacing: -0.03em;
       line-height: 1.08;
@@ -1170,237 +1367,288 @@
   <canvas id="space-canvas" aria-hidden="true"></canvas>
   <canvas id="cursor-canvas" aria-hidden="true"></canvas>
 
-  <div class="wrap">
-    <div class="action-strip">
-      <div class="brand-lockup">
-        <span class="brand-tag"><span class="brand-dot" aria-hidden="true"></span>CROF</span>
-        <div class="brand-title-wrap">
-          <h1 class="blog-title">CROF-ClubRobotiqueFourcade</h1>
-          <div class="brand-subline">
-            <span class="brand-kicker">Club Robotique • Fourcade</span>
-            <span class="brand-underline" aria-hidden="true"></span>
+  <div class="app-shell">
+    <!-- Menu latéral gauche : Profil, Membres, Blogs -->
+    <aside class="sidebar" aria-label="Menu de navigation">
+      <div class="side-card">
+        <h2 class="side-nav-title">
+          <span>Profil</span>
+          <span class="side-count-pill">CROF</span>
+        </h2>
+        <div class="profile-header">
+          <div class="profile-avatar" id="profile-avatar">TO</div>
+          <div>
+            <div class="profile-name-display" id="profile-name-display">Tony</div>
+            <span class="profile-role-badge" id="profile-role-display">Membre • Club Robotique</span>
+          </div>
+        </div>
+        <div class="profile-edit-row">
+          <input type="text" id="profile-name-input" placeholder="Votre pseudo..." aria-label="Modifier le nom du profil" />
+          <button type="button" class="btn btn-sm" id="btn-save-profile">OK</button>
+        </div>
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <strong id="stat-posts-count">0</strong>
+            <span>Annonces</span>
+          </div>
+          <div class="profile-stat">
+            <strong id="stat-infos-count">0</strong>
+            <span>Infos ajoutées</span>
           </div>
         </div>
       </div>
-      <div class="action-buttons">
-        <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
-        <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu">+ Nouvelle annonce</button>
+
+      <div class="side-card">
+        <h2 class="side-nav-title">
+          <span>Membres</span>
+          <span class="side-count-pill" id="side-members-count">0</span>
+        </h2>
+        <div class="side-list" id="side-members-list"></div>
       </div>
+
+      <div class="side-card">
+        <h2 class="side-nav-title">
+          <span>Blogs &amp; Annonces</span>
+          <span class="side-count-pill" id="side-blogs-count">0</span>
+        </h2>
+        <div class="side-list" id="side-blogs-list"></div>
+      </div>
+    </aside>
+
+    <!-- Colonne principale -->
+    <div class="main-column">
+      <div class="action-strip">
+        <div class="brand-lockup">
+          <span class="brand-tag"><span class="brand-dot" aria-hidden="true"></span>CROF</span>
+          <div class="brand-title-wrap">
+            <h1 class="blog-title">CROF-ClubRobotiqueFourcade</h1>
+            <div class="brand-subline">
+              <span class="brand-kicker">Club Robotique • Fourcade</span>
+              <span class="brand-underline" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <button type="button" class="btn" id="btn-settings">⚙ Paramètres</button>
+          <button type="button" class="btn btn-grad btn-cta" id="btn-create-actu">+ Nouvelle annonce</button>
+        </div>
+      </div>
+
+      <section class="panel drawer" id="settings-panel" aria-label="Paramètres">
+        <div class="panel-head">
+          <h2 class="panel-title">Paramètres</h2>
+        </div>
+        <div class="grid-5">
+          <div>
+            <label for="opt-spell">Correction auto</label>
+            <label class="check-row">
+              <input type="checkbox" id="opt-spell" checked />
+              <span>Ortho &amp; ponctuation</span>
+            </label>
+          </div>
+          <div>
+            <label for="opt-trail">VFX curseur eau</label>
+            <label class="check-row">
+              <input type="checkbox" id="opt-trail" checked />
+              <span>Ruban &amp; gouttes fluides</span>
+            </label>
+          </div>
+          <div>
+            <label for="opt-stars">Champ d'étoiles</label>
+            <label class="check-row">
+              <input type="checkbox" id="opt-stars" checked />
+              <span>Points blancs spatiaux</span>
+            </label>
+          </div>
+          <div>
+            <label for="opt-files">Fichiers joints</label>
+            <label class="check-row">
+              <input type="checkbox" id="opt-files" checked />
+              <span>Afficher les fichiers</span>
+            </label>
+          </div>
+          <div>
+            <label for="opt-font">Taille du texte</label>
+            <select id="opt-font">
+              <option value="0.95">Compacte</option>
+              <option value="1" selected>Normale</option>
+              <option value="1.1">Grande</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="opt-glow">Lueur cosmique violette (<span id="glow-val">100%</span>)</label>
+          <input type="range" id="opt-glow" min="25" max="150" value="100" />
+        </div>
+      </section>
+
+      <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
+        <div class="panel-head">
+          <h2 class="panel-title">Studio de création d'annonce</h2>
+          <div class="panel-head-right">
+            <span class="panel-badge">Correction auto &amp; publication directe</span>
+            <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-annonce-top" title="Fermer l'annonce (Échap)">✕ Fermer l'annonce</button>
+          </div>
+        </div>
+
+        <div class="composer-stack">
+          <div class="composer-step">
+            <div class="step-header">
+              <span class="step-label"><span class="step-num">1</span>Membre, date &amp; fichier joint</span>
+              <span class="field-hint">Champs requis : Membre, Sujet, Contenu + 1 à 5 tags</span>
+            </div>
+            <div class="grid-3" style="margin-bottom: 0;">
+              <div>
+                <label for="a-membre">Membre *</label>
+                <input id="a-membre" type="text" placeholder="Ex. Tony" />
+              </div>
+              <div>
+                <label for="a-date">Date de publication</label>
+                <input id="a-date" type="date" />
+              </div>
+              <div>
+                <label for="a-file">Fichier joint (optionnel)</label>
+                <input id="a-file" type="file" />
+                <div class="file-meta-row" id="a-file-meta">
+                  <span class="file-meta-name" id="a-file-label">Aucun fichier sélectionné</span>
+                  <button type="button" class="link-clear" id="btn-clear-file" hidden>Retirer</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-step">
+            <div class="step-header">
+              <span class="step-label"><span class="step-num">2</span>Titre &amp; sujet du message</span>
+              <span class="field-hint">Les majuscules, accents et espaces sont nettoyés automatiquement</span>
+            </div>
+            <div class="grid-2" style="margin-bottom: 0;">
+              <div>
+                <label for="a-titre">Titre de l'annonce</label>
+                <input id="a-titre" type="text" placeholder="Ex. Réunion de préparation robot" />
+                <div class="field-foot">
+                  <span>Titre principal affiché en gras</span>
+                  <span id="cnt-titre">0 car.</span>
+                </div>
+              </div>
+              <div>
+                <label for="a-sujet">Sujet en bref *</label>
+                <input id="a-sujet" type="text" placeholder="Ex. Planning, pièces et tests de la semaine" />
+                <div class="field-foot">
+                  <span>Résumé court sous le titre</span>
+                  <span id="cnt-sujet">0 car.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="composer-step">
+            <div class="tag-picker-top">
+              <span class="step-label"><span class="step-num">3</span>Tags de classement</span>
+              <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
+            </div>
+            <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
+            <div class="tag-add-row">
+              <input id="a-new-tag" type="text" placeholder="Nouveau tag (ex. robot, tests, apéro) — Entrée pour ajouter" />
+              <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
+            </div>
+          </div>
+
+          <div class="composer-step">
+            <div class="step-header">
+              <span class="step-label"><span class="step-num">4</span>Message &amp; précision complémentaire</span>
+              <span class="field-hint">Ponctuation et fin de phrase ajustées à la publication</span>
+            </div>
+            <div class="grid-2" style="margin-bottom: 0;">
+              <div>
+                <label for="a-texte">Contenu de l'annonce *</label>
+                <textarea id="a-texte" placeholder="Écrivez votre message ici..."></textarea>
+                <div class="field-foot">
+                  <span>Corps principal du message</span>
+                  <span id="cnt-texte">0 car.</span>
+                </div>
+              </div>
+              <div>
+                <label for="a-info">Première info complémentaire (optionnel)</label>
+                <textarea id="a-info" placeholder="Ex. Horaires, lieu ou mise à jour rapide..."></textarea>
+                <div class="field-foot">
+                  <span>Ajoutée directement dans l'encadré infos</span>
+                  <span id="cnt-info">0 car.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer-actions">
+          <div class="composer-actions-left">
+            <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-annonce-bottom">✕ Fermer l'annonce</button>
+            <button type="button" class="btn btn-sm" id="btn-clear-draft">Vider le brouillon</button>
+            <button type="button" class="btn btn-sm" id="btn-copy-actu" hidden>Copier le bloc JSON</button>
+          </div>
+          <div class="composer-actions-right">
+            <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
+          </div>
+        </div>
+
+        <div class="create-feedback" id="a-feedback"></div>
+        <pre class="code-box" id="a-out" hidden></pre>
+
+        <div class="preview-wrap">
+          <p class="preview-label">Aperçu en direct</p>
+          <div id="a-preview"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="filter-panel" aria-label="Filtres">
+        <div class="filter-top-grid">
+          <div>
+            <label for="btn-dd-members">Membres (menu déroulant)</label>
+            <div class="dd-wrap" id="dd-members">
+              <button type="button" class="dd-trigger" id="btn-dd-members" aria-expanded="false" aria-controls="dd-members-menu">
+                <span class="dd-trigger-label" id="dd-members-label">Tous les membres</span>
+                <span class="dd-arrow" aria-hidden="true">▼</span>
+              </button>
+              <div class="dd-menu" id="dd-members-menu" role="menu">
+                <div class="dd-toolbar">
+                  <button type="button" class="dd-action-btn" id="btn-members-all">Tout cocher</button>
+                  <button type="button" class="dd-action-btn" id="btn-members-clear">Effacer</button>
+                </div>
+                <div class="dd-list" id="f-members"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label for="f-mode">Filtre tags</label>
+            <select id="f-mode">
+              <option value="any">Au moins un tag</option>
+              <option value="all">Tous les tags sélectionnés</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tags-header">
+          <label style="margin: 0;">Vos tags</label>
+          <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
+        </div>
+        <div class="tags-bar" id="f-tags"></div>
+
+        <div class="foot-bar">
+          <div class="foot-actions">
+            <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
+            <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
+          </div>
+          <span id="count"></span>
+        </div>
+      </section>
+
+      <main class="feed" id="feed"></main>
     </div>
-
-    <section class="panel drawer" id="settings-panel" aria-label="Paramètres">
-      <div class="panel-head">
-        <h2 class="panel-title">Paramètres</h2>
-      </div>
-      <div class="grid-5">
-        <div>
-          <label for="opt-spell">Correction auto</label>
-          <label class="check-row">
-            <input type="checkbox" id="opt-spell" checked />
-            <span>Ortho &amp; ponctuation</span>
-          </label>
-        </div>
-        <div>
-          <label for="opt-trail">VFX curseur eau</label>
-          <label class="check-row">
-            <input type="checkbox" id="opt-trail" checked />
-            <span>Ruban &amp; gouttes fluides</span>
-          </label>
-        </div>
-        <div>
-          <label for="opt-stars">Champ d'étoiles</label>
-          <label class="check-row">
-            <input type="checkbox" id="opt-stars" checked />
-            <span>Points blancs spatiaux</span>
-          </label>
-        </div>
-        <div>
-          <label for="opt-files">Fichiers joints</label>
-          <label class="check-row">
-            <input type="checkbox" id="opt-files" checked />
-            <span>Afficher les fichiers</span>
-          </label>
-        </div>
-        <div>
-          <label for="opt-font">Taille du texte</label>
-          <select id="opt-font">
-            <option value="0.95">Compacte</option>
-            <option value="1" selected>Normale</option>
-            <option value="1.1">Grande</option>
-          </select>
-        </div>
-      </div>
-      <div>
-        <label for="opt-glow">Lueur cosmique violette (<span id="glow-val">100%</span>)</label>
-        <input type="range" id="opt-glow" min="25" max="150" value="100" />
-      </div>
-    </section>
-
-    <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
-      <div class="panel-head">
-        <h2 class="panel-title">Studio de création d'annonce</h2>
-        <div class="panel-head-right">
-          <span class="panel-badge">Correction auto &amp; publication directe</span>
-          <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-annonce-top" title="Fermer l'annonce (Échap)">✕ Fermer l'annonce</button>
-        </div>
-      </div>
-
-      <div class="composer-stack">
-        <div class="composer-step">
-          <div class="step-header">
-            <span class="step-label"><span class="step-num">1</span>Membre, date &amp; fichier joint</span>
-            <span class="field-hint">Champs requis : Membre, Sujet, Contenu + 1 à 5 tags</span>
-          </div>
-          <div class="grid-3" style="margin-bottom: 0;">
-            <div>
-              <label for="a-membre">Membre *</label>
-              <input id="a-membre" type="text" placeholder="Ex. Tony" />
-            </div>
-            <div>
-              <label for="a-date">Date de publication</label>
-              <input id="a-date" type="date" />
-            </div>
-            <div>
-              <label for="a-file">Fichier joint (optionnel)</label>
-              <input id="a-file" type="file" />
-              <div class="file-meta-row" id="a-file-meta">
-                <span class="file-meta-name" id="a-file-label">Aucun fichier sélectionné</span>
-                <button type="button" class="link-clear" id="btn-clear-file" hidden>Retirer</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="composer-step">
-          <div class="step-header">
-            <span class="step-label"><span class="step-num">2</span>Titre &amp; sujet du message</span>
-            <span class="field-hint">Les majuscules, accents et espaces sont nettoyés automatiquement</span>
-          </div>
-          <div class="grid-2" style="margin-bottom: 0;">
-            <div>
-              <label for="a-titre">Titre de l'annonce</label>
-              <input id="a-titre" type="text" placeholder="Ex. Réunion de préparation robot" />
-              <div class="field-foot">
-                <span>Titre principal affiché en gras</span>
-                <span id="cnt-titre">0 car.</span>
-              </div>
-            </div>
-            <div>
-              <label for="a-sujet">Sujet en bref *</label>
-              <input id="a-sujet" type="text" placeholder="Ex. Planning, pièces et tests de la semaine" />
-              <div class="field-foot">
-                <span>Résumé court sous le titre</span>
-                <span id="cnt-sujet">0 car.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="composer-step">
-          <div class="tag-picker-top">
-            <span class="step-label"><span class="step-num">3</span>Tags de classement</span>
-            <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
-          </div>
-          <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
-          <div class="tag-add-row">
-            <input id="a-new-tag" type="text" placeholder="Nouveau tag (ex. robot, tests, apéro) — Entrée pour ajouter" />
-            <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
-          </div>
-        </div>
-
-        <div class="composer-step">
-          <div class="step-header">
-            <span class="step-label"><span class="step-num">4</span>Message &amp; précision complémentaire</span>
-            <span class="field-hint">Ponctuation et fin de phrase ajustées à la publication</span>
-          </div>
-          <div class="grid-2" style="margin-bottom: 0;">
-            <div>
-              <label for="a-texte">Contenu de l'annonce *</label>
-              <textarea id="a-texte" placeholder="Écrivez votre message ici..."></textarea>
-              <div class="field-foot">
-                <span>Corps principal du message</span>
-                <span id="cnt-texte">0 car.</span>
-              </div>
-            </div>
-            <div>
-              <label for="a-info">Première info complémentaire (optionnel)</label>
-              <textarea id="a-info" placeholder="Ex. Horaires, lieu ou mise à jour rapide..."></textarea>
-              <div class="field-foot">
-                <span>Ajoutée directement dans l'encadré infos</span>
-                <span id="cnt-info">0 car.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="composer-actions">
-        <div class="composer-actions-left">
-          <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-annonce-bottom">✕ Fermer l'annonce</button>
-          <button type="button" class="btn btn-sm" id="btn-clear-draft">Vider le brouillon</button>
-          <button type="button" class="btn btn-sm" id="btn-copy-actu" hidden>Copier le bloc JSON</button>
-        </div>
-        <div class="composer-actions-right">
-          <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
-        </div>
-      </div>
-
-      <div class="create-feedback" id="a-feedback"></div>
-      <pre class="code-box" id="a-out" hidden></pre>
-
-      <div class="preview-wrap">
-        <p class="preview-label">Aperçu en direct</p>
-        <div id="a-preview"></div>
-      </div>
-    </section>
-
-    <section class="panel" id="filter-panel" aria-label="Filtres">
-      <div class="filter-top-grid">
-        <div>
-          <label for="btn-dd-members">Membres (menu déroulant)</label>
-          <div class="dd-wrap" id="dd-members">
-            <button type="button" class="dd-trigger" id="btn-dd-members" aria-expanded="false" aria-controls="dd-members-menu">
-              <span class="dd-trigger-label" id="dd-members-label">Tous les membres</span>
-              <span class="dd-arrow" aria-hidden="true">▼</span>
-            </button>
-            <div class="dd-menu" id="dd-members-menu" role="menu">
-              <div class="dd-toolbar">
-                <button type="button" class="dd-action-btn" id="btn-members-all">Tout cocher</button>
-                <button type="button" class="dd-action-btn" id="btn-members-clear">Effacer</button>
-              </div>
-              <div class="dd-list" id="f-members"></div>
-            </div>
-          </div>
-        </div>
-        <div>
-          <label for="f-mode">Filtre tags</label>
-          <select id="f-mode">
-            <option value="any">Au moins un tag</option>
-            <option value="all">Tous les tags sélectionnés</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="tags-header">
-        <label style="margin: 0;">Vos tags</label>
-        <span id="tags-picked" style="font-size: 0.76rem; color: var(--dim);">0 sélectionné</span>
-      </div>
-      <div class="tags-bar" id="f-tags"></div>
-
-      <div class="foot-bar">
-        <div class="foot-actions">
-          <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
-          <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
-        </div>
-        <span id="count"></span>
-      </div>
-    </section>
-
-    <main class="feed" id="feed"></main>
   </div>
 
   <script>
     const STORAGE_KEY = "crf_annonces_v1";
+    const PROFILE_KEY = "crf_profil_v1";
     const MAX_PERSIST_FILE_BYTES = 400 * 1024;
 
     function getLocalToday() {
@@ -1499,6 +1747,29 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
       } catch {
         // Ignore storage errors
+      }
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.name === "string" && parsed.name.trim()) {
+            return { name: parsed.name.trim() };
+          }
+        }
+      } catch {
+        // Ignore
+      }
+      return { name: "Tony" };
+    }
+
+    function saveProfile(name) {
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify({ name }));
+      } catch {
+        // Ignore
       }
     }
 
@@ -1636,7 +1907,10 @@
       return { text: finalText, changed: anyChanged || finalText !== original.trim() };
     }
 
+    const initialProfile = loadProfile();
+
     const state = {
+      profileName: initialProfile.name,
       members: new Set(),
       membersDropdownOpen: false,
       mode: "any",
@@ -1663,6 +1937,32 @@
     const normalizeTag = (t) => String(t || "").trim().toLowerCase().replace(/^#+/, "");
     const validTags = (t) => Array.isArray(t) && t.length >= 1 && t.length <= 5;
     const getMembre = (p) => p.membre ?? p.auteur ?? p.emetteur ?? "Membre";
+
+    function syncProfileUI() {
+      const name = state.profileName || "Tony";
+      const initials = name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() || "")
+        .join("") || "TO";
+
+      document.getElementById("profile-avatar").textContent = initials;
+      document.getElementById("profile-name-display").textContent = name;
+      const inputEl = document.getElementById("profile-name-input");
+      if (inputEl && document.activeElement !== inputEl) {
+        inputEl.value = name;
+      }
+      const membreField = document.getElementById("a-membre");
+      if (membreField && !membreField.value.trim()) {
+        membreField.value = name;
+      }
+
+      const myPostsCount = POSTS.filter((p) => getMembre(p).toLowerCase() === name.toLowerCase()).length;
+      const totalInfosCount = POSTS.reduce((acc, p) => acc + (Array.isArray(p.infos) ? p.infos.length : 0), 0);
+      document.getElementById("stat-posts-count").textContent = String(myPostsCount);
+      document.getElementById("stat-infos-count").textContent = String(totalInfosCount);
+    }
 
     function formatFileSize(bytes) {
       if (typeof bytes !== "number" || Number.isNaN(bytes) || bytes <= 0) return "";
@@ -1804,7 +2104,7 @@
             <div class="grid-2" style="margin-bottom: 8px;">
               <div>
                 <label>Membre de l'info</label>
-                <input type="text" class="info-membre" value="${esc(membre)}" />
+                <input type="text" class="info-membre" value="${esc(state.profileName || membre)}" />
               </div>
               <div>
                 <label>Date</label>
@@ -1930,7 +2230,7 @@
     }
 
     function readActuDraft() {
-      const membre = formatReadableLine(document.getElementById("a-membre").value).text || "Membre";
+      const membre = formatReadableLine(document.getElementById("a-membre").value).text || state.profileName || "Membre";
       const date = document.getElementById("a-date").value || getLocalToday();
       const titre = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true }).text || "Nouvelle annonce du club";
       const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
@@ -2307,6 +2607,7 @@
 
     function getAllMembers() {
       const set = new Set();
+      if (state.profileName) set.add(state.profileName);
       for (const p of POSTS) {
         const m = getMembre(p);
         if (m) set.add(m);
@@ -2318,6 +2619,71 @@
         }
       }
       return [...set].sort((a, b) => a.localeCompare(b, "fr"));
+    }
+
+    function renderSidebarLists() {
+      const membres = getAllMembers();
+      const sideMembersEl = document.getElementById("side-members-list");
+      const sideMembersCountEl = document.getElementById("side-members-count");
+      sideMembersCountEl.textContent = String(membres.length);
+
+      sideMembersEl.innerHTML = membres
+        .map((m) => {
+          const isSelected = state.members.has(m);
+          const count = POSTS.filter((p) => getMembre(p) === m).length;
+          return `
+            <button type="button" class="side-member-btn ${isSelected ? "active" : ""}" data-side-member="${esc(m)}">
+              <span>${esc(m)}</span>
+              <span class="side-count-pill">${count}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      sideMembersEl.querySelectorAll("[data-side-member]").forEach((btn) => {
+        btn.onclick = () => {
+          const m = btn.dataset.sideMember;
+          if (state.members.has(m)) {
+            state.members.delete(m);
+          } else {
+            state.members.add(m);
+          }
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+        };
+      });
+
+      const sideBlogsEl = document.getElementById("side-blogs-list");
+      const sideBlogsCountEl = document.getElementById("side-blogs-count");
+      sideBlogsCountEl.textContent = String(POSTS.length);
+
+      sideBlogsEl.innerHTML = POSTS.map((p) => {
+        const title = p.titre || p.sujet || `Annonce #${p.id}`;
+        const infosCount = Array.isArray(p.infos) ? p.infos.length : 0;
+        return `
+          <button type="button" class="side-blog-link" data-jump-post="${esc(p.id)}" title="Aller à : ${esc(title)}">
+            <span class="side-item-title">${esc(title)}</span>
+            <span class="side-item-meta">
+              <span>${esc(getMembre(p))} • ${esc(formatDateFR(p.date))}</span>
+              <span>${infosCount} info(s)</span>
+            </span>
+          </button>
+        `;
+      }).join("");
+
+      sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.dataset.jumpPost;
+          state.highlightedPostId = id;
+          state.openInfoForms.add(id);
+          renderFeed();
+          const card = document.querySelector(`.post[data-id="${CSS.escape(id)}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        };
+      });
     }
 
     function renderMembersDropdown() {
@@ -2364,6 +2730,7 @@
             state.members.delete(m);
           }
           renderMembersDropdown();
+          renderSidebarLists();
           renderFeed();
         };
       });
@@ -2398,6 +2765,7 @@
     }
 
     function renderFeed() {
+      syncProfileUI();
       const feed = document.getElementById("feed");
       const chosenTags = [...state.tags];
       const chosenMembers = [...state.members];
@@ -2456,6 +2824,7 @@
           const m = chip.dataset.filterMembre;
           state.members.has(m) ? state.members.delete(m) : state.members.add(m);
           renderMembersDropdown();
+          renderSidebarLists();
           renderFeed();
         };
       });
@@ -2492,7 +2861,7 @@
           if (!post || !form) return;
 
           const membreRes = formatReadableLine(form.querySelector(".info-membre").value);
-          const membre = membreRes.text || "Membre";
+          const membre = membreRes.text || state.profileName || "Membre";
           const date = form.querySelector(".info-date").value || today;
           const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
           const detail = detailRes.text;
@@ -2510,6 +2879,7 @@
           state.highlightedPostId = id;
           savePosts();
           renderMembersDropdown();
+          renderSidebarLists();
           renderFeed();
 
           const updatedFb = document.getElementById(`info-fb-${id}`);
@@ -2560,9 +2930,33 @@
       initSpaceStars();
       initCursorVFX();
       initSettings();
+      syncProfileUI();
       renderMembersDropdown();
+      renderSidebarLists();
       renderTagsBar();
       renderFeed();
+
+      const applyProfileName = () => {
+        const inputEl = document.getElementById("profile-name-input");
+        const formatted = formatReadableLine(inputEl.value).text;
+        if (!formatted) return;
+        state.profileName = formatted;
+        saveProfile(formatted);
+        const membreField = document.getElementById("a-membre");
+        if (membreField) membreField.value = formatted;
+        syncProfileUI();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderActuPreview();
+      };
+
+      document.getElementById("btn-save-profile").onclick = applyProfileName;
+      document.getElementById("profile-name-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyProfileName();
+        }
+      });
 
       document.getElementById("btn-dd-members").onclick = (e) => {
         e.stopPropagation();
@@ -2573,6 +2967,7 @@
         e.stopPropagation();
         state.members = new Set(getAllMembers());
         renderMembersDropdown();
+        renderSidebarLists();
         renderFeed();
       };
 
@@ -2580,6 +2975,7 @@
         e.stopPropagation();
         state.members.clear();
         renderMembersDropdown();
+        renderSidebarLists();
         renderFeed();
       };
 
@@ -2621,7 +3017,7 @@
       });
 
       document.getElementById("btn-clear-draft").onclick = async () => {
-        document.getElementById("a-membre").value = "";
+        document.getElementById("a-membre").value = state.profileName || "";
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
         document.getElementById("a-texte").value = "";
@@ -2701,6 +3097,7 @@
         setMembersDropdownOpen(false);
         document.getElementById("f-mode").value = "any";
         renderMembersDropdown();
+        renderSidebarLists();
         renderTagsBar();
         renderFeed();
       };
@@ -2724,6 +3121,7 @@
         document.getElementById("opt-font").value = "1";
         document.documentElement.style.setProperty("--font-scale", "1");
         renderMembersDropdown();
+        renderSidebarLists();
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
@@ -2801,6 +3199,7 @@
         state.openInfoForms.add(postId);
         savePosts();
         renderMembersDropdown();
+        renderSidebarLists();
         renderTagsBar();
         renderDraftTagPicker();
         renderFeed();
