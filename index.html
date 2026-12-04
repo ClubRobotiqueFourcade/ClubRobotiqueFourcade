@@ -1441,6 +1441,7 @@
                 <select id="profile-delete-select" aria-label="Choisir une annonce ou un blog à supprimer"></select>
                 <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-post" title="Supprimer l'annonce sélectionnée">Supprimer</button>
               </div>
+              <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-all" title="Supprimer définitivement toutes les annonces">Tout supprimer</button>
               <div class="profile-delete-status" id="profile-delete-status"></div>
             </div>
           </div>
@@ -1697,6 +1698,7 @@
 
   <script>
     const STORAGE_KEY = "crf_annonces_v1";
+    const CLEARED_KEY = "crf_annonces_cleared_v1";
     const PROFILE_KEY = "crf_profil_v1";
     const MAX_PERSIST_FILE_BYTES = 400 * 1024;
 
@@ -1778,14 +1780,42 @@
       return JSON.parse(JSON.stringify(list));
     }
 
+    function isClearedFlagSet() {
+      try {
+        return localStorage.getItem(CLEARED_KEY) === "1";
+      } catch {
+        return false;
+      }
+    }
+
+    function setClearedFlag(val) {
+      try {
+        if (val) {
+          localStorage.setItem(CLEARED_KEY, "1");
+        } else {
+          localStorage.removeItem(CLEARED_KEY);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
     function loadInitialPosts() {
       try {
+        const cleared = localStorage.getItem(CLEARED_KEY) === "1";
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return clonePosts(DEFAULT_POSTS);
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) && parsed.length ? parsed : clonePosts(DEFAULT_POSTS);
-      } catch {
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            if (parsed.length > 0 || cleared) {
+              return parsed;
+            }
+          }
+        }
+        if (cleared) return [];
         return clonePosts(DEFAULT_POSTS);
+      } catch {
+        return isClearedFlagSet() ? [] : clonePosts(DEFAULT_POSTS);
       }
     }
 
@@ -1794,6 +1824,11 @@
     function savePosts() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
+        if (POSTS.length > 0) {
+          setClearedFlag(false);
+        } else {
+          setClearedFlag(true);
+        }
       } catch {
         // Ignore storage errors
       }
@@ -1990,18 +2025,21 @@
     function renderProfileDeleteSelect() {
       const sel = document.getElementById("profile-delete-select");
       const btn = document.getElementById("btn-profile-delete-post");
-      if (!sel || !btn) return;
+      const btnAll = document.getElementById("btn-profile-delete-all");
+      if (!sel || !btn || !btnAll) return;
 
       const prevValue = sel.value;
       if (!POSTS.length) {
         sel.innerHTML = `<option value="">Aucun blog / annonce</option>`;
         sel.disabled = true;
         btn.disabled = true;
+        btnAll.disabled = true;
         return;
       }
 
       sel.disabled = false;
       btn.disabled = false;
+      btnAll.disabled = false;
       sel.innerHTML = POSTS.map((p) => {
         const title = p.titre || p.sujet || `Annonce #${p.id}`;
         const owner = getMembre(p);
@@ -2042,6 +2080,27 @@
         const removedLabel = removed.titre || removed.sujet || `#${removed.id}`;
         statusEl.className = "profile-delete-status ok";
         statusEl.textContent = `Supprimé : ${removedLabel} (${getMembre(removed)})`;
+      }
+    }
+
+    function deleteAllPostsDefinitively() {
+      const statusEl = document.getElementById("profile-delete-status");
+      POSTS.splice(0, POSTS.length);
+      revokeAllBlobUrls();
+      state.openInfoForms.clear();
+      state.highlightedPostId = null;
+      state.members.clear();
+      state.tags.clear();
+      savePosts();
+      renderProfileDeleteSelect();
+      renderMembersDropdown();
+      renderSidebarLists();
+      renderTagsBar();
+      renderFeed();
+
+      if (statusEl) {
+        statusEl.className = "profile-delete-status ok";
+        statusEl.textContent = "Toutes les annonces ont été supprimées définitivement.";
       }
     }
 
@@ -2734,7 +2793,6 @@
 
     function getAllMembers() {
       const set = new Set();
-      if (state.profileName) set.add(state.profileName);
       for (const p of POSTS) {
         const m = getMembre(p);
         if (m) set.add(m);
@@ -2752,32 +2810,36 @@
       const membres = getAllMembers();
       const sideMembersEl = document.getElementById("side-members-list");
 
-      sideMembersEl.innerHTML = membres
-        .map((m) => {
-          const isSelected = state.members.has(m);
-          const count = POSTS.filter((p) => getMembre(p) === m).length;
-          return `
-            <button type="button" class="side-link-item ${isSelected ? "active" : ""}" data-side-member="${esc(m)}">
-              <span>${esc(m)}</span>
-              <span>${count}</span>
-            </button>
-          `;
-        })
-        .join("");
+      if (!membres.length) {
+        sideMembersEl.innerHTML = `<span class="tag-empty-hint" style="padding: 4px 8px;">Aucun membre actif.</span>`;
+      } else {
+        sideMembersEl.innerHTML = membres
+          .map((m) => {
+            const isSelected = state.members.has(m);
+            const count = POSTS.filter((p) => getMembre(p) === m).length;
+            return `
+              <button type="button" class="side-link-item ${isSelected ? "active" : ""}" data-side-member="${esc(m)}">
+                <span>${esc(m)}</span>
+                <span>${count}</span>
+              </button>
+            `;
+          })
+          .join("");
 
-      sideMembersEl.querySelectorAll("[data-side-member]").forEach((btn) => {
-        btn.onclick = () => {
-          const m = btn.dataset.sideMember;
-          if (state.members.has(m)) {
-            state.members.delete(m);
-          } else {
-            state.members.add(m);
-          }
-          renderMembersDropdown();
-          renderSidebarLists();
-          renderFeed();
-        };
-      });
+        sideMembersEl.querySelectorAll("[data-side-member]").forEach((btn) => {
+          btn.onclick = () => {
+            const m = btn.dataset.sideMember;
+            if (state.members.has(m)) {
+              state.members.delete(m);
+            } else {
+              state.members.add(m);
+            }
+            renderMembersDropdown();
+            renderSidebarLists();
+            renderFeed();
+          };
+        });
+      }
 
       const sideBlogsEl = document.getElementById("side-blogs-list");
       const recentPosts = [...POSTS]
@@ -2788,28 +2850,32 @@
         })
         .slice(0, 3);
 
-      sideBlogsEl.innerHTML = recentPosts.map((p) => {
-        const title = p.titre || p.sujet || `Annonce #${p.id}`;
-        return `
-          <button type="button" class="side-link-item side-blog-item" data-jump-post="${esc(p.id)}" title="Aller à : ${esc(title)}">
-            <span class="side-blog-title">${esc(title)}</span>
-            <span class="side-blog-date">${esc(getMembre(p))} • ${esc(formatDateFR(p.date))}</span>
-          </button>
-        `;
-      }).join("");
+      if (!recentPosts.length) {
+        sideBlogsEl.innerHTML = `<span class="tag-empty-hint" style="padding: 4px 8px;">Aucune annonce.</span>`;
+      } else {
+        sideBlogsEl.innerHTML = recentPosts.map((p) => {
+          const title = p.titre || p.sujet || `Annonce #${p.id}`;
+          return `
+            <button type="button" class="side-link-item side-blog-item" data-jump-post="${esc(p.id)}" title="Aller à : ${esc(title)}">
+              <span class="side-blog-title">${esc(title)}</span>
+              <span class="side-blog-date">${esc(getMembre(p))} • ${esc(formatDateFR(p.date))}</span>
+            </button>
+          `;
+        }).join("");
 
-      sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.dataset.jumpPost;
-          state.highlightedPostId = id;
-          state.openInfoForms.add(id);
-          renderFeed();
-          const card = document.querySelector(`.post[data-id="${CSS.escape(id)}"]`);
-          if (card) {
-            card.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
-        };
-      });
+        sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.jumpPost;
+            state.highlightedPostId = id;
+            state.openInfoForms.add(id);
+            renderFeed();
+            const card = document.querySelector(`.post[data-id="${CSS.escape(id)}"]`);
+            if (card) {
+              card.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          };
+        });
+      }
     }
 
     function renderMembersDropdown() {
@@ -2913,7 +2979,7 @@
       document.getElementById("count").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
 
       if (!list.length) {
-        feed.innerHTML = `<div class="panel empty">Aucune annonce trouvée avec ces filtres.</div>`;
+        feed.innerHTML = `<div class="panel empty">${POSTS.length ? "Aucune annonce trouvée avec ces filtres." : "Aucune annonce publiée. Cliquez sur « + Nouvelle annonce » ou « Défaut »."}</div>`;
         return;
       }
 
@@ -3069,7 +3135,7 @@
       renderFeed();
 
       window.addEventListener("storage", (e) => {
-        if (e.key === STORAGE_KEY) {
+        if (e.key === STORAGE_KEY || e.key === CLEARED_KEY) {
           const fresh = loadInitialPosts();
           POSTS.splice(0, POSTS.length, ...fresh);
           renderProfileDeleteSelect();
@@ -3128,6 +3194,11 @@
         const sel = document.getElementById("profile-delete-select");
         if (!sel || !sel.value) return;
         deletePostById(sel.value);
+      };
+
+      document.getElementById("btn-profile-delete-all").onclick = () => {
+        if (!POSTS.length) return;
+        deleteAllPostsDefinitively();
       };
 
       document.getElementById("btn-dd-members").onclick = (e) => {
@@ -3280,7 +3351,8 @@
       };
 
       document.getElementById("btn-reset-data").onclick = async () => {
-        localStorage.removeItem(STORAGE_KEY);
+        setClearedFlag(false);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_POSTS));
         revokeAllBlobUrls();
         fileInput.value = "";
         state.draftFile = null;
@@ -3390,6 +3462,7 @@
         };
 
         POSTS.unshift(nouvelleAnnonce);
+        setClearedFlag(false);
         state.highlightedPostId = postId;
         state.openInfoForms.add(postId);
         savePosts();
