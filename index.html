@@ -688,10 +688,10 @@
       </div>
       <div class="grid-4">
         <div>
-          <label for="opt-trail">Tracé souris rainbow</label>
+          <label for="opt-trail">Effet souris VFX</label>
           <label class="check-row">
             <input type="checkbox" id="opt-trail" checked />
-            <span>Activer le tracé</span>
+            <span>Ruban &amp; étincelles</span>
           </label>
         </div>
         <div>
@@ -1051,7 +1051,7 @@
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false });
     }
 
-    /* Points blancs plus gros qui flottent comme de l'eau avec traînées blanches au passage de la souris */
+    /* Gouttes blanches flottant comme dans l'eau + traînées blanches au passage de la souris */
     function initWhiteDots() {
       const canvas = document.getElementById("star-grid");
       const ctx = canvas.getContext("2d");
@@ -1095,13 +1095,11 @@
           const touchRadius = 155;
 
           for (const d of dots) {
-            // Courant d'eau doux et continu
             const flowX = Math.cos(d.y * 0.0042 + now * d.freq + d.phase) * 0.022;
             const flowY = Math.sin(d.x * 0.0042 - now * d.freq * 0.85 + d.phase) * 0.022;
             d.vx += flowX;
             d.vy += flowY;
 
-            // Remous quand la souris touche ou passe à proximité
             const dx = d.x - state.mouseX;
             const dy = d.y - state.mouseY;
             const dist = Math.hypot(dx, dy);
@@ -1119,7 +1117,6 @@
               d.wake = Math.max(d.wake, proximity);
             }
 
-            // Glisse fluide dans l'eau (faible freinage)
             d.vx *= 0.935;
             d.vy *= 0.935;
 
@@ -1133,7 +1130,6 @@
             d.x += d.vx;
             d.y += d.vy;
 
-            // Boucle douce sur les bords de l'écran et réinitialise la traînée si téléporté
             let wrapped = false;
             if (d.x < -30) { d.x = w + 30; wrapped = true; }
             if (d.x > w + 30) { d.x = -30; wrapped = true; }
@@ -1141,7 +1137,6 @@
             if (d.y > h + 30) { d.y = -30; wrapped = true; }
             if (wrapped) d.trail.length = 0;
 
-            // Enregistre la traînée blanche dès que le point est touché ou glisse dans l'eau
             if (d.wake > 0.03 || speed > 0.32) {
               const strength = Math.max(d.wake, Math.min(1, speed / 2.6));
               d.trail.push({ x: d.x, y: d.y, time: now, strength });
@@ -1153,7 +1148,6 @@
               d.trail.shift();
             }
 
-            // Dessin des traînées blanches fluides qui suivent et s'effacent
             if (d.trail.length > 1) {
               ctx.save();
               ctx.lineCap = "round";
@@ -1181,13 +1175,11 @@
             const radius = d.r + proximity * 2.6 + d.wake * 0.9;
             const alpha = Math.min(1, d.baseAlpha * pulse + proximity * 0.42);
 
-            // Halo blanc/violet doux autour du point gros
             ctx.beginPath();
             ctx.arc(d.x, d.y, radius * (1.85 + proximity * 0.9), 0, Math.PI * 2);
             ctx.fillStyle = `rgba(255, 255, 255, ${(0.06 + proximity * 0.16).toFixed(3)})`;
             ctx.fill();
 
-            // Goutte / point blanc principal
             ctx.beginPath();
             ctx.arc(d.x, d.y, radius, 0, Math.PI * 2);
             ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
@@ -1201,11 +1193,23 @@
       requestAnimationFrame(renderDots);
     }
 
+    /* Effet souris VFX : ruban néon fluide + particules lumineuses scintillantes */
     function initRainbowTrail() {
       const canvas = document.getElementById("rainbow-trail");
       const ctx = canvas.getContext("2d");
-      const points = [];
-      let hue = 0;
+      const ribbon = [];
+      const sparks = [];
+      const palette = [
+        "245, 208, 254", // rose-violet clair
+        "192, 132, 252", // violet néon
+        "232, 121, 249", // magenta lumineux
+        "255, 255, 255"  // blanc pur
+      ];
+
+      let tipX = null;
+      let tipY = null;
+      let hasPointer = false;
+      let lastSparkTime = 0;
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1217,6 +1221,27 @@
       resize();
       window.addEventListener("resize", resize);
 
+      function spawnSparks(x, y, vx, vy, count) {
+        const speed = Math.hypot(vx, vy);
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const burst = 0.4 + Math.random() * (1.4 + Math.min(2.2, speed * 0.05));
+          sparks.push({
+            x: x + (Math.random() - 0.5) * 10,
+            y: y + (Math.random() - 0.5) * 10,
+            vx: Math.cos(angle) * burst + vx * 0.04,
+            vy: Math.sin(angle) * burst + vy * 0.04 - 0.18,
+            size: 1.2 + Math.random() * 2.4,
+            rgb: palette[Math.floor(Math.random() * palette.length)],
+            born: performance.now(),
+            life: 440 + Math.random() * 380
+          });
+        }
+        if (sparks.length > 160) {
+          sparks.splice(0, sparks.length - 160);
+        }
+      }
+
       window.addEventListener("mousemove", (e) => {
         if (state.prevMouseX !== null && state.prevMouseY !== null) {
           state.mouseVx = e.clientX - state.prevMouseX;
@@ -1227,37 +1252,136 @@
         state.mouseX = e.clientX;
         state.mouseY = e.clientY;
 
+        if (!hasPointer) {
+          tipX = e.clientX;
+          tipY = e.clientY;
+          hasPointer = true;
+        }
+
         if (!state.trailEnabled) return;
-        points.push({ x: e.clientX, y: e.clientY, hue, time: performance.now() });
-        hue = (hue + 6) % 360;
+
+        const now = performance.now();
+        const speed = Math.hypot(state.mouseVx, state.mouseVy);
+        if (now - lastSparkTime > 22 && speed > 1.5) {
+          spawnSparks(e.clientX, e.clientY, state.mouseVx, state.mouseVy, speed > 14 ? 3 : 1);
+          lastSparkTime = now;
+        }
+      });
+
+      window.addEventListener("click", (e) => {
+        state.mouseX = e.clientX;
+        state.mouseY = e.clientY;
+        if (!hasPointer) {
+          tipX = e.clientX;
+          tipY = e.clientY;
+          hasPointer = true;
+        }
+        if (state.trailEnabled) {
+          spawnSparks(e.clientX, e.clientY, 0, -2, 12);
+        }
       });
 
       function draw(now) {
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
 
-        while (points.length && now - points[0].time > 520) {
-          points.shift();
-        }
+        if (state.trailEnabled && hasPointer && tipX !== null && tipY !== null) {
+          // Interpolation ultra-fluide de la tête du ruban vers la souris
+          tipX += (state.mouseX - tipX) * 0.42;
+          tipY += (state.mouseY - tipY) * 0.42;
 
-        if (state.trailEnabled && points.length > 1) {
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
+          const lastPt = ribbon[ribbon.length - 1];
+          if (!lastPt || Math.hypot(tipX - lastPt.x, tipY - lastPt.y) > 1.2) {
+            ribbon.push({ x: tipX, y: tipY, time: now });
+          }
 
-          for (let i = 1; i < points.length; i++) {
-            const p0 = points[i - 1];
-            const p1 = points[i];
-            const age = (now - p1.time) / 520;
-            const alpha = Math.max(0, 1 - age);
+          while (ribbon.length && now - ribbon[0].time > 340) {
+            ribbon.shift();
+          }
 
+          if (ribbon.length > 1) {
+            ctx.save();
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            // Couche 1 : Halo néon violet/magenta large et doux
+            for (let i = 1; i < ribbon.length; i++) {
+              const p0 = ribbon[i - 1];
+              const p1 = ribbon[i];
+              const age = (now - p1.time) / 340;
+              const t = i / ribbon.length;
+              const fade = Math.max(0, 1 - age) * t;
+              if (fade <= 0.01) continue;
+
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.lineTo(p1.x, p1.y);
+              ctx.strokeStyle = `rgba(192, 132, 252, ${(fade * 0.34).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2, fade * 16);
+              ctx.stroke();
+            }
+
+            // Couche 2 : Cœur blanc-rose lumineux et précis
+            for (let i = 1; i < ribbon.length; i++) {
+              const p0 = ribbon[i - 1];
+              const p1 = ribbon[i];
+              const age = (now - p1.time) / 340;
+              const t = i / ribbon.length;
+              const fade = Math.max(0, 1 - age) * t;
+              if (fade <= 0.01) continue;
+
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.lineTo(p1.x, p1.y);
+              ctx.strokeStyle = `rgba(255, 255, 255, ${(fade * 0.88).toFixed(3)})`;
+              ctx.lineWidth = Math.max(0.8, fade * 4.2);
+              ctx.stroke();
+            }
+
+            // Pointe lumineuse douce sous le curseur
+            const headGlow = ctx.createRadialGradient(tipX, tipY, 0, tipX, tipY, 22);
+            headGlow.addColorStop(0, "rgba(255, 255, 255, 0.55)");
+            headGlow.addColorStop(0.45, "rgba(216, 180, 254, 0.24)");
+            headGlow.addColorStop(1, "rgba(168, 85, 247, 0)");
             ctx.beginPath();
-            ctx.moveTo(p0.x, p0.y);
-            ctx.lineTo(p1.x, p1.y);
-            ctx.strokeStyle = `hsla(${p1.hue}, 100%, 64%, ${alpha * 0.92})`;
-            ctx.lineWidth = Math.max(1.5, (1 - age) * 7.5);
-            ctx.stroke();
+            ctx.arc(tipX, tipY, 22, 0, Math.PI * 2);
+            ctx.fillStyle = headGlow;
+            ctx.fill();
+
+            ctx.restore();
           }
         }
 
+        // Particules & étincelles flottantes
+        if (state.trailEnabled && sparks.length) {
+          ctx.save();
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const s = sparks[i];
+            const elapsed = now - s.born;
+            if (elapsed >= s.life) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            const progress = elapsed / s.life;
+            const alpha = Math.pow(1 - progress, 1.5) * 0.9;
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vx *= 0.96;
+            s.vy *= 0.96;
+
+            const r = Math.max(0.4, s.size * (1 - progress * 0.65));
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${s.rgb}, ${alpha.toFixed(3)})`;
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Garde les dimensions référencées proprement en cas de redimensionnement
+        void w;
+        void h;
         requestAnimationFrame(draw);
       }
 
