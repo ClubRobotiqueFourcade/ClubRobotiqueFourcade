@@ -71,6 +71,106 @@
     .brand-underline {
       height: 2px;
       width: 100%;
+
+.action-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 24px;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(ellipse 65% 120% at 18% 50%, rgba(217, 70, 239, 0.28), transparent 62%),
+    radial-gradient(ellipse 50% 100% at 42% 20%, rgba(139, 92, 246, 0.24), transparent 65%),
+    linear-gradient(135deg, rgba(36, 18, 82, 0.96), rgba(14, 7, 32, 0.92));
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 22px 48px -18px rgba(192, 38, 211, 0.62),
+    0 0 32px -12px rgba(168, 85, 247, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.brand-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.78), rgba(217, 70, 239, 0.58));
+  border: 1px solid rgba(245, 208, 254, 0.82);
+  box-shadow:
+    0 0 22px rgba(217, 70, 239, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 12px #f5d0fe, 0 0 20px #e879f9;
+}
+
+.brand-title-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.blog-title {
+  margin: 0;
+  font-size: clamp(1.32rem, 3.2vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  background: linear-gradient(95deg, #ffffff 0%, #fae8ff 34%, #e879f9 68%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 0 18px rgba(217, 70, 239, 0.48))
+    drop-shadow(0 4px 12px rgba(0, 0, 0, 0.65));
+}
+
+.brand-subline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-kicker {
+  font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e9d5ff;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.brand-underline {
+  height: 2px;
+  flex: 1;
+  min-width: 60px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f0abfc 0%, #a855f7 60%, transparent 100%);
+  box-shadow: 0 0 10px rgba(232, 121, 249, 0.6);
+}
       border-radius: 999px;
       background: linear-gradient(90deg, #e879f9 0%, #a855f7 55%, transparent 100%);
       opacity: 0.85;
