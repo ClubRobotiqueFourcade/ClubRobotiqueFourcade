@@ -1,0 +1,77 @@
+.action-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      margin-bottom: 12px;
+      border-radius: var(--radius);
+      background:
+        radial-gradient(circle at 12% 50%, rgba(217, 70, 239, 0.22), transparent 48%),
+        linear-gradient(135deg, rgba(33, 18, 74, 0.94), rgba(15, 8, 34, 0.90));
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(16px);
+      box-shadow:
+        0 18px 40px -18px rgba(192, 38, 211, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: linear-gradient(135deg, rgba(147, 51, 234, 0.65), rgba(217, 70, 239, 0.45));
+      border: 1px solid rgba(240, 171, 252, 0.72);
+      box-shadow:
+        0 0 18px rgba(217, 70, 239, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f5d0fe;
+      box-shadow: 0 0 10px #f0abfc;
+    }
+
+    .brand-title-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .blog-title {
+      margin: 0;
+      font-size: clamp(1.15rem, 2.5vw, 1.48rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      background: linear-gradient(95deg, #ffffff 0%, #f5d0fe 42%, #e879f9 76%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 16px rgba(217, 70, 239, 0.38));
+    }
+
+    .brand-underline {
+      height: 2px;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e879f9 0%, #a855f7 55%, transparent 100%);
+      opacity: 0.85;
+    }
