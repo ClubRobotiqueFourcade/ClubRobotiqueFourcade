@@ -1315,6 +1315,18 @@
       letter-spacing: -0.015em;
     }
 
+    .post-title-link {
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(232, 121, 249, 0.35);
+      text-underline-offset: 4px;
+    }
+
+    .post-title-link:hover {
+      color: #fae8ff;
+      text-decoration-color: #e879f9;
+    }
+
     .post-sujet {
       display: inline-flex;
       align-items: center;
@@ -1537,6 +1549,10 @@
       color: var(--muted);
       padding: 26px;
     }
+
+    .hidden-during-blog-view {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -1619,17 +1635,16 @@
         </div>
       </div>
 
-      <!-- Page dédiée spécialement au blog cliqué -->
+      <!-- Page dédiée uniquement au blog cliqué -->
       <section class="panel dedicated-page-panel drawer" id="blog-page-panel" aria-label="Page dédiée au blog">
         <div class="member-page-hero">
           <div>
-            <span class="panel-badge" style="margin-bottom: 6px; display: inline-block;">Page spéciale du blog</span>
+            <span class="panel-badge" style="margin-bottom: 6px; display: inline-block;">Page du blog</span>
             <h2 class="member-page-title" id="blog-page-title">Blog</h2>
             <p class="member-page-sub" id="blog-page-sub"></p>
           </div>
           <div class="member-page-links">
-            <button type="button" class="btn btn-sm" id="btn-blog-page-member">👤 Page du membre</button>
-            <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-blog-page">✕ Fermer la page du blog</button>
+            <button type="button" class="btn btn-sm btn-grad" id="btn-close-blog-page">← Retour aux blogs</button>
           </div>
         </div>
         <div id="blog-page-body"></div>
@@ -2030,7 +2045,6 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
         setClearedFlag(POSTS.length === 0);
       } catch {
-        // Si le fichier joint est trop volumineux pour localStorage, on sauvegarde sans le dataUrl lourd
         try {
           const slim = POSTS.map((p) => {
             if (p.fichier && typeof p.fichier === "object") {
@@ -2267,10 +2281,11 @@
       return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
     }
 
-    function openFileInfo(info) {
+    function openFileInfo(info, postId = "") {
       if (!info || !info.name) return;
       if (!info.href) {
-        lastFileStatusMessage = `Fichier « ${info.name} » : contenu non disponible dans le navigateur (re-sélectionnez le fichier si besoin).`;
+        lastFileStatusMessage = `Fichier « ${info.name} » : contenu non disponible dans cette session (choisissez le fichier à nouveau pour l'ouvrir).`;
+        state.highlightedPostId = postId || state.highlightedPostId;
         renderFeed();
         renderBlogPage();
         return;
@@ -2305,11 +2320,19 @@
       const linkPart = info.href
         ? `<a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>`
         : `<span>📎 ${esc(info.name)}</span>`;
-      const statusNote = !isDraftPreview && lastFileStatusMessage && state.highlightedPostId === p.id
+      const statusNote = !isDraftPreview && lastFileStatusMessage && String(state.highlightedPostId) === String(p.id)
         ? `<span class="file-status-note">${esc(lastFileStatusMessage)}</span>`
         : "";
 
       return `<span class="file-actions">${openBtn} ${linkPart}${sizePart}${statusNote}</span>`;
+    }
+
+    function syncBlogOnlyVisibility() {
+      const isBlogPageOpen = Boolean(state.activeBlogId && POSTS.some((p) => String(p.id) === String(state.activeBlogId)));
+      const filterPanel = document.getElementById("filter-panel");
+      const feedEl = document.getElementById("feed");
+      if (filterPanel) filterPanel.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
+      if (feedEl) feedEl.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
     }
 
     function openBlogPage(blogId) {
@@ -2317,9 +2340,9 @@
       if (!post) return;
       state.activeBlogId = post.id;
       state.highlightedPostId = post.id;
+      syncBlogOnlyVisibility();
       renderBlogPage();
       renderSidebarLists();
-      renderFeed();
       const panel = document.getElementById("blog-page-panel");
       if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -2329,23 +2352,23 @@
       const titleEl = document.getElementById("blog-page-title");
       const subEl = document.getElementById("blog-page-sub");
       const bodyEl = document.getElementById("blog-page-body");
-      const memberBtn = document.getElementById("btn-blog-page-member");
-      if (!panel || !titleEl || !subEl || !bodyEl || !memberBtn) return;
+      if (!panel || !titleEl || !subEl || !bodyEl) return;
 
       const post = POSTS.find((p) => String(p.id) === String(state.activeBlogId));
       if (!post) {
         state.activeBlogId = null;
         panel.classList.remove("open");
+        syncBlogOnlyVisibility();
         return;
       }
 
       panel.classList.add("open");
+      syncBlogOnlyVisibility();
       const membre = getMembre(post);
       titleEl.textContent = post.titre || post.sujet || `Blog #${post.id}`;
       subEl.textContent = `Publié par ${membre} le ${formatDateFR(post.date)}`;
-      memberBtn.onclick = () => openMemberPageFromInfo(membre, "");
 
-      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, today: getLocalToday() });
+      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() });
       bindFeedOrPageEvents(bodyEl);
     }
 
@@ -2598,7 +2621,7 @@
     }
 
     function buildPostCardHTML(p, options = {}) {
-      const { interactive = true, isDraftPreview = false, today = getLocalToday() } = options;
+      const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
@@ -2635,11 +2658,15 @@
         `
         : "";
 
+      const blogActionBtn = interactive && !isDedicatedBlogView
+        ? `<button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">Ouvrir le blog</button>`
+        : "";
+
       const footerRightHTML = interactive
         ? `
           <div class="post-bot-right">
             <span class="file-slot">${fileSlotHTML}</span>
-            <button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">Page blog</button>
+            ${blogActionBtn}
             <button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>
           </div>
         `
@@ -2685,8 +2712,10 @@
         `
         : "";
 
+      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
+
       return `
-        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive ? "true" : "false"}">
+        <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive && !isDedicatedBlogView ? "true" : "false"}">
           <div class="post-top">
             <div class="who">
               <span class="badge-annonce">Annonce</span>
@@ -2703,7 +2732,7 @@
               <span>${esc(formatDateFR(p.date))}</span>
             </span>
           </div>
-          ${p.titre ? `<h2 class="post-title">${esc(p.titre)}</h2>` : ""}
+          ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
           ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
@@ -2832,7 +2861,7 @@
       previewEl.querySelectorAll(".file-open-btn").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          openFileInfo(getPostFileInfo(draft, true));
+          openFileInfo(getPostFileInfo(draft, true), "preview");
         };
       });
     }
@@ -3343,7 +3372,7 @@
         };
       });
 
-      container.querySelectorAll("article.post[data-id]").forEach((card) => {
+      container.querySelectorAll("article.post[data-interactive='true']").forEach((card) => {
         card.onclick = (e) => {
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
             return;
@@ -3352,14 +3381,20 @@
         };
       });
 
+      container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
+        titleEl.onclick = (e) => {
+          e.stopPropagation();
+          openBlogPage(titleEl.dataset.openBlogTitle);
+        };
+      });
+
       container.querySelectorAll(".file-open-btn").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
           const postId = btn.dataset.openPost;
-          state.highlightedPostId = postId;
           const post = POSTS.find((item) => String(item.id) === String(postId));
           if (!post) return;
-          openFileInfo(getPostFileInfo(post, false));
+          openFileInfo(getPostFileInfo(post, false), postId);
         };
       });
 
@@ -3444,6 +3479,7 @@
 
     function renderFeed() {
       syncProfileUI();
+      syncBlogOnlyVisibility();
       const feed = document.getElementById("feed");
       const chosenTags = [...state.tags];
       const chosenMembers = [...state.members];
