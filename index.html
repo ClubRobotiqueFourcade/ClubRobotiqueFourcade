@@ -4084,5 +4084,51 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       window.addEventListener("beforeunload", revokeAllBlobUrls);
     });
   </script>
-</body>
+async function creerCompte(email, pseudo, motDePasse) {
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password: motDePasse,
+    options: {
+      data: { username: pseudo }
+    }
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (data.user && data.session) {
+    const { error: erreurProfil } = await supabaseClient
+      .from("profiles")
+      .insert({ id: data.user.id, username: pseudo });
+
+    if (erreurProfil) alert(erreurProfil.message);
+  <div class="auth-box">
+  <label for="email-inscription">Adresse e-mail</label>
+  <input id="email-inscription" type="email" placeholder="Adresse e-mail">
+
+  <label for="pseudo-inscription">Pseudo</label>
+  <input id="pseudo-inscription" type="text" placeholder="Pseudo">
+
+  <label for="mot-de-passe-inscription">Mot de passe</label>
+  <input id="mot-de-passe-inscription" type="password" placeholder="Mot de passe">
+
+  <button id="bouton-inscription" type="button">
+    Créer un compte
+  </button>
+</div>
+<script>
+document
+  .getElementById("bouton-inscription")
+  .addEventListener("click", () => {
+    creerCompte(
+      document.getElementById("email-inscription").value,
+      document.getElementById("pseudo-inscription").value,
+      document.getElementById("mot-de-passe-inscription").value
+    );
+  });
+</script>
+
+</body></body>
 </html>
