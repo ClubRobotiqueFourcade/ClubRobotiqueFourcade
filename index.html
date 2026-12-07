@@ -1742,6 +1742,8 @@
     .robotics-article-conclusion h3{margin:0 0 8px;}
     .robotics-article-conclusion p{margin:0;line-height:1.7;}
     @media(max-width:700px){.robotics-gallery-item{grid-template-columns:1fr;gap:12px}.robotics-gallery-item:nth-of-type(even) img{order:0}.robotics-gallery-item img{height:210px}}
+
+    #a-cover{width:100%;padding:12px;border:1px dashed rgba(196,181,253,.55);border-radius:12px;background:rgba(139,92,246,.08)}
 </style>
 </head>
 <body>
@@ -1961,9 +1963,9 @@
               </div>
               <div>
                 <label for="a-sujet">Sujet en bref *</label>
-                <input id="a-sujet" type="text" placeholder="Ex. Planning, pièces et tests de la semaine" />
+                <input id="a-sujet" type="text" placeholder="Ex. Notre équipe prépare un nouveau robot pour la compétition !" />
                 <div class="field-foot">
-                  <span>Résumé court sous le titre</span>
+                  <span>Une phrase de présentation visible avant le clic</span>
                   <span id="cnt-sujet">0 car.</span>
                 </div>
               </div>
@@ -1971,8 +1973,14 @@
           </div>
 
           <div class="composer-step">
+            <div class="step-header"><span class="step-label"><span class="step-num">3</span>Photo d’introduction</span><span class="field-hint">Choisis la photo qui présentera ton annonce</span></div>
+            <label for="a-cover">Photo de présentation *</label><input id="a-cover" type="file" accept="image/*" />
+            <div class="file-meta-row"><span class="file-meta-name" id="a-cover-label">Aucune photo sélectionnée</span><button type="button" class="link-clear" id="btn-clear-cover" hidden>Retirer</button></div>
+          </div>
+
+          <div class="composer-step">
             <div class="tag-picker-top">
-              <span class="step-label"><span class="step-num">3</span>Tags de classement</span>
+              <span class="step-label"><span class="step-num">4</span>Tags de classement</span>
               <span class="tag-counter" id="a-tag-counter">0 / 5 tag(s) affecté(s)</span>
             </div>
             <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
@@ -1984,7 +1992,7 @@
 
           <div class="composer-step">
             <div class="step-header">
-              <span class="step-label"><span class="step-num">4</span>Message, page du membre &amp; site</span>
+              <span class="step-label"><span class="step-num">5</span>Article complet &amp; informations</span>
               <span class="field-hint">Cliquer sur l'info ouvrira sa page membre puis son site (si renseigné)</span>
             </div>
             <div class="grid-2" style="margin-bottom: 10px;">
@@ -2149,6 +2157,7 @@
 
     const sessionBlobUrls = new Map();
     let draftDataUrl = "";
+    let draftCoverDataUrl = "";
     let lastFileStatusMessage = "";
 
     function revokeBlobUrl(key) {
@@ -2432,6 +2441,7 @@
       openInfoForms: new Set(),
       highlightedPostId: null,
       draftFile: null,
+      draftCoverFile: null,
       autoSpellEnabled: true,
       trailEnabled: true,
       starsEnabled: true,
@@ -2895,7 +2905,7 @@
     }
 
     function buildOneSentenceSummary(post) {
-      const source = String(post?.texte || post?.sujet || post?.titre || "")
+      const source = String(post?.sujet || post?.texte || post?.titre || "")
         .replace(/<[^>]*>/g, " ")
         .replace(/\s+/g, " ")
         .trim();
@@ -3184,6 +3194,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         membre,
         tags,
         texte,
+        coverImage: draftCoverDataUrl || "",
         fichier,
         infos
       };
@@ -4040,9 +4051,24 @@ ${isDedicatedBlogView || isDraftPreview ? `
 
       const fileInput = document.getElementById("a-file");
       const clearFileBtn = document.getElementById("btn-clear-file");
+      const coverInput = document.getElementById("a-cover");
+      const clearCoverBtn = document.getElementById("btn-clear-cover");
+      const coverLabel = document.getElementById("a-cover-label");
       const btnCopy = document.getElementById("btn-copy-actu");
       const out = document.getElementById("a-out");
       const fb = document.getElementById("a-feedback");
+
+      coverInput.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        if (f && !f.type.startsWith("image/")) { coverInput.value = ""; return; }
+        if (f && f.size > MAX_PERSIST_FILE_BYTES) { coverInput.value = ""; fb.className = "create-feedback err"; fb.textContent = "La photo doit faire moins de 1,5 Mo."; return; }
+        state.draftCoverFile = f;
+        draftCoverDataUrl = f ? await readFileAsDataUrl(f) : "";
+        coverLabel.textContent = f ? f.name : "Aucune photo sélectionnée";
+        clearCoverBtn.hidden = !f;
+        renderActuPreview();
+      });
+      clearCoverBtn.addEventListener("click", () => { coverInput.value = ""; state.draftCoverFile = null; draftCoverDataUrl = ""; coverLabel.textContent = "Aucune photo sélectionnée"; clearCoverBtn.hidden = true; renderActuPreview(); });
 
       fileInput.addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
@@ -4053,6 +4079,11 @@ ${isDedicatedBlogView || isDraftPreview ? `
 
       clearFileBtn.addEventListener("click", async () => {
         fileInput.value = "";
+        coverInput.value = "";
+        state.draftCoverFile = null;
+        draftCoverDataUrl = "";
+        coverLabel.textContent = "Aucune photo sélectionnée";
+        clearCoverBtn.hidden = true;
         state.draftFile = null;
         await updateDraftFileUI();
         renderActuPreview();
@@ -4159,6 +4190,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         if (!sujet) missing.push("Sujet");
         if (!texte) missing.push("Contenu");
         if (!validTags(tags)) missing.push("1 à 5 tags");
+        if (!state.draftCoverFile && !draftCoverDataUrl) missing.push("Photo d’introduction");
 
         if (missing.length) {
           fb.className = "create-feedback err";
@@ -4184,6 +4216,8 @@ ${isDedicatedBlogView || isDraftPreview ? `
           };
         }
 
+        const coverImage = draftCoverDataUrl || (state.draftCoverFile ? await readFileAsDataUrl(state.draftCoverFile) : "");
+        if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
         const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
 
         const newPost = {
@@ -4194,6 +4228,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
           membre,
           tags,
           texte,
+          coverImage,
           fichier: fichierData,
           infos
         };
