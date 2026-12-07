@@ -35,18 +35,23 @@
     </header>
     <div id="article-root" class="article"><div class="empty">Chargement de l’article…</div></div>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    (() => {
+    (async () => {
       const root = document.getElementById("article-root");
       const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id");
-      let posts = [];
-      try {
-        const saved = JSON.parse(localStorage.getItem("crf_annonces_v1") || "[]");
-        posts = Array.isArray(saved) ? saved : [];
-      } catch (_) { posts = []; }
-      const post = posts.find((item) => String(item && item.id) === String(id));
+      if (!id) { root.textContent = "Identifiant d’article manquant."; return; }
+      const client = window.supabase.createClient(
+        "https://dbinjblyliqhvwxzitbq.supabase.co",
+        "sb_publishable__EpTmaj0rtsvZ00p8m-G7w_-fC7TqrC"
+      );
+      const { data: auth, error: authError } = await client.auth.getUser();
+      if (authError || !auth.user) { window.location.href = "login.html"; return; }
+      const { data: row, error } = await client.from("posts").select("data").eq("id", id).maybeSingle();
+      if (error) { root.textContent = "Impossible de charger l’article : " + error.message; return; }
+      const post = row && row.data;
       if (!post) {
         root.innerHTML = '<div class="empty"><h1 class="error">Article introuvable</h1><p>Retourne à la page d’accueil et ouvre l’article depuis la liste.</p></div>';
         return;
