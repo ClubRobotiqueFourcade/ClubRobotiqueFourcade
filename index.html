@@ -2339,9 +2339,106 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
         return [];
       }
     }
-    const POSTS = loadInitialPosts();
+    const POSTS = loadInitialPosts();// ===== Synchronisation des annonces via Supabase =====
+const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(supabaseClient);
+let cloudSyncTimer = null;
 
-    function savePosts() {
+function isAdminMembre() {
+  let name = "";
+  try {
+    if (typeof state !== "undefined" && state && state.profileName) name = state.profileName;
+    else name = loadProfile().name || "";
+  } catch (e) { name = ""; }
+  return String(name).trim().toLowerCase() === "tony";
+}
+
+function scheduleCloudPostsSync() {
+  if (!CLOUD_POSTS_ENABLED) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(cloudReconcilePosts, 800);
+}
+
+// Envoie l'état local vers le serveur et supprime les annonces disparues
+async function cloudReconcilePosts() {
+  if (!CLOUD_POSTS_ENABLED) return;
+  try {
+    const rows = POSTS.map((p) => ({ id: String(p.id), data: p }));
+    const { error: upErr } = await supabaseClient.from("posts").upsert(rows, { onConflict: "id" });
+    if (upErr) { console.warn("Sync annonces (envoi) :", upErr.message); return; }
+    const { data: existing, error: selErr } = await supabaseClient.from("posts").select("id");
+    if (selErr) { console.warn("Sync annonces (liste) :", selErr.message); return; }
+    const localIds = new Set(POSTS.map((p) => String(p.id)));
+    const toDelete = (existing || []).map((r) => String(r.id)).filter((rid) => !localIds.has(rid));
+    if (toDelete.length) {
+      const { error: delErr } = await supabaseClient.from("posts").delete().in("id", toDelete);
+      if (delErr) console.warn("Sync annonces (suppression) :", delErr.message);
+    }
+  } catch (e) { console.warn("Sync annonces :", e); }
+}
+
+// Récupère les annonces du serveur et fusionne avec le local
+async function cloudLoadPosts() {
+  if (!CLOUD_POSTS_ENABLED) return;
+  try {
+    const { data, error } = await supabaseClient
+      .from("posts")
+      .select("id, data, created_at")
+      .order("created_at", { ascending: true });
+    if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
+    const cloud = (data || []).map((r) => r && r.data).filter((p) => p && typeof p === "object");
+    if (!cloud.length) { scheduleCloudPostsSync(); return; }
+    let changed = false;
+    const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
+    for (const p of cloud) {
+      const idStr = String(p.id);
+      if (byId.has(idStr)) {
+        if (JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
+          POSTS[byId.get(idStr)] = p;
+          changed = true;
+        }
+      } else {
+        POSTS.push(p);
+        byId.set(idStr, POSTS.length - 1);
+        changed = true;
+      }
+    }
+    if (changed) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); } catch (e) {}
+      rerenderAllViews();
+    }
+  } catch (e) { console.warn("Chargement annonces serveur :", e); }
+}
+
+function rerenderAllViews() {
+  if (typeof renderProfileDeleteSelect === "function") renderProfileDeleteSelect();
+  if (typeof renderMembersDropdown === "function") renderMembersDropdown();
+  if (typeof renderSidebarLists === "function") renderSidebarLists();
+  if (typeof renderTagsBar === "function") renderTagsBar();
+  if (typeof renderFeed === "function") renderFeed();
+  if (typeof renderBlogPage === "function") renderBlogPage();
+  if (typeof state !== "undefined" && state && state.activeMemberPage && typeof renderMemberPage === "function") renderMemberPage();
+  if (typeof syncProfileUI === "function") syncProfileUI();
+}
+
+// Mise à jour en temps réel quand un autre membre ajoute ou modifie une annonce
+function subscribeToPostChanges() {
+  if (!CLOUD_POSTS_ENABLED) return;
+  supabaseClient
+    .channel("posts-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(cloudLoadPosts, 400);
+    })
+    .subscribe();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  subscribeToPostChanges();
+  cloudLoadPosts();
+});
+// ===== Fin synchronisation Supabase =====
+
+    function savePosts() {scheduleCloudPostsSync();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
       } catch {
@@ -2831,7 +2928,11 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
       }
     }
 
-    function renderProfileDeleteSelect() {
+    function renderProfileDeleteSelect() {// Seul l'admin (pseudo "Tony") voit les boutons de suppression.
+const isAdmin = isAdminMembre();
+const deleteBox = document.querySelector(".profile-delete-box");
+if (deleteBox) deleteBox.hidden = !isAdmin;
+if (!isAdmin) return;
       const sel = document.getElementById("profile-delete-select");
       const btn = document.getElementById("btn-profile-delete-post");
       const btnAll = document.getElementById("btn-profile-delete-all");
