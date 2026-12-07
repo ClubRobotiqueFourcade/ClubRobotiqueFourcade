@@ -2030,7 +2030,6 @@
           <div class="composer-actions-left">
             <button type="button" class="btn btn-sm btn-close-annonce" id="btn-close-annonce-bottom">✕ Fermer l'annonce</button>
             <button type="button" class="btn btn-sm" id="btn-clear-draft">Vider le brouillon</button>
-            <button type="button" class="btn btn-sm" id="btn-copy-actu" hidden>Copier le bloc JSON</button>
           </div>
           <div class="composer-actions-right">
             <button type="button" class="btn btn-grad" id="btn-publish-actu">Publier l'annonce</button>
@@ -2038,7 +2037,6 @@
         </div>
 
         <div class="create-feedback" id="a-feedback"></div>
-        <pre class="code-box" id="a-out" hidden></pre>
 
         <div class="preview-wrap">
           <p class="preview-label">Aperçu en direct</p>
@@ -4054,8 +4052,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const coverInput = document.getElementById("a-cover");
       const clearCoverBtn = document.getElementById("btn-clear-cover");
       const coverLabel = document.getElementById("a-cover-label");
-      const btnCopy = document.getElementById("btn-copy-actu");
-      const out = document.getElementById("a-out");
       const fb = document.getElementById("a-feedback");
 
       coverInput.addEventListener("change", async (e) => {
@@ -4079,11 +4075,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
 
       clearFileBtn.addEventListener("click", async () => {
         fileInput.value = "";
-        coverInput.value = "";
-        state.draftCoverFile = null;
-        draftCoverDataUrl = "";
-        coverLabel.textContent = "Aucune photo sélectionnée";
-        clearCoverBtn.hidden = true;
         state.draftFile = null;
         await updateDraftFileUI();
         renderActuPreview();
@@ -4104,12 +4095,15 @@ ${isDedicatedBlogView || isDraftPreview ? `
         document.getElementById("a-info-site").value = "";
         dateInput.value = getLocalToday();
         fileInput.value = "";
+        coverInput.value = "";
         state.draftFile = null;
+        state.draftCoverFile = null;
+        draftCoverDataUrl = "";
+        coverLabel.textContent = "Aucune photo sélectionnée";
+        clearCoverBtn.hidden = true;
         state.draftTags.clear();
         fb.textContent = "";
         fb.className = "create-feedback";
-        out.hidden = true;
-        btnCopy.hidden = true;
         await updateDraftFileUI();
         renderDraftTagPicker();
         renderActuPreview();
@@ -4251,12 +4245,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
         renderBlogPage();
         if (state.activeMemberPage) renderMemberPage();
 
-        const jsonStr = JSON.stringify(newPost, null, 2);
-        out.textContent = jsonStr;
-        out.hidden = false;
-        btnCopy.hidden = false;
-        btnCopy.onclick = () => navigator.clipboard?.writeText(jsonStr);
-
         const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
         fb.className = "create-feedback ok";
         fb.textContent = correctedCount
@@ -4270,7 +4258,12 @@ ${isDedicatedBlogView || isDraftPreview ? `
         document.getElementById("a-info-page").value = "";
         document.getElementById("a-info-site").value = "";
         fileInput.value = "";
+        coverInput.value = "";
         state.draftFile = null;
+        state.draftCoverFile = null;
+        draftCoverDataUrl = "";
+        coverLabel.textContent = "Aucune photo sélectionnée";
+        clearCoverBtn.hidden = true;
         state.draftTags.clear();
         await updateDraftFileUI();
         renderDraftTagPicker();
