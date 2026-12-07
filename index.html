@@ -1890,15 +1890,7 @@
               <span>Points blancs spatiaux</span>
             </label>
           </div>
-          <div>
-            <label for="opt-files">Fichiers joints</label>
-            <label class="check-row">
-              <input type="checkbox" id="opt-files" checked />
-              <span>Afficher les fichiers</span>
-            </label>
-          </div>
-          <div>
-            <label for="opt-font">Taille du texte</label>
+          <div><label for="opt-font">Taille du texte</label>
             <select id="opt-font">
               <option value="0.95">Compacte</option>
               <option value="1" selected>Normale</option>
@@ -1909,6 +1901,7 @@
         <div>
           <label for="opt-glow">Lueur cosmique violette (<span id="glow-val">100%</span>)</label>
           <input type="range" id="opt-glow" min="25" max="150" value="100" />
+        <div class="theme-settings"><label for="opt-theme">Thème de l’interface</label><select id="opt-theme"><option value="violet">Violet cosmique</option><option value="blue">Bleu nuit</option><option value="light">Clair</option></select><p class="field-hint">Le thème est enregistré automatiquement sur cet appareil.</p></div>
         </div>
       </section>
 
@@ -1924,10 +1917,10 @@
         <div class="composer-stack">
           <div class="composer-step">
             <div class="step-header">
-              <span class="step-label"><span class="step-num">1</span>Membre, date &amp; fichier joint</span>
+              <span class="step-label"><span class="step-num">1</span>Membre &amp; date</span>
               <span class="field-hint">Champs requis : Membre, Sujet, Contenu + 1 à 5 tags</span>
             </div>
-            <div class="grid-3" style="margin-bottom: 0;">
+            <div class="grid-2" style="margin-bottom: 0;">
               <div>
                 <label for="a-membre">Membre *</label>
                 <input id="a-membre" type="text" placeholder="Ex. Tony" />
@@ -1936,15 +1929,7 @@
                 <label for="a-date">Date de publication</label>
                 <input id="a-date" type="date" />
               </div>
-              <div>
-                <label for="a-file">Fichier joint (optionnel)</label>
-                <input id="a-file" type="file" />
-                <div class="file-meta-row" id="a-file-meta">
-                  <span class="file-meta-name" id="a-file-label">Aucun fichier sélectionné</span>
-                  <button type="button" class="link-clear" id="btn-clear-file" hidden>Retirer</button>
-                </div>
-              </div>
-            </div>
+
           </div>
 
           <div class="composer-step">
@@ -2154,7 +2139,6 @@
     }
 
     const sessionBlobUrls = new Map();
-    let draftDataUrl = "";
     let draftCoverDataUrl = "";
     let lastFileStatusMessage = "";
 
@@ -2438,12 +2422,10 @@
       customTagPool: new Set(),
       openInfoForms: new Set(),
       highlightedPostId: null,
-      draftFile: null,
       draftCoverFile: null,
       autoSpellEnabled: true,
       trailEnabled: true,
       starsEnabled: true,
-      showFiles: true,
       mouseX: -9999,
       mouseY: -9999,
       mouseActive: false
@@ -3082,7 +3064,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
           `}
           ${infosHTML}
           ${tagsHTML}
-          <div class="post-bot ${state.showFiles ? "" : "hide-files"}">
+          <div class="post-bot">
             <span>${tags.length} tag(s) • ${infos.length} info(s)</span>
             ${footerRightHTML}
           </div>
@@ -3145,25 +3127,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       });
     }
 
-    async function updateDraftFileUI() {
-      const labelEl = document.getElementById("a-file-label");
-      const clearBtn = document.getElementById("btn-clear-file");
-      revokeBlobUrl("draft");
-      draftDataUrl = "";
-
-      if (state.draftFile) {
-        const url = URL.createObjectURL(state.draftFile);
-        sessionBlobUrls.set("draft", url);
-        draftDataUrl = await readFileAsDataUrl(state.draftFile);
-        const sz = formatFileSize(state.draftFile.size);
-        labelEl.textContent = sz ? `${state.draftFile.name} (${sz})` : state.draftFile.name;
-        clearBtn.hidden = false;
-      } else {
-        labelEl.textContent = "Aucun fichier sélectionné";
-        clearBtn.hidden = true;
-      }
-    }
-
     function readActuDraft() {
       const membre = formatReadableLine(document.getElementById("a-membre").value).text || state.profileName || "Membre";
       const date = document.getElementById("a-date").value || getLocalToday();
@@ -3175,14 +3138,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const site = normalizeExternalSite(document.getElementById("a-info-site").value);
       const texte = formatReadableMultiline(document.getElementById("a-texte").value).text || "Aperçu de votre annonce...";
       const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
-      const fichier = state.draftFile
-        ? {
-            nom: state.draftFile.name,
-            taille: state.draftFile.size,
-            type: state.draftFile.type || "application/octet-stream",
-            dataUrl: draftDataUrl
-          }
-        : "";
 
       return {
         id: "preview",
@@ -3193,7 +3148,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
         tags,
         texte,
         coverImage: draftCoverDataUrl || "",
-        fichier,
         infos
       };
     }
@@ -3889,7 +3843,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const spellChk = document.getElementById("opt-spell");
       const trailChk = document.getElementById("opt-trail");
       const starsChk = document.getElementById("opt-stars");
-      const filesChk = document.getElementById("opt-files");
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
       const themeSelect = document.getElementById("opt-theme");
@@ -3912,12 +3865,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       };
       trailChk.onchange = (e) => { state.trailEnabled = e.target.checked; };
       starsChk.onchange = (e) => { state.starsEnabled = e.target.checked; };
-      filesChk.onchange = (e) => {
-        state.showFiles = e.target.checked;
-        renderFeed();
-        renderBlogPage();
-        renderActuPreview();
-      };
       fontSel.onchange = (e) => { document.documentElement.style.setProperty("--font-scale", e.target.value); };
       glowRange.oninput = (e) => {
         const pct = Number(e.target.value);
@@ -4059,7 +4006,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       renderDraftTagPicker();
       renderActuPreview();
 
-      const fileInput = document.getElementById("a-file");
       const clearFileBtn = document.getElementById("btn-clear-file");
       const coverInput = document.getElementById("a-cover");
       const clearCoverBtn = document.getElementById("btn-clear-cover");
@@ -4078,19 +4024,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       });
       clearCoverBtn.addEventListener("click", () => { coverInput.value = ""; state.draftCoverFile = null; draftCoverDataUrl = ""; coverLabel.textContent = "Aucune photo sélectionnée"; clearCoverBtn.hidden = true; renderActuPreview(); });
 
-      fileInput.addEventListener("change", async (e) => {
-        const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
-        state.draftFile = f;
-        await updateDraftFileUI();
-        renderActuPreview();
-      });
-
-      clearFileBtn.addEventListener("click", async () => {
-        fileInput.value = "";
-        state.draftFile = null;
-        await updateDraftFileUI();
-        renderActuPreview();
-      });
 
       ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-info-page", "a-info-site", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
@@ -4106,9 +4039,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         document.getElementById("a-info-page").value = "";
         document.getElementById("a-info-site").value = "";
         dateInput.value = getLocalToday();
-        fileInput.value = "";
         coverInput.value = "";
-        state.draftFile = null;
         state.draftCoverFile = null;
         draftCoverDataUrl = "";
         coverLabel.textContent = "Aucune photo sélectionnée";
@@ -4116,7 +4047,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
         state.draftTags.clear();
         fb.textContent = "";
         fb.className = "create-feedback";
-        await updateDraftFileUI();
         renderDraftTagPicker();
         renderActuPreview();
       };
@@ -4205,21 +4135,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
         }
 
         const newId = `actu-${Date.now()}`;
-        let fichierData = "";
-        if (state.draftFile) {
-          if (!draftDataUrl) {
-            draftDataUrl = await readFileAsDataUrl(state.draftFile);
-          }
-          const blobUrl = URL.createObjectURL(state.draftFile);
-          sessionBlobUrls.set(newId, blobUrl);
-          fichierData = {
-            nom: state.draftFile.name,
-            taille: state.draftFile.size,
-            type: state.draftFile.type || "application/octet-stream",
-            dataUrl: draftDataUrl
-          };
-        }
-
         const coverImage = draftCoverDataUrl || (state.draftCoverFile ? await readFileAsDataUrl(state.draftCoverFile) : "");
         if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
         const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
@@ -4233,7 +4148,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
           tags,
           texte,
           coverImage,
-          fichier: fichierData,
+
           infos
         };
 
@@ -4267,15 +4182,12 @@ ${isDedicatedBlogView || isDraftPreview ? `
         document.getElementById("a-info").value = "";
         document.getElementById("a-info-page").value = "";
         document.getElementById("a-info-site").value = "";
-        fileInput.value = "";
         coverInput.value = "";
-        state.draftFile = null;
         state.draftCoverFile = null;
         draftCoverDataUrl = "";
         coverLabel.textContent = "Aucune photo sélectionnée";
         clearCoverBtn.hidden = true;
         state.draftTags.clear();
-        await updateDraftFileUI();
         renderDraftTagPicker();
         renderActuPreview();
       };
