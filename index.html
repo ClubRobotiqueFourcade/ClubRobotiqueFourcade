@@ -2531,32 +2531,9 @@
       const fileInfo = getPostFileInfo(post, false);
       let siteUrl = "";
 
-      const galleryHTML = Array.isArray(post.gallery) && post.gallery.length
-        ? `
-          <section class="robotics-article-gallery" aria-label="Dossier photo robotique">
-            <div class="robotics-gallery-intro">
-              <span class="article-preview-label">DOSSIER DU CLUB</span>
-              <h2>Les étapes de fabrication</h2>
-              <p>Découvrez les grandes étapes qui permettent de donner vie à un robot.</p>
-            </div>
-            ${post.gallery.map((item) => `
-              <article class="robotics-gallery-item">
-                <img src="${esc(item.image)}" alt="${esc(item.alt || item.heading || "Photo robotique")}" loading="lazy">
-                <div class="robotics-gallery-copy">
-                  <h3>${esc(item.heading || "")}</h3>
-                  <p>${esc(item.text || "")}</p>
-                  ${item.caption ? `<p class="robotics-gallery-caption">${esc(item.caption)}</p>` : ""}
-                </div>
-              </article>
-            `).join("")}
-            <div class="robotics-article-conclusion">
-              <h3>La robotique, un travail d'équipe</h3>
-              <p>Imaginer, construire, programmer, tester et recommencer : c'est cette démarche collective qui fait progresser chaque projet. À bientôt dans l'atelier !</p>
-            </div>
-          </section>
-        `
-        : "";
-      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() }) + galleryHTML;lSite(inf?.site);
+      if (Array.isArray(post.infos)) {
+        for (const inf of post.infos) {
+          const candidate = normalizeExternalSite(inf?.site);
           if (candidate) {
             siteUrl = candidate;
             break;
@@ -2640,7 +2617,32 @@
         extraBtn.hidden = true;
       }
 
-      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() });
+      const galleryHTML = Array.isArray(post.gallery) && post.gallery.length
+        ? `
+          <section class="robotics-article-gallery" aria-label="Dossier photo robotique">
+            <div class="robotics-gallery-intro">
+              <span class="article-preview-label">DOSSIER DU CLUB</span>
+              <h2>Les étapes de fabrication</h2>
+              <p>Découvrez les grandes étapes qui permettent de donner vie à un robot.</p>
+            </div>
+            ${post.gallery.map((item) => `
+              <article class="robotics-gallery-item">
+                <img src="${esc(item.image)}" alt="${esc(item.alt || item.heading || "Photo robotique")}" loading="lazy">
+                <div class="robotics-gallery-copy">
+                  <h3>${esc(item.heading || "")}</h3>
+                  <p>${esc(item.text || "")}</p>
+                  ${item.caption ? `<p class="robotics-gallery-caption">${esc(item.caption)}</p>` : ""}
+                </div>
+              </article>
+            `).join("")}
+            <div class="robotics-article-conclusion">
+              <h3>La robotique, un travail d'équipe</h3>
+              <p>Imaginer, construire, programmer, tester et recommencer : c'est cette démarche collective qui fait progresser chaque projet. À bientôt dans l'atelier !</p>
+            </div>
+          </section>
+        `
+        : "";
+      bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() }) + galleryHTML;
       bindFeedOrPageEvents(bodyEl);
     }
 
