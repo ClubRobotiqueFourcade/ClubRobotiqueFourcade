@@ -3892,6 +3892,18 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const filesChk = document.getElementById("opt-files");
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
+      const themeSelect = document.getElementById("opt-theme");
+      const applyTheme = (theme) => {
+        const allowed = ["violet", "blue", "light"];
+        const selected = allowed.includes(theme) ? theme : "violet";
+        document.documentElement.dataset.theme = selected;
+        themeSelect.value = selected;
+        try { localStorage.setItem("crof_theme_v1", selected); } catch {}
+      };
+      let savedTheme = "violet";
+      try { savedTheme = localStorage.getItem("crof_theme_v1") || "violet"; } catch {}
+      applyTheme(savedTheme);
+      themeSelect.onchange = (e) => applyTheme(e.target.value);
       const glowVal = document.getElementById("glow-val");
 
       spellChk.onchange = (e) => {
