@@ -23,14 +23,17 @@
 <body>
   <main class="card">
     <h1>Connexion CROF</h1>
-    <p>Entre ton pseudo et ton mot de passe.</p>
+    <p>Connecte-toi ou crée ton compte pour rejoindre les membres du club.</p>
 
     <form id="login-form">
-      <label for="pseudo">Pseudo</label>
-      <input id="pseudo" type="text" autocomplete="username" required />
+      <label for="email">Adresse e-mail</label>
+      <input id="email" type="email" autocomplete="email" required />
+
+      <label for="pseudo">Pseudo (pour la création du compte)</label>
+      <input id="pseudo" type="text" autocomplete="username" minlength="3" maxlength="24" />
 
       <label for="password">Mot de passe</label>
-      <input id="password" type="password" autocomplete="current-password" required />
+      <input id="password" type="password" autocomplete="current-password" minlength="8" required />
 
       <div class="actions">
         <button type="submit">Se connecter</button>
@@ -38,88 +41,83 @@
       </div>
     </form>
 
-    <p id="message" role="status"></p>
+    <p id="message" role="status" aria-live="polite"></p>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const STORAGE_KEY = "crof_demo_accounts_v1";
+    const supabaseClient = window.supabase.createClient(
+      "https://dbinjblyliqhvwxzitbq.supabase.co",
+      "sb_publishable__EpTmaj0rtsvZ00p8m-G7w_-fC7TqrC"
+    );
     const SESSION_KEY = "crof_demo_session_v1";
+    const message = document.getElementById("message");
 
-    async function hashPassword(password) {
-      const bytes = new TextEncoder().encode(password);
-      const digest = await crypto.subtle.digest("SHA-256", bytes);
-      return Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, "0")).join("");
+    function showMessage(text, isError = true) {
+      message.textContent = text;
+      message.style.color = isError ? "#fca5a5" : "#86efac";
     }
 
-    function readAccounts() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-      } catch {
-        return {};
-      }
-    }
-
-    function saveAccounts(accounts) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
-    }
-
-    function normalizePseudo(value) {
-      return value.trim().toLowerCase();
+    function finishLogin(user) {
+      const pseudo = user?.user_metadata?.username || user?.email || "Membre";
+      sessionStorage.setItem(SESSION_KEY, pseudo);
+      window.location.href = "index.html";
     }
 
     document.getElementById("login-form").addEventListener("submit", async (event) => {
       event.preventDefault();
-      const pseudo = normalizePseudo(document.getElementById("pseudo").value);
+      showMessage("Connexion en cours…", false);
+      const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
-      const message = document.getElementById("message");
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
 
-      if (!pseudo || !password) {
-        message.textContent = "Remplis le pseudo et le mot de passe.";
+      if (error) {
+        showMessage(error.message);
         return;
       }
-
-      const accounts = readAccounts();
-      const storedHash = accounts[pseudo];
-
-      if (!storedHash || storedHash !== await hashPassword(password)) {
-        message.textContent = "Pseudo ou mot de passe incorrect.";
-        return;
-      }
-
-      sessionStorage.setItem(SESSION_KEY, pseudo);
-      window.location.href = "index.html";
+      finishLogin(data.user);
     });
 
     document.getElementById("create-account").addEventListener("click", async () => {
-      const pseudo = normalizePseudo(document.getElementById("pseudo").value);
+      const email = document.getElementById("email").value.trim();
+      const pseudo = document.getElementById("pseudo").value.trim();
       const password = document.getElementById("password").value;
-      const message = document.getElementById("message");
 
-      if (pseudo.length < 3) {
-        message.textContent = "Le pseudo doit contenir au moins 3 caractères.";
+      if (!email || !email.includes("@")) {
+        showMessage("Saisis une adresse e-mail valide.");
+        return;
+      }
+      if (pseudo.length < 3 || pseudo.length > 24) {
+        showMessage("Le pseudo doit contenir entre 3 et 24 caractères.");
+        return;
+      }
+      if (password.length < 8) {
+        showMessage("Le mot de passe doit contenir au moins 8 caractères.");
         return;
       }
 
-      if (password.length < 6) {
-        message.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
+      showMessage("Création du compte…", false);
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { username: pseudo } }
+      });
+
+      if (error) {
+        showMessage(error.message);
         return;
       }
-
-      const accounts = readAccounts();
-      if (accounts[pseudo]) {
-        message.textContent = "Ce pseudo existe déjà.";
-        return;
+      if (data.session && data.user) {
+        finishLogin(data.user);
+      } else {
+        showMessage("Compte créé. Vérifie ton e-mail pour confirmer l'inscription, puis connecte-toi.", false);
       }
-
-      accounts[pseudo] = await hashPassword(password);
-      saveAccounts(accounts);
-      sessionStorage.setItem(SESSION_KEY, pseudo);
-      window.location.href = "index.html";
     });
 
-    if (sessionStorage.getItem(SESSION_KEY)) {
-      window.location.replace("index.html");
-    }
+    (async () => {
+      const { data } = await supabaseClient.auth.getSession();
+      if (data.session?.user) finishLogin(data.session.user);
+    })();
   </script>
 </body>
 </html>
