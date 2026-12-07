@@ -1,4 +1,4 @@
--- À exécuter UNE FOIS, après publication du nouveau code et sauvegarde des articles locaux.
+-- À exécuter UNE FOIS, avant le déploiement du nouveau code. Conserver les données locales.
 -- Arrêt volontaire si la table existe déjà : aucune table existante n'est modifiée.
 begin;
 create table public.posts (
