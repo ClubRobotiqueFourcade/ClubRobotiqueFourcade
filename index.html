@@ -2895,17 +2895,17 @@
     }
 
     function buildOneSentenceSummary(post) {
-      const source = String(post?.sujet || post?.texte || post?.titre || "")
+      const source = String(post?.texte || post?.sujet || post?.titre || "")
+        .replace(/<[^>]*>/g, " ")
         .replace(/\s+/g, " ")
         .trim();
-      if (!source) return "Article du club robotique sans résumé disponible.";
-      const firstSentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
-      const clean = firstSentence.length > 150
-        ? firstSentence.slice(0, 147).trimEnd() + "…"
-        : firstSentence;
-      return /[.!?…]$/.test(clean) ? clean : clean + ".";
+      if (!source) return "Découvrez les projets et les actualités de notre club robotique.";
+      let sentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
+      sentence = sentence.charAt(0).toLocaleUpperCase("fr") + sentence.slice(1);
+      if (!/[.!?…]$/.test(sentence)) sentence += ".";
+      if (sentence.length > 155) sentence = sentence.slice(0, 151).trimEnd().replace(/[ ,;:]+$/, "") + "…";
+      return sentence;
     }
-
     // Crée une illustration SVG originale, indépendante de la photo ou du fichier joint.
     function buildArticleThumbnail(post) {
       const source = [post?.titre, post?.sujet, post?.texte, ...(Array.isArray(post?.tags) ? post.tags : [])]
@@ -2984,7 +2984,7 @@
         : "";
 
       const blogActionBtn = interactive && !isDedicatedBlogView
-        ? `<button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">Ouvrir le blog</button>`
+        ? `<button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">Lire l’article complet →</button>`
         : "";
 
       const footerRightHTML = interactive
@@ -3039,7 +3039,7 @@
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" src="${esc(p.coverImage || thumbnailSrc)}" alt="Photo de présentation : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(p.coverImage || thumbnailSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy">
         <div class="article-preview-copy">
           <span class="article-preview-label">EN UNE PHRASE</span>
           <p class="article-preview-summary">${esc(summaryLine)}</p>
@@ -3066,8 +3066,12 @@ const summaryLine = buildOneSentenceSummary(p);
           </div>
           ${photoHTML}
           ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
-${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
-          <p class="post-body">${esc(p.texte)}</p>
+${isDedicatedBlogView || isDraftPreview ? `
+            ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
+            <p class="post-body">${esc(p.texte)}</p>
+          ` : `
+            <button type="button" class="btn btn-sm btn-open-blog article-read-more" data-id="${esc(p.id)}">Lire l’article complet →</button>
+          `}
           ${infosHTML}
           ${tagsHTML}
           <div class="post-bot ${state.showFiles ? "" : "hide-files"}">
