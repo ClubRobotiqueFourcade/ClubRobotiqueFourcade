@@ -2096,7 +2096,33 @@
       }
     }
 
-    const POSTS = loadInitialPosts();
+    const DEFAULT_POSTS = [
+  {
+    id: "robot-rover-crof",
+    date: "2026-12-07",
+    titre: "À la découverte du rover robotisé",
+    sujet: "Comment un robot mobile peut-il se déplacer et éviter les obstacles ?",
+    membre: "Club Robotique Fourcade",
+    tags: ["robotique", "rover", "capteurs"],
+    texte: `Au club, nous découvrons comment fonctionne un rover, un petit robot conçu pour se déplacer sur différents terrains.
+
+Ses moteurs font tourner les roues. Des capteurs mesurent la distance avec les objets autour de lui. Le programme utilise ensuite ces informations pour décider s’il doit avancer, tourner ou s’arrêter.
+
+Construire un rover permet de réunir plusieurs domaines passionnants : mécanique, électronique et programmation. La prochaine étape consiste à tester ses déplacements et à améliorer son comportement face aux obstacles.
+
+C’est un beau défi d’équipe : chaque essai nous aide à mieux comprendre comment rendre un robot plus précis et plus autonome !`,
+    photo: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1200&q=85",
+    fichier: "",
+    infos: []
+  }
+];
+
+const POSTS = [
+  ...DEFAULT_POSTS,
+  ...loadInitialPosts().filter(
+    post => !DEFAULT_POSTS.some(defaultPost => String(defaultPost.id) === String(post.id))
+  )
+];
 
     function savePosts() {
       try {
@@ -2817,7 +2843,20 @@
         `
         : "";
 
-      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
+const photoUrl =
+  typeof p.photo === "string" && /^https:\/\/images\.unsplash\.com\//.test(p.photo)
+    ? p.photo
+    : "";
+const photoHTML = photoUrl
+  ? `<figure class="post-photo">
+       <img
+         src="${esc(photoUrl)}"
+         alt="Illustration d’un robot mobile de type rover"
+         loading="lazy"
+       >
+       <figcaption>Illustration d’un rover robotisé — photo Unsplash.</figcaption>
+     </figure>`
+  : "";      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
 
       return `
         <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive && !isDedicatedBlogView ? "true" : "false"}">
@@ -2838,7 +2877,7 @@
             </span>
           </div>
           ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
-          ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
+          ${p.sujet ? ${photoHTML}`<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
           ${tagsHTML}
