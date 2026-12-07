@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<script>
+  if (!sessionStorage.getItem("crof_demo_session_v1")) {
+    window.location.replace("login.html");
+  }
+</script><head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CROF-ClubRobotiqueFourcade — Annonces &amp; Blog</title>
@@ -1677,7 +1681,54 @@
     .hidden-during-blog-view {
       display: none !important;
     }
-  </style>
+  .post-photo img {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  max-height: 340px;
+  height: auto;
+  object-fit: cover;
+}
+    /* Miniature originale et résumé en une phrase pour chaque article */
+    .article-preview {
+      display: grid;
+      grid-template-columns: minmax(112px, 190px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      margin: 14px 0;
+      padding: 12px;
+      border: 1px solid rgba(192, 132, 252, .28);
+      border-radius: 15px;
+      background: rgba(10, 5, 24, .58);
+    }
+    .article-thumbnail {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
+    }
+    .article-preview-copy { min-width: 0; }
+    .article-preview-label {
+      display: inline-block;
+      margin-bottom: 6px;
+      color: #e9d5ff;
+      font-size: .68rem;
+      font-weight: 800;
+      letter-spacing: .13em;
+    }
+    .article-preview-summary {
+      margin: 0;
+      color: #fff;
+      font-size: .94rem;
+      line-height: 1.55;
+    }
+    @media (max-width: 560px) {
+      .article-preview { grid-template-columns: 1fr; gap: 10px; }
+      .article-thumbnail { max-height: 190px; }
+    }
+</style>
 </head>
 <body>
   <div class="bg-nebula" aria-hidden="true"></div>
@@ -2018,7 +2069,42 @@
     </div>
   </div>
 
-  <script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const supabaseClient = window.supabase.createClient(
+    "https://dbinjblyliqhvwxzitbq.supabase.co",
+    "sb_publishable__EpTmaj0rtsvZ00p8m-G7w_-fC7TqrC"
+  );
+
+    let registeredMembers = [];
+
+    async function loadRegisteredMembers() {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("username")
+        .order("username", { ascending: true });
+
+      if (error) {
+        console.error("Impossible de charger la liste des membres :", error.message);
+        return;
+      }
+
+      registeredMembers = (data || [])
+        .map((profile) => String(profile.username || "").trim())
+        .filter(Boolean);
+      renderSidebarLists();
+    }
+
+    function subscribeToMemberChanges() {
+      supabaseClient
+        .channel("profiles-sidebar-live")
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "profiles"
+        }, loadRegisteredMembers)
+        .subscribe();
+    }
     const STORAGE_KEY = "crf_annonces_v1";
     const PROFILE_KEY = "crf_profil_v1";
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
@@ -2726,6 +2812,57 @@
       }
     }
 
+    function buildOneSentenceSummary(post) {
+      const source = String(post?.sujet || post?.texte || post?.titre || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!source) return "Article du club robotique sans résumé disponible.";
+      const firstSentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
+      const clean = firstSentence.length > 150
+        ? firstSentence.slice(0, 147).trimEnd() + "…"
+        : firstSentence;
+      return /[.!?…]$/.test(clean) ? clean : clean + ".";
+    }
+
+    // Crée une illustration SVG originale, indépendante de la photo ou du fichier joint.
+    function buildArticleThumbnail(post) {
+      const source = [post?.titre, post?.sujet, post?.texte, ...(Array.isArray(post?.tags) ? post.tags : [])]
+        .filter(Boolean).join(" ").toLowerCase();
+      const themes = [
+        { keys: ["electron", "circuit", "capteur", "carte", "alim"], label: "ÉLECTRONIQUE", a: "#06b6d4", b: "#2563eb", icon: "circuit" },
+        { keys: ["cao", "3d", "piece", "chassis", "impression"], label: "CONCEPTION 3D", a: "#a78bfa", b: "#7c3aed", icon: "cube" },
+        { keys: ["competition", "cdfr", "coupe", "match", "defi"], label: "COMPÉTITION", a: "#f97316", b: "#db2777", icon: "star" },
+        { keys: ["code", "programm", "logiciel", "python", "arduino"], label: "PROGRAMMATION", a: "#22c55e", b: "#0f766e", icon: "code" }
+      ];
+      const theme = themes.find((item) => item.keys.some((key) => source.includes(key))) ||
+        { label: "ROBOTIQUE", a: "#a855f7", b: "#2563eb", icon: "robot" };
+      let hash = 0;
+      for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) >>> 0;
+      const shift = hash % 36;
+      const dots = Array.from({ length: 12 }, (_, i) => {
+        const x = 18 + ((i * 37 + shift) % 284);
+        const y = 16 + ((i * 23 + shift * 3) % 148);
+        return `<circle cx="${x}" cy="${y}" r="${i % 3 === 0 ? 2.4 : 1.4}" fill="white" opacity=".42"/>`;
+      }).join("");
+      const icon = theme.icon === "circuit"
+        ? '<path d="M112 76h22l12-12h22m-56 34h35l13 13h24m-72-1h-17l-12 12H70" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/><circle cx="170" cy="64" r="5" fill="white"/><circle cx="184" cy="111" r="5" fill="white"/>'
+        : theme.icon === "cube"
+        ? '<path d="m150 49 42 23v48l-42 24-42-24V72z M108 72l42 24 42-24M150 96v48" fill="none" stroke="white" stroke-width="5" stroke-linejoin="round"/>'
+        : theme.icon === "star"
+        ? '<path d="m150 42 14 29 32 5-23 22 6 32-29-15-29 15 6-32-23-22 32-5z" fill="none" stroke="white" stroke-width="5" stroke-linejoin="round"/>'
+        : theme.icon === "code"
+        ? '<path d="m130 62-27 28 27 28m40-56 27 28-27 28m-8-69-24 82" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<rect x="113" y="58" width="74" height="62" rx="18" fill="none" stroke="white" stroke-width="5"/><path d="M150 43v15m-18 25h1m34 0h1m-28 18h20m-47-21h-9m92 0h9" stroke="white" stroke-width="5" stroke-linecap="round"/>';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${theme.a}"/><stop offset="1" stop-color="${theme.b}"/></linearGradient><radialGradient id="glow"><stop stop-color="white" stop-opacity=".28"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient></defs>
+        <rect width="320" height="180" rx="18" fill="url(#g)"/><circle cx="255" cy="35" r="105" fill="url(#glow)"/>
+        <path d="M0 145 95 75l56 42 72-58 97 71v50H0z" fill="#08051b" opacity=".18"/>
+        ${dots}${icon}<text x="18" y="161" fill="white" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">${theme.label}</text>
+        <path d="M18 170h284" stroke="white" stroke-opacity=".45" stroke-width="2"/>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
@@ -2817,7 +2954,15 @@
         `
         : "";
 
-      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
+const summaryLine = buildOneSentenceSummary(p);
+      const thumbnailSrc = buildArticleThumbnail(p);
+      const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
+        <img class="article-thumbnail" src="${thumbnailSrc}" alt="Miniature illustrée : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy">
+        <div class="article-preview-copy">
+          <span class="article-preview-label">EN UNE PHRASE</span>
+          <p class="article-preview-summary">${esc(summaryLine)}</p>
+        </div>
+      </section>`;      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
 
       return `
         <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive && !isDedicatedBlogView ? "true" : "false"}">
@@ -2837,8 +2982,9 @@
               <span>${esc(formatDateFR(p.date))}</span>
             </span>
           </div>
+          ${photoHTML}
           ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
-          ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
+${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
           ${tagsHTML}
@@ -3303,7 +3449,7 @@
     }
 
     function getAllMembers() {
-      const set = new Set();
+      const set = new Set(registeredMembers);
       for (const p of POSTS) {
         const m = getMembre(p);
         if (m) set.add(m);
@@ -3674,6 +3820,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+      loadRegisteredMembers();
+      subscribeToMemberChanges();
       initSpaceStars();
       initCursorVFX();
       initSettings();
