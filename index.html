@@ -1810,6 +1810,41 @@ html[data-theme="blue"] .profile-mini-box,html[data-theme="blue"] .side-link-ite
 .theme-settings select{width:100%;margin-top:8px;padding:11px 12px;border-radius:11px}
 .theme-settings label{font-weight:800}
 
+
+/* CROF sidebar - composition et composants réellement présents */
+.app-shell{grid-template-columns:290px minmax(0,1fr);gap:22px;max-width:1320px}
+.sidebar{position:sticky;top:14px;padding:18px 15px 16px;border-radius:24px;border:1px solid var(--border-strong);background:linear-gradient(155deg,var(--card-elev),var(--card));box-shadow:0 22px 60px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.09);overflow:hidden}
+.sidebar:before{content:"";position:absolute;top:0;left:16px;right:16px;height:4px;border-radius:0 0 9px 9px;background:linear-gradient(90deg,#8b5cf6,#d946ef,#38bdf8)}
+.side-top-pill{display:flex;width:100%;justify-content:center;align-items:center;margin:5px 0 17px;padding:13px;border-radius:15px;font-size:1rem;font-weight:800;letter-spacing:.08em;color:var(--text);background:linear-gradient(110deg,var(--accent-soft),rgba(217,70,239,.12));border:1px solid var(--border)}
+.acc-group{padding:11px 0;border-top:1px solid var(--border)}
+.acc-group:first-of-type{border-top:0;padding-top:0}
+.acc-toggle{width:100%;padding:12px 13px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text);font-size:.94rem;font-weight:800}
+.acc-toggle:hover{background:var(--accent-soft);border-color:var(--border)}
+.acc-body{display:flex;flex-direction:column;gap:10px;padding:10px 4px 5px}
+.profile-mini-box{padding:15px;border:1px solid var(--border);border-radius:17px;background:var(--accent-soft);color:var(--muted)}
+.profile-mini-name{font-size:1rem;font-weight:800;color:var(--text)}
+.profile-mini-sub{color:var(--dim)}
+.profile-mini-edit input,.profile-delete-row select{min-width:0;width:100%;border-radius:10px}
+.profile-mini-edit .btn,.profile-delete-box .btn{border-radius:10px}
+.profile-delete-box{margin-top:13px;padding-top:12px;border-top:1px solid var(--border)}
+.side-link-item,.side-blog-card{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);transition:transform .18s,border-color .18s,background .18s}
+.side-link-item:hover,.side-blog-card:hover{transform:translateY(-2px);border-color:var(--border-strong);background:var(--card-hover)}
+.theme-settings{margin-top:16px;padding:15px;border:1px solid var(--border);border-radius:17px;background:var(--card)}
+.theme-settings-title{font-weight:800;font-size:.95rem;margin-bottom:12px;color:var(--text)}
+.theme-choice-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.theme-choice{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card-elev);color:var(--text);text-align:left;cursor:pointer;font:600 .85rem inherit;transition:.18s}
+.theme-choice:hover{border-color:var(--border-strong);transform:translateX(2px)}
+.theme-choice[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:var(--accent-soft)}
+.theme-swatch{width:25px;height:25px;flex:0 0 25px;border-radius:8px;border:1px solid rgba(255,255,255,.28)}
+.violet-swatch{background:linear-gradient(135deg,#170b32,#a855f7,#ec4899)}
+.blue-swatch{background:linear-gradient(135deg,#06101f,#2563eb,#22d3ee)}
+.light-swatch{background:linear-gradient(135deg,#fff,#e0e7ff,#a78bfa)}
+.theme-choice-check{margin-left:auto;opacity:0;color:var(--accent);font-weight:900}
+.theme-choice[aria-pressed="true"] .theme-choice-check{opacity:1}
+html[data-theme="light"] .sidebar,html[data-theme="light"] .profile-mini-box,html[data-theme="light"] .side-link-item,html[data-theme="light"] .side-blog-card{color:var(--text)}
+html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
+@media(max-width:900px){.app-shell{grid-template-columns:1fr}.sidebar{position:relative;top:auto}}
+
 </style>
 </head>
 <body>
@@ -1968,7 +2003,15 @@ html[data-theme="blue"] .profile-mini-box,html[data-theme="blue"] .side-link-ite
           <label for="opt-glow">Lueur cosmique violette (<span id="glow-val">100%</span>)</label>
           <input type="range" id="opt-glow" min="25" max="150" value="100" />
         </div>
-        <div class="theme-settings"><label for="opt-theme">Thème de l’interface</label><select id="opt-theme"><option value="violet">Violet cosmique</option><option value="blue">Bleu nuit</option><option value="light">Clair</option></select><p class="field-hint">Le thème est enregistré automatiquement sur cet appareil.</p></div>
+        <div class="theme-settings" id="theme-settings">
+          <div class="theme-settings-title">Thème de l’interface</div>
+          <div class="theme-choice-grid">
+            <button type="button" class="theme-choice" data-theme-choice="violet"><span class="theme-swatch violet-swatch"></span><span>Violet cosmique</span><span class="theme-choice-check">✓</span></button>
+            <button type="button" class="theme-choice" data-theme-choice="blue"><span class="theme-swatch blue-swatch"></span><span>Bleu nuit</span><span class="theme-choice-check">✓</span></button>
+            <button type="button" class="theme-choice" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span>Clair</span><span class="theme-choice-check">✓</span></button>
+          </div>
+          <p class="field-hint">Ton choix est sauvegardé automatiquement sur cet appareil.</p>
+        </div>
       </section>
 
       <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
@@ -3902,18 +3945,30 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const starsChk = document.getElementById("opt-stars");
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
-      const themeSelect = document.getElementById("opt-theme");
+      const themeButtons = Array.from(document.querySelectorAll("[data-theme-choice]"));
       const applyTheme = (theme, persist = true) => {
-        const allowed = ["violet", "blue", "light"];
-        const selected = allowed.includes(theme) ? theme : "violet";
-        document.documentElement.setAttribute("data-theme", selected);
-        if (themeSelect) themeSelect.value = selected;
-        if (persist) { try { localStorage.setItem("crof_theme_v1", selected); } catch (err) { console.warn("Préférence de thème non enregistrée", err); } }
+        const selected = ["violet", "blue", "light"].includes(theme) ? theme : "violet";
+        const root = document.documentElement;
+        root.setAttribute("data-theme", selected);
+        const palettes = {
+          violet: {bg:"#080414",card:"rgba(22,13,43,.92)",elev:"rgba(31,19,59,.97)",hover:"rgba(49,29,85,.98)",border:"rgba(192,132,252,.28)",strong:"rgba(216,180,254,.68)",text:"#f8fafc",muted:"#e2d9ff",dim:"#b39ddb",accent:"#a855f7",bright:"#f3e8ff",soft:"rgba(168,85,247,.18)",nebula:"radial-gradient(ellipse 75% 55% at 15% 15%,rgba(139,92,246,.30),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(217,70,239,.2),transparent 66%),linear-gradient(180deg,#080414,#100824 58%,#05020d)"},
+          blue: {bg:"#06101f",card:"rgba(10,25,48,.95)",elev:"rgba(15,35,65,.98)",hover:"rgba(23,51,88,.98)",border:"rgba(96,165,250,.3)",strong:"rgba(147,197,253,.72)",text:"#eff6ff",muted:"#c8dcf7",dim:"#91a9c8",accent:"#3b82f6",bright:"#dbeafe",soft:"rgba(59,130,246,.18)",nebula:"radial-gradient(ellipse 75% 55% at 15% 15%,rgba(37,99,235,.32),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(6,182,212,.22),transparent 66%),linear-gradient(180deg,#06101f,#0a1c35 58%,#030914)"},
+          light: {bg:"#eef2fb",card:"rgba(255,255,255,.96)",elev:"#ffffff",hover:"#f1edff",border:"rgba(100,116,139,.25)",strong:"rgba(124,58,237,.5)",text:"#172033",muted:"#39465c",dim:"#64748b",accent:"#7c3aed",bright:"#5b21b6",soft:"rgba(124,58,237,.1)",nebula:"radial-gradient(ellipse 75% 55% at 15% 15%,rgba(196,181,253,.6),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(147,197,253,.45),transparent 66%),linear-gradient(180deg,#f8f9ff,#edf2fb 58%,#e7ebf5)"}
+        };
+        const p = palettes[selected];
+        const vars = {"--bg-base":p.bg,"--card":p.card,"--card-elev":p.elev,"--card-hover":p.hover,"--border":p.border,"--border-strong":p.strong,"--text":p.text,"--muted":p.muted,"--dim":p.dim,"--accent":p.accent,"--accent-bright":p.bright,"--accent-soft":p.soft};
+        Object.entries(vars).forEach(([key,value]) => root.style.setProperty(key,value));
+        const nebula = document.querySelector(".bg-nebula");
+        if (nebula) nebula.style.background = p.nebula;
+        document.body.style.backgroundColor = p.bg;
+        document.body.style.color = p.text;
+        themeButtons.forEach(button => button.setAttribute("aria-pressed",String(button.dataset.themeChoice === selected)));
+        if (persist) { try { localStorage.setItem("crof_theme_v1",selected); } catch (err) { console.warn("Préférence thème non sauvegardée",err); } }
       };
       let savedTheme = "violet";
       try { savedTheme = localStorage.getItem("crof_theme_v1") || "violet"; } catch {}
-      applyTheme(savedTheme, false);
-      if (themeSelect) themeSelect.addEventListener("change", (e) => applyTheme(e.target.value));
+      applyTheme(savedTheme,false);
+      themeButtons.forEach(button => button.addEventListener("click",() => applyTheme(button.dataset.themeChoice)));
       const glowVal = document.getElementById("glow-val");
 
       spellChk.onchange = (e) => {
