@@ -11,7 +11,47 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <style>
+  <style>.post-summary-line {
+  margin: 0 0 12px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: rgba(168, 85, 247, 0.11);
+  border-left: 3px solid #e879f9;
+  font-size: 0.88rem;
+  font-style: italic;
+  color: #f5d0fe;
+}
+
+.post-hero-row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+  .post-hero-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.post-thumb-box {
+  width: 100%;
+  height: 82px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid rgba(216, 180, 254, 0.42);
+  background: rgba(10, 5, 24, 0.9);
+  box-shadow: 0 8px 18px -10px rgba(192, 38, 211, 0.55);
+}
+
+.post-thumb-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
     :root {
       --bg-base: #04020b;
       --violet-glow: 1;
@@ -2770,7 +2810,61 @@ const POSTS = [
       }
     }
 
-    function buildPostCardHTML(p, options = {}) {
+    function buildOneSentenceSummary(post) {
+  const source = String(post?.sujet || post?.texte || post?.titre || "").replace(/\s+/g, " ").trim();
+  if (!source) return "Article du club robotique sans résumé disponible.";
+  const firstSentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
+  const trimmed = firstSentence.length > 135 ? `${firstSentence.slice(0, 132).trim()}…` : firstSentence;
+  return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function getDistinctThumbnailSrc(post, isDraftPreview = false) {
+  const info = getPostFileInfo(post, isDraftPreview);
+  const lowerName = String(info?.name || "").toLowerCase();
+  const isImageFile = /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(lowerName);
+  if (isImageFile && info.href) {
+    return info.href;
+  }
+
+  const seedStr = `${post?.id || ""}-${post?.titre || ""}-${post?.membre || ""}`;
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
+  }
+
+  const palettes = [
+    ["#7e22ce", "#ec4899", "#fae8ff"],
+    ["#4338ca", "#a855f7", "#e0e7ff"],
+    ["#9d174d", "#c084fc", "#fce7f3"],
+    ["#5b21b6", "#38bdf8", "#f3e8ff"],
+    ["#6b21a8", "#f59e0b", "#fef3c7"],
+    ["#312e81", "#e879f9", "#f5d0fe"]
+  ];
+  const [c1, c2, fg] = palettes[hash % palettes.length];
+  const patternType = hash % 3;
+  const label = esc((post?.tags?.[0] || getMembre(post) || "CROF").slice(0, 10).toUpperCase());
+
+  const shapeSvg =
+    patternType === 0
+      ? `<circle cx="96" cy="22" r="24" fill="${c2}" fill-opacity="0.45"/><circle cx="24" cy="64" r="16" fill="${fg}" fill-opacity="0.22"/>`
+      : patternType === 1
+        ? `<polygon points="75,8 122,8 104,74 56,74" fill="${c2}" fill-opacity="0.4"/><rect x="14" y="14" width="26" height="26" rx="6" fill="${fg}" fill-opacity="0.22"/>`
+        : `<line x1="0" y1="68" x2="128" y2="12" stroke="${c2}" stroke-width="4" stroke-opacity="0.55"/><circle cx="102" cy="56" r="14" fill="${fg}" fill-opacity="0.25"/>`;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 82"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="#0b051a"/></linearGradient></defs><rect width="128" height="82" fill="url(#g)"/>${shapeSvg}<text x="12" y="46" fill="${fg}" font-family="sans-serif" font-size="13" font-weight="700">${label}</text></svg>`;
+  return<div class="post-hero-row">
+  <div class="post-thumb-box" title="Miniature de l'article">
+    <img src="${esc(thumbSrc)}" alt="Miniature : ${esc(p.titre || p.sujet || "Article")}" />
+  </div>
+  <div>
+    ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
+    ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
+    <p class="post-summary-line">Résumé : ${esc(summaryLine)}</p>
+  </div>
+</div>
+<p class="post-body">${esc(p.texte)}</p> `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}function buildPostCardHTML const summaryLine = buildOneSentenceSummary(p);
+const thumbSrc = getDistinctThumbnailSrc(p, isDraftPreview);(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
       const tags = Array.isArray(p.tags) ? p.tags : [];
