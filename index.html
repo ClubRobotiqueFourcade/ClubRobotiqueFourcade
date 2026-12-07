@@ -2025,7 +2025,14 @@
     </div>
   </div>
 
-  <script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const supabaseClient = window.supabase.createClient(
+    "https://dbinjblyliqhvwxzitbq.supabase.co/rest/v1/",
+    "sb_publishable__EpTmaj0rtsvZ00p8m-G7w_-fC7TqrC"
+  );
+
+  // Le JavaScript de ton site continue ici…<script>
     const STORAGE_KEY = "crf_annonces_v1";
     const PROFILE_KEY = "crf_profil_v1";
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
