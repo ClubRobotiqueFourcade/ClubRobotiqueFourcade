@@ -2032,11 +2032,39 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   const supabaseClient = window.supabase.createClient(
-    "https://dbinjblyliqhvwxzitbq.supabase.co/rest/v1/",
+    "https://dbinjblyliqhvwxzitbq.supabase.co",
     "sb_publishable__EpTmaj0rtsvZ00p8m-G7w_-fC7TqrC"
   );
 
-  // Le JavaScript de ton site continue ici…<script>
+    let registeredMembers = [];
+
+    async function loadRegisteredMembers() {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("username")
+        .order("username", { ascending: true });
+
+      if (error) {
+        console.error("Impossible de charger la liste des membres :", error.message);
+        return;
+      }
+
+      registeredMembers = (data || [])
+        .map((profile) => String(profile.username || "").trim())
+        .filter(Boolean);
+      renderSidebarLists();
+    }
+
+    function subscribeToMemberChanges() {
+      supabaseClient
+        .channel("profiles-sidebar-live")
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "profiles"
+        }, loadRegisteredMembers)
+        .subscribe();
+    }
     const STORAGE_KEY = "crf_annonces_v1";
     const PROFILE_KEY = "crf_profil_v1";
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
@@ -3360,7 +3388,7 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
     }
 
     function getAllMembers() {
-      const set = new Set();
+      const set = new Set(registeredMembers);
       for (const p of POSTS) {
         const m = getMembre(p);
         if (m) set.add(m);
@@ -3731,6 +3759,8 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+      loadRegisteredMembers();
+      subscribeToMemberChanges();
       initSpaceStars();
       initCursorVFX();
       initSettings();
@@ -4088,51 +4118,5 @@ ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)
       window.addEventListener("beforeunload", revokeAllBlobUrls);
     });
   </script>
-async function creerCompte(email, pseudo, motDePasse) {
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password: motDePasse,
-    options: {
-      data: { username: pseudo }
-    }
-  });
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  if (data.user && data.session) {
-    const { error: erreurProfil } = await supabaseClient
-      .from("profiles")
-      .insert({ id: data.user.id, username: pseudo });
-
-    if (erreurProfil) alert(erreurProfil.message);
-  <div class="auth-box">
-  <label for="email-inscription">Adresse e-mail</label>
-  <input id="email-inscription" type="email" placeholder="Adresse e-mail">
-
-  <label for="pseudo-inscription">Pseudo</label>
-  <input id="pseudo-inscription" type="text" placeholder="Pseudo">
-
-  <label for="mot-de-passe-inscription">Mot de passe</label>
-  <input id="mot-de-passe-inscription" type="password" placeholder="Mot de passe">
-
-  <button id="bouton-inscription" type="button">
-    Créer un compte
-  </button>
-</div>
-<script>
-document
-  .getElementById("bouton-inscription")
-  .addEventListener("click", () => {
-    creerCompte(
-      document.getElementById("email-inscription").value,
-      document.getElementById("pseudo-inscription").value,
-      document.getElementById("mot-de-passe-inscription").value
-    );
-  });
-</script>
-
-</body></body>
+</body>
 </html>
