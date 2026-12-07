@@ -3745,14 +3745,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
             return;
           }
-          openBlogSiteOrPage(card.dataset.id, { launchExternal: true });
+          window.location.href = `article.html?id=${encodeURIComponent(card.dataset.id)}`;
         };
       });
 
       container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
         titleEl.onclick = (e) => {
           e.stopPropagation();
-          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
+          window.location.href = `article.html?id=${encodeURIComponent(titleEl.dataset.openBlogTitle)}`;
         };
       });
 
@@ -3790,7 +3790,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
       container.querySelectorAll(".btn-open-blog").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          openBlogSiteOrPage(btn.dataset.id, { launchExternal: true });
+          window.location.href = `article.html?id=${encodeURIComponent(btn.dataset.id)}`;
         };
       });
 
