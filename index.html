@@ -93,11 +93,11 @@
     .app-shell {
       position: relative;
       z-index: 2;
-      max-width: 1220px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 20px 16px 64px;
       display: grid;
-      grid-template-columns: 250px minmax(0, 1fr);
+      grid-template-columns: 278px minmax(0, 1fr);
       gap: 18px;
       align-items: start;
     }
@@ -108,7 +108,7 @@
       }
     }
 
-    /* Menu latéral simple style arborescence avec flèches déroulantes */
+    /* Menu latéral à gauche */
     .sidebar {
       position: sticky;
       top: 18px;
@@ -145,7 +145,7 @@
 
     .acc-group {
       border-top: 1px solid rgba(192, 132, 252, 0.14);
-      padding: 6px 0;
+      padding: 7px 0;
     }
 
     .acc-group:first-of-type {
@@ -174,6 +174,27 @@
       color: #ffffff;
     }
 
+    .acc-toggle-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .acc-count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fae8ff;
+      background: rgba(217, 70, 239, 0.26);
+      border: 1px solid rgba(232, 121, 249, 0.42);
+    }
+
     .acc-arrow {
       font-size: 0.78rem;
       color: #e879f9;
@@ -188,8 +209,8 @@
     .acc-body {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 4px 4px 6px 8px;
+      gap: 7px;
+      padding: 6px 4px 6px 6px;
     }
 
     .acc-group.collapsed .acc-body {
@@ -289,11 +310,11 @@
 
     .side-link-item {
       width: 100%;
-      border: none;
-      background: transparent;
+      border: 1px solid transparent;
+      background: rgba(12, 6, 28, 0.45);
       color: var(--muted);
-      padding: 6px 8px;
-      border-radius: 7px;
+      padding: 7px 9px;
+      border-radius: 9px;
       text-align: left;
       font-size: 0.83rem;
       cursor: pointer;
@@ -301,39 +322,153 @@
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      transition: background-color 0.12s ease, color 0.12s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
     .side-link-item:hover {
-      background: rgba(168, 85, 247, 0.18);
+      background: rgba(168, 85, 247, 0.22);
+      border-color: rgba(216, 180, 254, 0.38);
       color: #ffffff;
     }
 
     .side-link-item.active {
-      background: rgba(217, 70, 239, 0.24);
+      background: rgba(217, 70, 239, 0.26);
+      border-color: rgba(232, 121, 249, 0.55);
       color: #ffffff;
       font-weight: 700;
     }
 
-    .side-blog-item {
+    /* Cartes attractives pour la section Blogs & Annonces à gauche */
+    .side-blog-card {
+      width: 100%;
+      position: relative;
+      display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 1px;
+      gap: 6px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      text-align: left;
+      cursor: pointer;
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      background:
+        radial-gradient(ellipse 95% 110% at 100% 0%, rgba(217, 70, 239, 0.2), transparent 65%),
+        linear-gradient(145deg, rgba(25, 14, 54, 0.9), rgba(10, 5, 24, 0.94));
+      box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
     }
 
-    .side-blog-title {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .side-blog-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(245, 208, 254, 0.75);
+      box-shadow: 0 12px 24px -10px rgba(192, 38, 211, 0.55), 0 0 16px -4px rgba(168, 85, 247, 0.45);
+      background:
+        radial-gradient(ellipse 95% 110% at 100% 0%, rgba(232, 121, 249, 0.28), transparent 65%),
+        linear-gradient(145deg, rgba(38, 20, 80, 0.95), rgba(16, 8, 36, 0.96));
+    }
+
+    .side-blog-card.active {
+      border-color: #f0abfc;
+      box-shadow: 0 0 22px -4px rgba(217, 70, 239, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      background:
+        radial-gradient(ellipse 100% 120% at 90% 0%, rgba(217, 70, 239, 0.34), transparent 68%),
+        linear-gradient(145deg, rgba(46, 22, 94, 0.96), rgba(18, 9, 40, 0.98));
+    }
+
+    .side-blog-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
       width: 100%;
     }
 
-    .side-blog-date {
+    .side-blog-author {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(147, 51, 234, 0.45);
+      border: 1px solid rgba(216, 180, 254, 0.42);
+      max-width: 135px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .side-blog-arrow {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #f0abfc;
+      transition: transform 0.16s ease, color 0.16s ease;
+    }
+
+    .side-blog-card:hover .side-blog-arrow {
+      transform: translateX(3px);
+      color: #ffffff;
+    }
+
+    .side-blog-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .side-blog-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
       font-size: 0.7rem;
       color: var(--dim);
+    }
+
+    .side-blog-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: #fae8ff;
+      background: rgba(217, 70, 239, 0.22);
+      border: 1px solid rgba(232, 121, 249, 0.38);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 120px;
+    }
+
+    .side-empty-cta {
+      width: 100%;
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px dashed rgba(216, 180, 254, 0.42);
+      background: rgba(168, 85, 247, 0.12);
+      color: var(--accent-bright);
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .side-empty-cta:hover {
+      background: rgba(217, 70, 239, 0.24);
+      border-color: #f0abfc;
+      color: #ffffff;
     }
 
     .main-column {
@@ -1445,17 +1580,6 @@
     .ok { color: var(--ok); }
     .err { color: var(--err); }
 
-    pre.info-snippet {
-      margin: 8px 0 0;
-      padding: 9px 11px;
-      border-radius: 8px;
-      background: #05020d;
-      border: 1px solid var(--border);
-      color: #f3e8ff;
-      font-size: 0.76rem;
-      overflow-x: auto;
-    }
-
     .post-tags {
       display: flex;
       flex-wrap: wrap;
@@ -1522,7 +1646,7 @@
       border: 1px solid rgba(216, 180, 254, 0.35);
       background: rgba(126, 34, 206, 0.35);
       color: #ffffff;
-      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-family: "Space Grotesk", sans-serif;
       font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
@@ -1562,7 +1686,7 @@
   <canvas id="cursor-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
-    <!-- Menu latéral gauche simple avec flèches déroulantes -->
+    <!-- Menu latéral gauche -->
     <aside class="sidebar" aria-label="Menu latéral">
       <div class="side-top-pill">Menu CROF</div>
 
@@ -1601,7 +1725,10 @@
 
       <div class="acc-group" id="acc-membres">
         <button type="button" class="acc-toggle" data-acc-target="acc-membres" aria-expanded="true">
-          <span>Membres</span>
+          <span class="acc-toggle-left">
+            <span>Membres</span>
+            <span class="acc-count-badge" id="side-members-count">0</span>
+          </span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
         <div class="acc-body" id="side-members-list"></div>
@@ -1609,7 +1736,10 @@
 
       <div class="acc-group" id="acc-blogs">
         <button type="button" class="acc-toggle" data-acc-target="acc-blogs" aria-expanded="true">
-          <span>Blogs &amp; Annonces</span>
+          <span class="acc-toggle-left">
+            <span>Blogs &amp; Annonces</span>
+            <span class="acc-count-badge" id="side-blogs-count">0</span>
+          </span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
         </button>
         <div class="acc-body" id="side-blogs-list"></div>
@@ -1644,6 +1774,7 @@
             <p class="member-page-sub" id="blog-page-sub"></p>
           </div>
           <div class="member-page-links">
+            <button type="button" class="btn btn-sm" id="btn-reopen-blog-target" hidden>🌐 Ouvrir le site du blog</button>
             <button type="button" class="btn btn-sm btn-grad" id="btn-close-blog-page">← Retour aux blogs</button>
           </div>
         </div>
@@ -1781,7 +1912,7 @@
             </div>
             <div class="tags-bar" id="a-tag-pool" style="margin-bottom: 0;"></div>
             <div class="tag-add-row">
-              <input id="a-new-tag" type="text" placeholder="Nouveau tag (ex. robot, tests, apéro) — Entrée pour ajouter" />
+              <input id="a-new-tag" type="text" placeholder="Nouveau tag (ex. robot, tests, blog) — Entrée pour ajouter" />
               <button type="button" class="btn btn-sm" id="btn-add-tag">+ Ajouter</button>
             </div>
           </div>
@@ -1877,8 +2008,7 @@
 
         <div class="foot-bar">
           <div class="foot-actions">
-            <button type="button" class="btn" id="btn-reset">Réinitialiser</button>
-            <button type="button" class="btn btn-sm" id="btn-reset-data" title="Restaurer les annonces d'origine">Défaut</button>
+            <button type="button" class="btn" id="btn-reset">Réinitialiser les filtres</button>
           </div>
           <span id="count"></span>
         </div>
@@ -1890,7 +2020,6 @@
 
   <script>
     const STORAGE_KEY = "crf_annonces_v1";
-    const CLEARED_KEY = "crf_annonces_cleared_v1";
     const PROFILE_KEY = "crf_profil_v1";
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
 
@@ -1918,74 +2047,16 @@
       return "";
     }
 
-    const DEFAULT_POSTS = [
-      {
-        id: "1",
-        date: "2026-12-03",
-        titre: "Essais de déplacement & recalage châssis",
-        sujet: "Validation des trajectoires et réglage de l'asservissement moteur",
-        membre: "Lucas",
-        tags: [],
-        texte: "Premiers essais complets validés sur le châssis principal. Les logs de vitesse et captures sont regroupés dans l'archive.",
-        fichier: "archives/essais-01.zip",
-        infos: [
-          {
-            date: "2026-12-03",
-            membre: "Lucas",
-            detail: "Pente d'accélération réduite de 15 % pour éviter le patinage.",
-            pageNote: "Journal d'asservissement et courbes PID de Lucas.",
-            site: ""
-          },
-          {
-            date: "2026-12-03",
-            membre: "Emma",
-            detail: "Mesure batterie : 11,8 V en charge continue.",
-            pageNote: "Suivi énergie et autonomie d'Emma.",
-            site: ""
-          }
-        ]
-      },
-      {
-        id: "2",
-        date: "2026-12-02",
-        titre: "Support capteur avant — Révision v2",
-        sujet: "Conception CAO et préparation de l'impression 3D du support avant",
-        membre: "Emma",
-        tags: [],
-        texte: "Nouvelle révision du support capteur avant prête pour impression 3D avec dégagement supplémentaire pour le câblage.",
-        fichier: "archives/chassis-v2.zip",
-        infos: [
-          {
-            date: "2026-12-02",
-            membre: "Emma",
-            detail: "Impression prévue en PLA+ remplissage 35 %.",
-            pageNote: "Paramètres trancheuse et tolérances d'Emma.",
-            site: ""
-          }
-        ]
-      },
-      {
-        id: "3",
-        date: "2026-12-01",
-        titre: "Distribution d'alimentation & protections",
-        sujet: "Vérification de la carte de puissance, des masses et des fusibles",
-        membre: "Noah",
-        tags: [],
-        texte: "Contrôle continuité, masses et calibres fusibles validés sur la carte de puissance.",
-        fichier: "",
-        infos: []
-      }
-    ];
-
     const sessionBlobUrls = new Map();
     let draftDataUrl = "";
     let lastFileStatusMessage = "";
 
     function revokeBlobUrl(key) {
-      const existing = sessionBlobUrls.get(key);
+      const k = String(key ?? "");
+      const existing = sessionBlobUrls.get(k);
       if (existing) {
         URL.revokeObjectURL(existing);
-        sessionBlobUrls.delete(key);
+        sessionBlobUrls.delete(k);
       }
     }
 
@@ -1995,46 +2066,33 @@
       }
     }
 
-    function clonePosts(list) {
-      return JSON.parse(JSON.stringify(list));
-    }
-
-    function isClearedFlagSet() {
-      try {
-        return localStorage.getItem(CLEARED_KEY) === "1";
-      } catch {
-        return false;
-      }
-    }
-
-    function setClearedFlag(val) {
-      try {
-        if (val) {
-          localStorage.setItem(CLEARED_KEY, "1");
-        } else {
-          localStorage.removeItem(CLEARED_KEY);
-        }
-      } catch {
-        // Ignore
-      }
+    function sanitizeStoredPosts(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter((p) => {
+        if (!p || typeof p !== "object") return false;
+        const id = String(p.id || "");
+        const membre = String(p.membre || p.auteur || "").trim();
+        const titre = String(p.titre || "").trim();
+        const isSeedExample =
+          (id === "1" && membre === "Lucas" && titre.toLowerCase().includes("châssis")) ||
+          (id === "2" && membre === "Emma" && titre.toLowerCase().includes("capteur")) ||
+          (id === "3" && membre === "Noah" && titre.toLowerCase().includes("alimentation"));
+        return !isSeedExample;
+      });
     }
 
     function loadInitialPosts() {
       try {
-        const cleared = localStorage.getItem(CLEARED_KEY) === "1";
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw !== null) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            if (parsed.length > 0 || cleared) {
-              return parsed;
-            }
-          }
+        if (raw === null) return [];
+        const parsed = JSON.parse(raw);
+        const cleaned = sanitizeStoredPosts(parsed);
+        if (Array.isArray(parsed) && cleaned.length !== parsed.length) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
         }
-        if (cleared) return [];
-        return clonePosts(DEFAULT_POSTS);
+        return cleaned;
       } catch {
-        return isClearedFlagSet() ? [] : clonePosts(DEFAULT_POSTS);
+        return [];
       }
     }
 
@@ -2043,7 +2101,6 @@
     function savePosts() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
-        setClearedFlag(POSTS.length === 0);
       } catch {
         try {
           const slim = POSTS.map((p) => {
@@ -2054,9 +2111,8 @@
             return p;
           });
           localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
-          setClearedFlag(slim.length === 0);
         } catch {
-          // Ignore
+          // Ignore storage quota errors
         }
       }
     }
@@ -2271,20 +2327,20 @@
       if (p.fichier && typeof p.fichier === "object") {
         const name = p.fichier.nom || p.fichier.name || "";
         const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
-        const href = sessionBlobUrls.get(p.id) || p.fichier.dataUrl || p.fichier.href || "";
+        const href = sessionBlobUrls.get(String(p.id)) || p.fichier.dataUrl || p.fichier.href || "";
         return { name, sizeLabel, href, downloadName: name };
       }
       const raw = p.fichier ?? p.zip ?? "";
       if (!raw) return { name: "", sizeLabel: "", href: "", downloadName: "" };
       const name = String(raw);
-      const href = sessionBlobUrls.get(p.id) || "";
+      const href = sessionBlobUrls.get(String(p.id)) || "";
       return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
     }
 
     function openFileInfo(info, postId = "") {
       if (!info || !info.name) return;
       if (!info.href) {
-        lastFileStatusMessage = `Fichier « ${info.name} » : contenu non disponible dans cette session (choisissez le fichier à nouveau pour l'ouvrir).`;
+        lastFileStatusMessage = `Fichier « ${info.name} » : contenu non conservé (re-sélectionnez le fichier si besoin).`;
         state.highlightedPostId = postId || state.highlightedPostId;
         renderFeed();
         renderBlogPage();
@@ -2297,7 +2353,7 @@
           .then((blob) => {
             const tempUrl = URL.createObjectURL(blob);
             window.open(tempUrl, "_blank", "noopener,noreferrer");
-            setTimeout(() => URL.revokeObjectURL(tempUrl), 15000);
+            setTimeout(() => URL.revokeObjectURL(tempUrl), 20000);
           })
           .catch(() => {
             window.open(info.href, "_blank", "noopener,noreferrer");
@@ -2327,6 +2383,27 @@
       return `<span class="file-actions">${openBtn} ${linkPart}${sizePart}${statusNote}</span>`;
     }
 
+    function resolveBlogTarget(post) {
+      if (!post) return { siteUrl: "", fileInfo: null };
+      const fileInfo = getPostFileInfo(post, false);
+      let siteUrl = "";
+
+      if (Array.isArray(post.infos)) {
+        for (const inf of post.infos) {
+          const candidate = normalizeExternalSite(inf?.site);
+          if (candidate) {
+            siteUrl = candidate;
+            break;
+          }
+        }
+      }
+      if (!siteUrl && post.site) {
+        siteUrl = normalizeExternalSite(post.site);
+      }
+
+      return { siteUrl, fileInfo };
+    }
+
     function syncBlogOnlyVisibility() {
       const isBlogPageOpen = Boolean(state.activeBlogId && POSTS.some((p) => String(p.id) === String(state.activeBlogId)));
       const filterPanel = document.getElementById("filter-panel");
@@ -2335,16 +2412,31 @@
       if (feedEl) feedEl.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
     }
 
-    function openBlogPage(blogId) {
+    function openBlogSiteOrPage(blogId, options = {}) {
+      const { launchExternal = true } = options;
       const post = POSTS.find((p) => String(p.id) === String(blogId));
       if (!post) return;
+
       state.activeBlogId = post.id;
       state.highlightedPostId = post.id;
       syncBlogOnlyVisibility();
       renderBlogPage();
       renderSidebarLists();
+
+      const { siteUrl, fileInfo } = resolveBlogTarget(post);
+
+      if (launchExternal) {
+        if (siteUrl) {
+          window.open(siteUrl, "_blank", "noopener,noreferrer");
+        } else if (fileInfo && fileInfo.name && fileInfo.href) {
+          openFileInfo(fileInfo, post.id);
+        }
+      }
+
       const panel = document.getElementById("blog-page-panel");
-      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (panel) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function renderBlogPage() {
@@ -2352,7 +2444,8 @@
       const titleEl = document.getElementById("blog-page-title");
       const subEl = document.getElementById("blog-page-sub");
       const bodyEl = document.getElementById("blog-page-body");
-      if (!panel || !titleEl || !subEl || !bodyEl) return;
+      const extraBtn = document.getElementById("btn-reopen-blog-target");
+      if (!panel || !titleEl || !subEl || !bodyEl || !extraBtn) return;
 
       const post = POSTS.find((p) => String(p.id) === String(state.activeBlogId));
       if (!post) {
@@ -2367,6 +2460,19 @@
       const membre = getMembre(post);
       titleEl.textContent = post.titre || post.sujet || `Blog #${post.id}`;
       subEl.textContent = `Publié par ${membre} le ${formatDateFR(post.date)}`;
+
+      const { siteUrl, fileInfo } = resolveBlogTarget(post);
+      if (siteUrl) {
+        extraBtn.hidden = false;
+        extraBtn.textContent = "🌐 Ouvrir le site du blog";
+        extraBtn.onclick = () => window.open(siteUrl, "_blank", "noopener,noreferrer");
+      } else if (fileInfo && fileInfo.name) {
+        extraBtn.hidden = false;
+        extraBtn.textContent = `📄 Ouvrir ${fileInfo.name}`;
+        extraBtn.onclick = () => openFileInfo(fileInfo, post.id);
+      } else {
+        extraBtn.hidden = true;
+      }
 
       bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() });
       bindFeedOrPageEvents(bodyEl);
@@ -2443,7 +2549,7 @@
         cards.push(`
           <div class="member-mini-card">
             <strong>Espace personnel de ${esc(memberName)}</strong>
-            <p>Ajoutez une information depuis n'importe quelle annonce pour enrichir cette page ou lier un site externe.</p>
+            <p>Publiez une annonce ou ajoutez une information pour enrichir cette page ou lier un site web.</p>
           </div>
         `);
       }
@@ -2510,8 +2616,8 @@
       const [removed] = POSTS.splice(idx, 1);
       revokeBlobUrl(removed.id);
       state.openInfoForms.delete(removed.id);
-      if (state.highlightedPostId === removed.id) state.highlightedPostId = null;
-      if (state.activeBlogId === removed.id) state.activeBlogId = null;
+      if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
+      if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
 
       savePosts();
       renderProfileDeleteSelect();
@@ -2549,7 +2655,7 @@
 
       if (statusEl) {
         statusEl.className = "profile-delete-status ok";
-        statusEl.textContent = "Toutes les annonces ont été supprimées définitivement.";
+        statusEl.textContent = "Toutes les annonces ont été supprimées.";
       }
     }
 
@@ -2626,7 +2732,7 @@
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
-      const isHighlighted = interactive && (state.highlightedPostId === p.id || state.activeBlogId === p.id);
+      const isHighlighted = interactive && (String(state.highlightedPostId) === String(p.id) || String(state.activeBlogId) === String(p.id));
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
 
       const infosHTML = infos.length
@@ -2707,7 +2813,6 @@
               <button type="button" class="btn btn-sm btn-grad btn-save-info" data-id="${esc(p.id)}">Ajouter l'info</button>
             </div>
             <div class="info-feedback" id="info-fb-${esc(p.id)}"></div>
-            <pre class="info-snippet" id="info-snip-${esc(p.id)}" hidden></pre>
           </div>
         `
         : "";
@@ -3215,9 +3320,11 @@
     function renderSidebarLists() {
       const membres = getAllMembers();
       const sideMembersEl = document.getElementById("side-members-list");
+      const sideMembersCount = document.getElementById("side-members-count");
+      if (sideMembersCount) sideMembersCount.textContent = String(membres.length);
 
       if (!membres.length) {
-        sideMembersEl.innerHTML = `<span class="tag-empty-hint" style="padding: 4px 8px;">Aucun membre actif.</span>`;
+        sideMembersEl.innerHTML = `<span class="tag-empty-hint" style="padding: 4px 6px;">Aucun membre pour le moment.</span>`;
       } else {
         sideMembersEl.innerHTML = membres
           .map((m) => {
@@ -3248,31 +3355,56 @@
       }
 
       const sideBlogsEl = document.getElementById("side-blogs-list");
+      const sideBlogsCount = document.getElementById("side-blogs-count");
+      if (sideBlogsCount) sideBlogsCount.textContent = String(POSTS.length);
+
       const recentPosts = [...POSTS]
         .sort((a, b) => {
           const dComp = String(b.date || "").localeCompare(String(a.date || ""));
           if (dComp !== 0) return dComp;
           return String(b.id || "").localeCompare(String(a.id || ""));
         })
-        .slice(0, 3);
+        .slice(0, 6);
 
       if (!recentPosts.length) {
-        sideBlogsEl.innerHTML = `<span class="tag-empty-hint" style="padding: 4px 8px;">Aucune annonce.</span>`;
+        sideBlogsEl.innerHTML = `
+          <button type="button" class="side-empty-cta" id="btn-side-new-blog">
+            ✨ Créer le premier blog / annonce
+          </button>
+        `;
+        const quickBtn = document.getElementById("btn-side-new-blog");
+        if (quickBtn) {
+          quickBtn.onclick = () => setCreateAnnonceOpen(true);
+        }
       } else {
         sideBlogsEl.innerHTML = recentPosts.map((p) => {
           const title = p.titre || p.sujet || `Annonce #${p.id}`;
-          const isActive = state.activeBlogId === p.id;
+          const isActive = String(state.activeBlogId) === String(p.id);
+          const { siteUrl, fileInfo } = resolveBlogTarget(p);
+          const badgeHint = siteUrl
+            ? `<span class="side-blog-pill">🌐 Site</span>`
+            : fileInfo && fileInfo.name
+              ? `<span class="side-blog-pill">📎 ${esc(fileInfo.name)}</span>`
+              : `<span class="side-blog-pill">Ouvrir</span>`;
+
           return `
-            <button type="button" class="side-link-item side-blog-item ${isActive ? "active" : ""}" data-jump-post="${esc(p.id)}" title="Ouvrir la page du blog : ${esc(title)}">
+            <button type="button" class="side-blog-card ${isActive ? "active" : ""}" data-jump-post="${esc(p.id)}" title="Ouvrir : ${esc(title)}">
+              <div class="side-blog-card-top">
+                <span class="side-blog-author">${esc(getMembre(p))}</span>
+                <span class="side-blog-arrow" aria-hidden="true">→</span>
+              </div>
               <span class="side-blog-title">${esc(title)}</span>
-              <span class="side-blog-date">${esc(getMembre(p))} • ${esc(formatDateFR(p.date))}</span>
+              <div class="side-blog-foot">
+                <span>${esc(formatDateFR(p.date))}</span>
+                ${badgeHint}
+              </div>
             </button>
           `;
         }).join("");
 
         sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
           btn.onclick = () => {
-            openBlogPage(btn.dataset.jumpPost);
+            openBlogSiteOrPage(btn.dataset.jumpPost, { launchExternal: true });
           };
         });
       }
@@ -3335,6 +3467,10 @@
         a.localeCompare(b, "fr")
       );
 
+      for (const t of [...state.tags]) {
+        if (!allTags.includes(t)) state.tags.delete(t);
+      }
+
       picked.textContent = `${state.tags.size} sélectionné(s)`;
       if (!allTags.length) {
         bar.innerHTML = `<span class="tag-empty-hint">Aucun tag créé pour l'instant.</span>`;
@@ -3377,14 +3513,14 @@
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
             return;
           }
-          openBlogPage(card.dataset.id);
+          openBlogSiteOrPage(card.dataset.id, { launchExternal: true });
         };
       });
 
       container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
         titleEl.onclick = (e) => {
           e.stopPropagation();
-          openBlogPage(titleEl.dataset.openBlogTitle);
+          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
         };
       });
 
@@ -3422,7 +3558,7 @@
       container.querySelectorAll(".btn-open-blog").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          openBlogPage(btn.dataset.id);
+          openBlogSiteOrPage(btn.dataset.id, { launchExternal: true });
         };
       });
 
@@ -3432,7 +3568,7 @@
           const id = btn.dataset.id;
           state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
           renderFeed();
-          if (state.activeBlogId === id) renderBlogPage();
+          if (String(state.activeBlogId) === String(id)) renderBlogPage();
           const inputDetail = container.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
           if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
         };
@@ -3442,7 +3578,7 @@
         btn.onclick = (e) => {
           e.stopPropagation();
           const id = btn.dataset.id;
-          const post = POSTS.find((item) => item.id === id);
+          const post = POSTS.find((item) => String(item.id) === String(id));
           const form = container.querySelector(`#info-form-${CSS.escape(id)}`);
           if (!post || !form) return;
 
@@ -3464,14 +3600,13 @@
           }
 
           if (!Array.isArray(post.infos)) post.infos = [];
-          const nouvelleInfo = { date, membre, detail, pageNote, site };
-          post.infos.push(nouvelleInfo);
+          post.infos.push({ date, membre, detail, pageNote, site });
           state.highlightedPostId = id;
           savePosts();
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
-          if (state.activeBlogId === id) renderBlogPage();
+          if (String(state.activeBlogId) === String(id)) renderBlogPage();
           if (state.activeMemberPage) renderMemberPage();
         };
       });
@@ -3501,7 +3636,7 @@
       document.getElementById("count").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
 
       if (!list.length) {
-        feed.innerHTML = `<div class="panel empty">${POSTS.length ? "Aucune annonce trouvée avec ces filtres." : "Aucune annonce publiée. Cliquez sur « + Nouvelle annonce » ou « Défaut »."}</div>`;
+        feed.innerHTML = `<div class="panel empty">${POSTS.length ? "Aucune annonce trouvée avec ces filtres." : "Aucune annonce publiée. Cliquez sur « + Nouvelle annonce » pour publier votre premier blog !"}</div>`;
         return;
       }
 
@@ -3550,7 +3685,7 @@
       renderBlogPage();
 
       window.addEventListener("storage", (e) => {
-        if (e.key === STORAGE_KEY || e.key === CLEARED_KEY) {
+        if (e.key === STORAGE_KEY) {
           const fresh = loadInitialPosts();
           POSTS.splice(0, POSTS.length, ...fresh);
           renderProfileDeleteSelect();
@@ -3737,23 +3872,19 @@
         }
       });
 
-      document.getElementById("btn-settings").onclick = () => {
-        const panel = document.getElementById("settings-panel");
-        setSettingsOpen(!panel.classList.contains("open"));
-      };
-
       document.getElementById("btn-create-actu").onclick = () => {
         const panel = document.getElementById("create-actu-panel");
         setCreateAnnonceOpen(!panel.classList.contains("open"));
       };
 
-      document.getElementById("btn-close-annonce-top").onclick = () => {
+      const closeAnnonceStudio = () => {
         setCreateAnnonceOpen(false);
+        const createBtn = document.getElementById("btn-create-actu");
+        if (createBtn) createBtn.focus();
       };
 
-      document.getElementById("btn-close-annonce-bottom").onclick = () => {
-        setCreateAnnonceOpen(false);
-      };
+      document.getElementById("btn-close-annonce-top").onclick = closeAnnonceStudio;
+      document.getElementById("btn-close-annonce-bottom").onclick = closeAnnonceStudio;
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
@@ -3762,95 +3893,21 @@
             return;
           }
           const createPanel = document.getElementById("create-actu-panel");
-          if (createPanel.classList.contains("open")) {
-            setCreateAnnonceOpen(false);
-            return;
-          }
-          const settingsPanel = document.getElementById("settings-panel");
-          if (settingsPanel.classList.contains("open")) {
-            setSettingsOpen(false);
+          if (createPanel && createPanel.classList.contains("open")) {
+            closeAnnonceStudio();
           }
         }
       });
 
-      document.getElementById("f-mode").onchange = (e) => { state.mode = e.target.value; renderFeed(); };
-
-      document.getElementById("btn-reset").onclick = () => {
-        state.members.clear();
-        state.mode = "any";
-        state.tags.clear();
-        setMembersDropdownOpen(false);
-        document.getElementById("f-mode").value = "any";
-        renderMembersDropdown();
-        renderSidebarLists();
-        renderTagsBar();
-        renderFeed();
-      };
-
-      document.getElementById("btn-reset-data").onclick = async () => {
-        setClearedFlag(false);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_POSTS));
-        revokeAllBlobUrls();
-        fileInput.value = "";
-        state.draftFile = null;
-        lastFileStatusMessage = "";
-        await updateDraftFileUI();
-        POSTS.splice(0, POSTS.length, ...clonePosts(DEFAULT_POSTS));
-        state.members.clear();
-        state.mode = "any";
-        state.tags.clear();
-        state.draftTags.clear();
-        state.customTagPool.clear();
-        state.openInfoForms.clear();
-        state.highlightedPostId = null;
-        state.activeBlogId = null;
-        setMembersDropdownOpen(false);
-        document.getElementById("f-mode").value = "any";
-        document.getElementById("opt-spell").checked = true;
-        document.getElementById("opt-trail").checked = true;
-        document.getElementById("opt-stars").checked = true;
-        document.getElementById("opt-files").checked = true;
-        document.getElementById("opt-font").value = "1";
-        document.getElementById("opt-glow").value = "100";
-        document.getElementById("glow-val").textContent = "100%";
-        state.autoSpellEnabled = true;
-        state.trailEnabled = true;
-        state.starsEnabled = true;
-        state.showFiles = true;
-        document.documentElement.style.setProperty("--font-scale", "1");
-        document.documentElement.style.setProperty("--violet-glow", "1");
-        fb.textContent = "";
-        fb.className = "create-feedback";
-        out.hidden = true;
-        btnCopy.hidden = true;
-        const delStatus = document.getElementById("profile-delete-status");
-        if (delStatus) delStatus.textContent = "";
-        renderProfileDeleteSelect();
-        renderMembersDropdown();
-        renderSidebarLists();
-        renderTagsBar();
-        renderDraftTagPicker();
-        renderFeed();
-        renderBlogPage();
-        renderActuPreview();
-        if (state.activeMemberPage) renderMemberPage();
-      };
-
-      btnCopy.onclick = async () => {
-        if (!out.textContent) return;
-        try {
-          await navigator.clipboard.writeText(out.textContent);
-          btnCopy.textContent = "Copié ✓";
-          setTimeout(() => { btnCopy.textContent = "Copier le bloc JSON"; }, 1400);
-        } catch {
-          btnCopy.textContent = "Sélectionnez le texte";
-        }
+      document.getElementById("btn-settings").onclick = () => {
+        const panel = document.getElementById("settings-panel");
+        setSettingsOpen(!panel.classList.contains("open"));
       };
 
       document.getElementById("btn-publish-actu").onclick = async () => {
         const membreRes = formatReadableLine(document.getElementById("a-membre").value);
         const membre = membreRes.text;
-        const date = dateInput.value || getLocalToday();
+        const date = document.getElementById("a-date").value || getLocalToday();
         const titreRes = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true });
         const titre = titreRes.text;
         const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
@@ -3863,77 +3920,115 @@
         const texteRes = formatReadableMultiline(document.getElementById("a-texte").value);
         const texte = texteRes.text;
 
-        out.hidden = true;
-        btnCopy.hidden = true;
+        const missing = [];
+        if (!membre) missing.push("Membre");
+        if (!sujet) missing.push("Sujet");
+        if (!texte) missing.push("Contenu");
+        if (!validTags(tags)) missing.push("1 à 5 tags");
 
-        if (!membre || !sujet || !texte) {
+        if (missing.length) {
           fb.className = "create-feedback err";
-          fb.textContent = "Membre, sujet et contenu de l'annonce requis.";
+          fb.textContent = `Champs requis manquants : ${missing.join(", ")}.`;
+          out.hidden = true;
+          btnCopy.hidden = true;
           return;
         }
-        if (!validTags(tags)) {
-          fb.className = "create-feedback err";
-          fb.textContent = "Créez et affectez entre 1 et 5 tags à l'annonce avant de publier.";
-          return;
-        }
 
-        const postId = String(Date.now());
-        let fichierPayload = "";
+        const newId = `actu-${Date.now()}`;
+        let fichierData = "";
         if (state.draftFile) {
+          if (!draftDataUrl) {
+            draftDataUrl = await readFileAsDataUrl(state.draftFile);
+          }
           const blobUrl = URL.createObjectURL(state.draftFile);
-          sessionBlobUrls.set(postId, blobUrl);
-          const persistedDataUrl = draftDataUrl || (await readFileAsDataUrl(state.draftFile));
-          fichierPayload = {
+          sessionBlobUrls.set(newId, blobUrl);
+          fichierData = {
             nom: state.draftFile.name,
             taille: state.draftFile.size,
-            tailleLabel: formatFileSize(state.draftFile.size),
             type: state.draftFile.type || "application/octet-stream",
-            dataUrl: persistedDataUrl
+            dataUrl: draftDataUrl
           };
         }
 
-        const nouvelleAnnonce = {
-          id: postId,
+        const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
+
+        const newPost = {
+          id: newId,
           date,
           titre: titre || sujet,
           sujet,
           membre,
           tags,
           texte,
-          fichier: fichierPayload,
-          infos: infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : []
+          fichier: fichierData,
+          infos
         };
 
-        POSTS.unshift(nouvelleAnnonce);
-        setClearedFlag(false);
-        state.highlightedPostId = postId;
-        state.activeBlogId = postId;
-        state.openInfoForms.add(postId);
-        lastFileStatusMessage = "";
+        POSTS.unshift(newPost);
+        state.highlightedPostId = newId;
+        state.activeBlogId = null;
         savePosts();
+
+        if (!state.profileName || state.profileName === "Tony") {
+          state.profileName = membre;
+          saveProfile(membre);
+        }
+
         renderProfileDeleteSelect();
         renderMembersDropdown();
         renderSidebarLists();
         renderTagsBar();
-        renderDraftTagPicker();
         renderFeed();
         renderBlogPage();
         if (state.activeMemberPage) renderMemberPage();
 
-        const anyFixed = membreRes.changed || titreRes.changed || sujetRes.changed || texteRes.changed || infoRes.changed;
-        fb.className = "create-feedback ok";
-        fb.textContent = anyFixed
-          ? "Orthographe & ponctuation corrigées automatiquement, annonce publiée sur le blog :"
-          : "Annonce publiée directement sur le blog :";
-        out.textContent = JSON.stringify(nouvelleAnnonce, null, 2) + ",";
+        const jsonStr = JSON.stringify(newPost, null, 2);
+        out.textContent = jsonStr;
         out.hidden = false;
         btnCopy.hidden = false;
+        btnCopy.onclick = () => navigator.clipboard?.writeText(jsonStr);
 
-        const blogPagePanel = document.getElementById("blog-page-panel");
-        if (blogPagePanel) {
-          blogPagePanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
+        const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
+        fb.className = "create-feedback ok";
+        fb.textContent = correctedCount
+          ? `Annonce publiée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
+          : `Annonce publiée par ${membre} et ajoutée en tête du fil.`;
+
+        document.getElementById("a-titre").value = "";
+        document.getElementById("a-sujet").value = "";
+        document.getElementById("a-texte").value = "";
+        document.getElementById("a-info").value = "";
+        document.getElementById("a-info-page").value = "";
+        document.getElementById("a-info-site").value = "";
+        fileInput.value = "";
+        state.draftFile = null;
+        state.draftTags.clear();
+        await updateDraftFileUI();
+        renderDraftTagPicker();
+        renderActuPreview();
       };
+
+      document.getElementById("f-mode").onchange = (e) => {
+        state.mode = e.target.value;
+        renderFeed();
+      };
+
+      document.getElementById("btn-reset").onclick = () => {
+        state.members.clear();
+        state.tags.clear();
+        state.mode = "any";
+        state.highlightedPostId = null;
+        state.activeBlogId = null;
+        document.getElementById("f-mode").value = "any";
+        setMembersDropdownOpen(false);
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderTagsBar();
+        renderFeed();
+        renderBlogPage();
+      };
+
+      window.addEventListener("beforeunload", revokeAllBlobUrls);
     });
   </script>
 </body>
