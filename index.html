@@ -2876,8 +2876,8 @@ const photoHTML = photoUrl
               <span>${esc(formatDateFR(p.date))}</span>
             </span>
           </div>
-          ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
-          ${p.sujet ? ${photoHTML}`<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
+          ${photoHTML}
+${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
           ${tagsHTML}
