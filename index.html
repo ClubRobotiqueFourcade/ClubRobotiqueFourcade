@@ -1901,8 +1901,8 @@
         <div>
           <label for="opt-glow">Lueur cosmique violette (<span id="glow-val">100%</span>)</label>
           <input type="range" id="opt-glow" min="25" max="150" value="100" />
-        <div class="theme-settings"><label for="opt-theme">Thème de l’interface</label><select id="opt-theme"><option value="violet">Violet cosmique</option><option value="blue">Bleu nuit</option><option value="light">Clair</option></select><p class="field-hint">Le thème est enregistré automatiquement sur cet appareil.</p></div>
         </div>
+        <div class="theme-settings"><label for="opt-theme">Thème de l’interface</label><select id="opt-theme"><option value="violet">Violet cosmique</option><option value="blue">Bleu nuit</option><option value="light">Clair</option></select><p class="field-hint">Le thème est enregistré automatiquement sur cet appareil.</p></div>
       </section>
 
       <section class="panel drawer" id="create-actu-panel" aria-label="Créer une annonce">
@@ -2447,16 +2447,7 @@
       return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
     }
 
-    function getPostFileInfo(p, isDraftPreview = false) {
-      if (isDraftPreview && state.draftFile) {
-        const href = sessionBlobUrls.get("draft") || draftDataUrl || "";
-        return {
-          name: state.draftFile.name,
-          sizeLabel: formatFileSize(state.draftFile.size),
-          href,
-          downloadName: state.draftFile.name
-        };
-      }
+    function getPostFileInfo(p) {
       if (p.fichier && typeof p.fichier === "object") {
         const name = p.fichier.nom || p.fichier.name || "";
         const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
@@ -4006,7 +3997,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       renderDraftTagPicker();
       renderActuPreview();
 
-      const clearFileBtn = document.getElementById("btn-clear-file");
       const coverInput = document.getElementById("a-cover");
       const clearCoverBtn = document.getElementById("btn-clear-cover");
       const coverLabel = document.getElementById("a-cover-label");
