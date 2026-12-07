@@ -4189,8 +4189,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
         if (missing.length) {
           fb.className = "create-feedback err";
           fb.textContent = `Champs requis manquants : ${missing.join(", ")}.`;
-          out.hidden = true;
-          btnCopy.hidden = true;
           return;
         }
 
