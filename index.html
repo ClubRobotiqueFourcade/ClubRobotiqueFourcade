@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head>
+<script>
+  if (!sessionStorage.getItem("crof_demo_session_v1")) {
+    window.location.replace("login.html");
+  }
+</script><head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CROF-ClubRobotiqueFourcade — Annonces &amp; Blog</title>
