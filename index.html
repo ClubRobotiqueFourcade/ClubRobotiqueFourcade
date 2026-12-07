@@ -1442,49 +1442,6 @@
       color: #e879f9;
     }
 
-    /* Miniature + résumé d'une phrase */
-    .post-hero-row {
-      display: grid;
-      grid-template-columns: 128px minmax(0, 1fr);
-      gap: 14px;
-      align-items: start;
-      margin-bottom: 12px;
-    }
-
-    @media (max-width: 600px) {
-      .post-hero-row {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .post-thumb-box {
-      width: 100%;
-      height: 82px;
-      border-radius: 11px;
-      overflow: hidden;
-      border: 1px solid rgba(216, 180, 254, 0.42);
-      background: rgba(10, 5, 24, 0.9);
-      box-shadow: 0 8px 18px -10px rgba(192, 38, 211, 0.55);
-    }
-
-    .post-thumb-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .post-summary-line {
-      margin: 0;
-      padding: 7px 11px;
-      border-radius: 9px;
-      background: rgba(168, 85, 247, 0.11);
-      border-left: 3px solid #e879f9;
-      font-size: 0.88rem;
-      font-style: italic;
-      color: #f5d0fe;
-    }
-
     .post-title {
       margin: 0 0 6px;
       font-size: 1.15rem;
@@ -1509,7 +1466,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin: 0 0 8px;
+      margin: 0 0 10px;
       padding: 4px 12px;
       border-radius: 8px;
       background: rgba(168, 85, 247, 0.15);
@@ -2769,51 +2726,6 @@
       }
     }
 
-    function buildOneSentenceSummary(post) {
-      const source = String(post?.sujet || post?.texte || post?.titre || "").replace(/\s+/g, " ").trim();
-      if (!source) return "Article du club robotique sans résumé disponible.";
-      const firstSentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
-      const trimmed = firstSentence.length > 135 ? `${firstSentence.slice(0, 132).trim()}…` : firstSentence;
-      return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
-    }
-
-    function getDistinctThumbnailSrc(post, isDraftPreview = false) {
-      const info = getPostFileInfo(post, isDraftPreview);
-      const lowerName = String(info?.name || "").toLowerCase();
-      const isImageFile = /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(lowerName);
-      if (isImageFile && info.href) {
-        return info.href;
-      }
-
-      const seedStr = `${post?.id || ""}-${post?.titre || ""}-${post?.membre || ""}`;
-      let hash = 0;
-      for (let i = 0; i < seedStr.length; i++) {
-        hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
-      }
-
-      const palettes = [
-        ["#7e22ce", "#ec4899", "#fae8ff"],
-        ["#4338ca", "#a855f7", "#e0e7ff"],
-        ["#9d174d", "#c084fc", "#fce7f3"],
-        ["#5b21b6", "#38bdf8", "#f3e8ff"],
-        ["#6b21a8", "#f59e0b", "#fef3c7"],
-        ["#312e81", "#e879f9", "#f5d0fe"]
-      ];
-      const [c1, c2, fg] = palettes[hash % palettes.length];
-      const patternType = hash % 3;
-      const label = esc((post?.tags?.[0] || getMembre(post) || "CROF").slice(0, 10).toUpperCase());
-
-      const shapeSvg =
-        patternType === 0
-          ? `<circle cx="96" cy="22" r="24" fill="${c2}" fill-opacity="0.45"/><circle cx="24" cy="64" r="16" fill="${fg}" fill-opacity="0.22"/>`
-          : patternType === 1
-            ? `<polygon points="75,8 122,8 104,74 56,74" fill="${c2}" fill-opacity="0.4"/><rect x="14" y="14" width="26" height="26" rx="6" fill="${fg}" fill-opacity="0.22"/>`
-            : `<line x1="0" y1="68" x2="128" y2="12" stroke="${c2}" stroke-width="4" stroke-opacity="0.55"/><circle cx="102" cy="56" r="14" fill="${fg}" fill-opacity="0.25"/>`;
-
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 82"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="#0b051a"/></linearGradient></defs><rect width="128" height="82" fill="url(#g)"/>${shapeSvg}<text x="12" y="46" fill="${fg}" font-family="sans-serif" font-size="13" font-weight="700">${label}</text></svg>`;
-      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    }
-
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
@@ -2822,8 +2734,6 @@
       const isFormOpen = interactive && state.openInfoForms.has(p.id);
       const isHighlighted = interactive && (String(state.highlightedPostId) === String(p.id) || String(state.activeBlogId) === String(p.id));
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
-      const summaryLine = buildOneSentenceSummary(p);
-      const thumbSrc = getDistinctThumbnailSrc(p, isDraftPreview);
 
       const infosHTML = infos.length
         ? `
@@ -2927,16 +2837,8 @@
               <span>${esc(formatDateFR(p.date))}</span>
             </span>
           </div>
-          <div class="post-hero-row">
-            <div class="post-thumb-box" title="Miniature de l'article">
-              <img src="${esc(thumbSrc)}" alt="Miniature : ${esc(p.titre || p.sujet || "Article")}" />
-            </div>
-            <div>
-              ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
-              ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
-              <p class="post-summary-line">Résumé : ${esc(summaryLine)}</p>
-            </div>
-          </div>
+          ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
+          ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
           <p class="post-body">${esc(p.texte)}</p>
           ${infosHTML}
           ${tagsHTML}
@@ -3322,4 +3224,812 @@
               const fade = ageFade * progress;
               if (fade <= 0.02) continue;
 
-              const rgb = progress > 0.62 ? "232, 121, 249" : "168, 85, 24
+              const rgb = progress > 0.62 ? "232, 121, 249" : "168, 85, 247";
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y + wave * 0.6);
+              ctx.lineTo(p1.x, p1.y + wave);
+              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.36).toFixed(3)})`;
+              ctx.lineWidth = Math.max(2, fade * 12.5);
+              ctx.stroke();
+            }
+
+            for (let i = 1; i < trail.length; i++) {
+              const p0 = trail[i - 1];
+              const p1 = trail[i];
+              const progress = i / trail.length;
+              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.0 * (1 - progress);
+              const fade = ageFade * progress;
+              if (fade <= 0.02) continue;
+
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y + wave * 0.4);
+              ctx.lineTo(p1.x, p1.y + wave * 0.7);
+              ctx.strokeStyle = `rgba(243, 232, 255, ${(fade * 0.68).toFixed(3)})`;
+              ctx.lineWidth = Math.max(1.2, fade * 5);
+              ctx.stroke();
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(trail[0].x, trail[0].y);
+            for (let i = 1; i < trail.length; i++) {
+              const p = trail[i];
+              const progress = i / trail.length;
+              const wave = Math.sin(now * 0.008 + i * 0.55) * 0.75 * (1 - progress);
+              ctx.lineTo(p.x, p.y + wave);
+            }
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        if (droplets.length) {
+          for (let i = droplets.length - 1; i >= 0; i--) {
+            const d = droplets[i];
+            d.age += dt;
+            if (d.age >= d.life) {
+              droplets.splice(i, 1);
+              continue;
+            }
+            const t = d.age / d.life;
+            const driftX = Math.sin(now * 0.006 + d.phase) * 9 * dt;
+            const driftY = Math.cos(now * 0.005 + d.phase) * 9 * dt + 8 * dt;
+            d.x += d.vx * dt + driftX;
+            d.y += d.vy * dt + driftY;
+            d.vx *= Math.exp(-3.4 * dt);
+            d.vy *= Math.exp(-3.4 * dt);
+
+            const alpha = Math.pow(1 - t, 1.35) * 0.72;
+            const radius = Math.max(0.7, d.r * (1 - t * 0.48));
+
+            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.6);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.9).toFixed(3)})`);
+            grad.addColorStop(0.55, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${d.rgb}, 0)`);
+
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, radius * 1.6, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    function getAllMembers() {
+      const set = new Set();
+      for (const p of POSTS) {
+        const m = getMembre(p);
+        if (m) set.add(m);
+        if (Array.isArray(p.infos)) {
+          for (const inf of p.infos) {
+            const im = inf?.membre ?? inf?.auteur;
+            if (im) set.add(im);
+          }
+        }
+      }
+      return [...set].sort((a, b) => a.localeCompare(b, "fr"));
+    }
+
+    function renderSidebarLists() {
+      const membres = getAllMembers();
+      const sideMembersEl = document.getElementById("side-members-list");
+      const sideMembersCount = document.getElementById("side-members-count");
+      if (sideMembersCount) sideMembersCount.textContent = String(membres.length);
+
+      if (!membres.length) {
+        sideMembersEl.innerHTML = `<span class="tag-empty-hint" style="padding: 4px 6px;">Aucun membre pour le moment.</span>`;
+      } else {
+        sideMembersEl.innerHTML = membres
+          .map((m) => {
+            const isSelected = state.members.has(m);
+            const count = POSTS.filter((p) => getMembre(p) === m).length;
+            return `
+              <button type="button" class="side-link-item ${isSelected ? "active" : ""}" data-side-member="${esc(m)}">
+                <span>${esc(m)}</span>
+                <span>${count}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        sideMembersEl.querySelectorAll("[data-side-member]").forEach((btn) => {
+          btn.onclick = () => {
+            const m = btn.dataset.sideMember;
+            if (state.members.has(m)) {
+              state.members.delete(m);
+            } else {
+              state.members.add(m);
+            }
+            renderMembersDropdown();
+            renderSidebarLists();
+            renderFeed();
+          };
+        });
+      }
+
+      const sideBlogsEl = document.getElementById("side-blogs-list");
+      const sideBlogsCount = document.getElementById("side-blogs-count");
+      if (sideBlogsCount) sideBlogsCount.textContent = String(POSTS.length);
+
+      const recentPosts = [...POSTS]
+        .sort((a, b) => {
+          const dComp = String(b.date || "").localeCompare(String(a.date || ""));
+          if (dComp !== 0) return dComp;
+          return String(b.id || "").localeCompare(String(a.id || ""));
+        })
+        .slice(0, 6);
+
+      if (!recentPosts.length) {
+        sideBlogsEl.innerHTML = `
+          <button type="button" class="side-empty-cta" id="btn-side-new-blog">
+            ✨ Créer le premier blog / annonce
+          </button>
+        `;
+        const quickBtn = document.getElementById("btn-side-new-blog");
+        if (quickBtn) {
+          quickBtn.onclick = () => setCreateAnnonceOpen(true);
+        }
+      } else {
+        sideBlogsEl.innerHTML = recentPosts.map((p) => {
+          const title = p.titre || p.sujet || `Annonce #${p.id}`;
+          const isActive = String(state.activeBlogId) === String(p.id);
+          const { siteUrl, fileInfo } = resolveBlogTarget(p);
+          const badgeHint = siteUrl
+            ? `<span class="side-blog-pill">🌐 Site</span>`
+            : fileInfo && fileInfo.name
+              ? `<span class="side-blog-pill">📎 ${esc(fileInfo.name)}</span>`
+              : `<span class="side-blog-pill">Ouvrir</span>`;
+
+          return `
+            <button type="button" class="side-blog-card ${isActive ? "active" : ""}" data-jump-post="${esc(p.id)}" title="Ouvrir : ${esc(title)}">
+              <div class="side-blog-card-top">
+                <span class="side-blog-author">${esc(getMembre(p))}</span>
+                <span class="side-blog-arrow" aria-hidden="true">→</span>
+              </div>
+              <span class="side-blog-title">${esc(title)}</span>
+              <div class="side-blog-foot">
+                <span>${esc(formatDateFR(p.date))}</span>
+                ${badgeHint}
+              </div>
+            </button>
+          `;
+        }).join("");
+
+        sideBlogsEl.querySelectorAll("[data-jump-post]").forEach((btn) => {
+          btn.onclick = () => {
+            openBlogSiteOrPage(btn.dataset.jumpPost, { launchExternal: true });
+          };
+        });
+      }
+    }
+
+    function renderMembersDropdown() {
+      const listEl = document.getElementById("f-members");
+      const labelEl = document.getElementById("dd-members-label");
+      const membres = getAllMembers();
+
+      for (const m of [...state.members]) {
+        if (!membres.includes(m)) state.members.delete(m);
+      }
+
+      const selectedList = [...state.members];
+      if (!selectedList.length) {
+        labelEl.textContent = "Tous les membres";
+      } else if (selectedList.length <= 2) {
+        labelEl.textContent = `Membres : ${selectedList.join(", ")}`;
+      } else {
+        labelEl.textContent = `${selectedList.length} membres sélectionnés`;
+      }
+
+      if (!membres.length) {
+        listEl.innerHTML = `<span class="tag-empty-hint" style="padding: 8px;">Aucun membre disponible.</span>`;
+        return;
+      }
+
+      listEl.innerHTML = membres
+        .map((m) => {
+          const isChecked = state.members.has(m);
+          return `
+            <label class="dd-item ${isChecked ? "checked" : ""}">
+              <input type="checkbox" class="dd-member-cb" value="${esc(m)}" ${isChecked ? "checked" : ""} />
+              <span>${esc(m)}</span>
+            </label>
+          `;
+        })
+        .join("");
+
+      listEl.querySelectorAll(".dd-member-cb").forEach((cb) => {
+        cb.onchange = () => {
+          const m = cb.value;
+          if (cb.checked) {
+            state.members.add(m);
+          } else {
+            state.members.delete(m);
+          }
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+        };
+      });
+    }
+
+    function renderTagsBar() {
+      const bar = document.getElementById("f-tags");
+      const picked = document.getElementById("tags-picked");
+      const allTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])].sort((a, b) =>
+        a.localeCompare(b, "fr")
+      );
+
+      for (const t of [...state.tags]) {
+        if (!allTags.includes(t)) state.tags.delete(t);
+      }
+
+      picked.textContent = `${state.tags.size} sélectionné(s)`;
+      if (!allTags.length) {
+        bar.innerHTML = `<span class="tag-empty-hint">Aucun tag créé pour l'instant.</span>`;
+        return;
+      }
+
+      bar.innerHTML = allTags.map((t) => {
+        const active = state.tags.has(t) ? "on" : "";
+        return `<button type="button" class="tag-btn ${active}" data-tag="${esc(t)}">#${esc(t)}</button>`;
+      }).join("");
+
+      bar.querySelectorAll(".tag-btn").forEach((b) => {
+        b.onclick = () => {
+          const t = b.dataset.tag;
+          state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
+          renderTagsBar();
+          renderFeed();
+        };
+      });
+    }
+
+    function bindFeedOrPageEvents(container) {
+      const today = getLocalToday();
+
+      container.querySelectorAll(".info-membre").forEach((inp) => {
+        inp.addEventListener("input", () => {
+          inp.dataset.synced = "1";
+        });
+      });
+
+      container.querySelectorAll(".info-jump-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openMemberPageFromInfo(btn.dataset.infoMember, btn.dataset.infoSite);
+        };
+      });
+
+      container.querySelectorAll("article.post[data-interactive='true']").forEach((card) => {
+        card.onclick = (e) => {
+          if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
+            return;
+          }
+          openBlogSiteOrPage(card.dataset.id, { launchExternal: true });
+        };
+      });
+
+      container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
+        titleEl.onclick = (e) => {
+          e.stopPropagation();
+          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
+        };
+      });
+
+      container.querySelectorAll(".file-open-btn").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const postId = btn.dataset.openPost;
+          const post = POSTS.find((item) => String(item.id) === String(postId));
+          if (!post) return;
+          openFileInfo(getPostFileInfo(post, false), postId);
+        };
+      });
+
+      container.querySelectorAll("[data-filter-membre]").forEach((chip) => {
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          const m = chip.dataset.filterMembre;
+          state.members.has(m) ? state.members.delete(m) : state.members.add(m);
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+        };
+      });
+
+      container.querySelectorAll("[data-filter-tag]").forEach((pill) => {
+        pill.onclick = (e) => {
+          e.stopPropagation();
+          const t = pill.dataset.filterTag;
+          state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
+          renderTagsBar();
+          renderFeed();
+        };
+      });
+
+      container.querySelectorAll(".btn-open-blog").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          openBlogSiteOrPage(btn.dataset.id, { launchExternal: true });
+        };
+      });
+
+      container.querySelectorAll(".btn-add-info").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          state.openInfoForms.has(id) ? state.openInfoForms.delete(id) : state.openInfoForms.add(id);
+          renderFeed();
+          if (String(state.activeBlogId) === String(id)) renderBlogPage();
+          const inputDetail = container.querySelector(`#info-form-${CSS.escape(id)} .info-detail`);
+          if (state.openInfoForms.has(id) && inputDetail) inputDetail.focus();
+        };
+      });
+
+      container.querySelectorAll(".btn-save-info").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.id;
+          const post = POSTS.find((item) => String(item.id) === String(id));
+          const form = container.querySelector(`#info-form-${CSS.escape(id)}`);
+          if (!post || !form) return;
+
+          const membreRes = formatReadableLine(form.querySelector(".info-membre").value);
+          const membre = membreRes.text || state.profileName || "Membre";
+          const date = form.querySelector(".info-date").value || today;
+          const detailRes = formatReadableLine(form.querySelector(".info-detail").value, { addFinalPeriod: true });
+          const detail = detailRes.text;
+          const pageNote = formatReadableLine(form.querySelector(".info-page-note")?.value || "", { addFinalPeriod: true }).text;
+          const site = normalizeExternalSite(form.querySelector(".info-site")?.value || "");
+
+          if (!detail) {
+            const fb = form.querySelector(".info-feedback");
+            if (fb) {
+              fb.className = "info-feedback err";
+              fb.textContent = "Écrivez une information avant de l'ajouter.";
+            }
+            return;
+          }
+
+          if (!Array.isArray(post.infos)) post.infos = [];
+          post.infos.push({ date, membre, detail, pageNote, site });
+          state.highlightedPostId = id;
+          savePosts();
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+          if (String(state.activeBlogId) === String(id)) renderBlogPage();
+          if (state.activeMemberPage) renderMemberPage();
+        };
+      });
+    }
+
+    function renderFeed() {
+      syncProfileUI();
+      syncBlogOnlyVisibility();
+      const feed = document.getElementById("feed");
+      const chosenTags = [...state.tags];
+      const chosenMembers = [...state.members];
+      const today = getLocalToday();
+
+      const list = POSTS.filter((p) => {
+        const tags = Array.isArray(p.tags) ? p.tags : [];
+        const membre = getMembre(p);
+        if (chosenMembers.length && !chosenMembers.includes(membre)) return false;
+        if (chosenTags.length) {
+          const matchTags = state.mode === "all"
+            ? chosenTags.every((t) => tags.includes(t))
+            : chosenTags.some((t) => tags.includes(t));
+          if (!matchTags) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("count").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
+
+      if (!list.length) {
+        feed.innerHTML = `<div class="panel empty">${POSTS.length ? "Aucune annonce trouvée avec ces filtres." : "Aucune annonce publiée. Cliquez sur « + Nouvelle annonce » pour publier votre premier blog !"}</div>`;
+        return;
+      }
+
+      feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
+      bindFeedOrPageEvents(feed);
+    }
+
+    function initSettings() {
+      const spellChk = document.getElementById("opt-spell");
+      const trailChk = document.getElementById("opt-trail");
+      const starsChk = document.getElementById("opt-stars");
+      const filesChk = document.getElementById("opt-files");
+      const fontSel = document.getElementById("opt-font");
+      const glowRange = document.getElementById("opt-glow");
+      const glowVal = document.getElementById("glow-val");
+
+      spellChk.onchange = (e) => {
+        state.autoSpellEnabled = e.target.checked;
+        renderActuPreview();
+      };
+      trailChk.onchange = (e) => { state.trailEnabled = e.target.checked; };
+      starsChk.onchange = (e) => { state.starsEnabled = e.target.checked; };
+      filesChk.onchange = (e) => {
+        state.showFiles = e.target.checked;
+        renderFeed();
+        renderBlogPage();
+        renderActuPreview();
+      };
+      fontSel.onchange = (e) => { document.documentElement.style.setProperty("--font-scale", e.target.value); };
+      glowRange.oninput = (e) => {
+        const pct = Number(e.target.value);
+        glowVal.textContent = `${pct}%`;
+        document.documentElement.style.setProperty("--violet-glow", String(pct / 100));
+      };
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initSpaceStars();
+      initCursorVFX();
+      initSettings();
+      syncProfileUI();
+      renderMembersDropdown();
+      renderSidebarLists();
+      renderTagsBar();
+      renderFeed();
+      renderBlogPage();
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) {
+          const fresh = loadInitialPosts();
+          POSTS.splice(0, POSTS.length, ...fresh);
+          renderProfileDeleteSelect();
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderTagsBar();
+          renderDraftTagPicker();
+          renderFeed();
+          renderBlogPage();
+          if (state.activeMemberPage) renderMemberPage();
+        } else if (e.key === PROFILE_KEY) {
+          const prof = loadProfile();
+          state.profileName = prof.name;
+          syncProfileUI();
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderFeed();
+          renderBlogPage();
+          renderActuPreview();
+        }
+      });
+
+      document.querySelectorAll("[data-acc-target]").forEach((btn) => {
+        btn.onclick = () => {
+          const group = document.getElementById(btn.dataset.accTarget);
+          if (!group) return;
+          const isCollapsed = group.classList.toggle("collapsed");
+          btn.setAttribute("aria-expanded", String(!isCollapsed));
+        };
+      });
+
+      const applyProfileName = () => {
+        const inputEl = document.getElementById("profile-name-input");
+        const formatted = formatReadableLine(inputEl.value).text;
+        if (!formatted) return;
+        state.profileName = formatted;
+        saveProfile(formatted);
+        const membreField = document.getElementById("a-membre");
+        if (membreField) membreField.value = formatted;
+        document.querySelectorAll(".info-membre").forEach((inp) => {
+          delete inp.dataset.synced;
+        });
+        syncProfileUI();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderFeed();
+        renderBlogPage();
+        renderActuPreview();
+      };
+
+      document.getElementById("btn-save-profile").onclick = applyProfileName;
+      document.getElementById("profile-name-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyProfileName();
+        }
+      });
+
+      document.getElementById("btn-open-my-page").onclick = () => {
+        openMemberPageFromInfo(state.profileName || "Tony", "");
+      };
+
+      document.getElementById("btn-close-member-page").onclick = () => {
+        state.activeMemberPage = null;
+        renderMemberPage();
+      };
+
+      document.getElementById("btn-close-blog-page").onclick = () => {
+        state.activeBlogId = null;
+        renderBlogPage();
+        renderSidebarLists();
+        renderFeed();
+      };
+
+      document.getElementById("btn-profile-delete-post").onclick = () => {
+        const sel = document.getElementById("profile-delete-select");
+        if (!sel || !sel.value) return;
+        deletePostById(sel.value);
+      };
+
+      document.getElementById("btn-profile-delete-all").onclick = () => {
+        if (!POSTS.length) return;
+        deleteAllPostsDefinitively();
+      };
+
+      document.getElementById("btn-dd-members").onclick = (e) => {
+        e.stopPropagation();
+        setMembersDropdownOpen(!state.membersDropdownOpen);
+      };
+
+      document.getElementById("btn-members-all").onclick = (e) => {
+        e.stopPropagation();
+        state.members = new Set(getAllMembers());
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderFeed();
+      };
+
+      document.getElementById("btn-members-clear").onclick = (e) => {
+        e.stopPropagation();
+        state.members.clear();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderFeed();
+      };
+
+      document.addEventListener("click", (e) => {
+        const ddWrap = document.getElementById("dd-members");
+        if (state.membersDropdownOpen && ddWrap && !ddWrap.contains(e.target)) {
+          setMembersDropdownOpen(false);
+        }
+      });
+
+      const dateInput = document.getElementById("a-date");
+      dateInput.value = getLocalToday();
+      renderDraftTagPicker();
+      renderActuPreview();
+
+      const fileInput = document.getElementById("a-file");
+      const clearFileBtn = document.getElementById("btn-clear-file");
+      const btnCopy = document.getElementById("btn-copy-actu");
+      const out = document.getElementById("a-out");
+      const fb = document.getElementById("a-feedback");
+
+      fileInput.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        state.draftFile = f;
+        await updateDraftFileUI();
+        renderActuPreview();
+      });
+
+      clearFileBtn.addEventListener("click", async () => {
+        fileInput.value = "";
+        state.draftFile = null;
+        await updateDraftFileUI();
+        renderActuPreview();
+      });
+
+      ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-info-page", "a-info-site", "a-texte"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderActuPreview);
+        document.getElementById(id).addEventListener("change", renderActuPreview);
+      });
+
+      document.getElementById("btn-clear-draft").onclick = async () => {
+        document.getElementById("a-membre").value = state.profileName || "";
+        document.getElementById("a-titre").value = "";
+        document.getElementById("a-sujet").value = "";
+        document.getElementById("a-texte").value = "";
+        document.getElementById("a-info").value = "";
+        document.getElementById("a-info-page").value = "";
+        document.getElementById("a-info-site").value = "";
+        dateInput.value = getLocalToday();
+        fileInput.value = "";
+        state.draftFile = null;
+        state.draftTags.clear();
+        fb.textContent = "";
+        fb.className = "create-feedback";
+        out.hidden = true;
+        btnCopy.hidden = true;
+        await updateDraftFileUI();
+        renderDraftTagPicker();
+        renderActuPreview();
+      };
+
+      const newTagInput = document.getElementById("a-new-tag");
+      const addCustomTag = () => {
+        const clean = normalizeTag(newTagInput.value);
+        if (!clean) return;
+        state.customTagPool.add(clean);
+        if (!state.draftTags.has(clean) && state.draftTags.size < 5) {
+          state.draftTags.add(clean);
+        }
+        newTagInput.value = "";
+        renderDraftTagPicker();
+        renderTagsBar();
+        renderActuPreview();
+      };
+
+      document.getElementById("btn-add-tag").onclick = addCustomTag;
+      newTagInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addCustomTag();
+        }
+      });
+
+      document.getElementById("btn-create-actu").onclick = () => {
+        const panel = document.getElementById("create-actu-panel");
+        setCreateAnnonceOpen(!panel.classList.contains("open"));
+      };
+
+      const closeAnnonceStudio = () => {
+        setCreateAnnonceOpen(false);
+        const createBtn = document.getElementById("btn-create-actu");
+        if (createBtn) createBtn.focus();
+      };
+
+      document.getElementById("btn-close-annonce-top").onclick = closeAnnonceStudio;
+      document.getElementById("btn-close-annonce-bottom").onclick = closeAnnonceStudio;
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (state.membersDropdownOpen) {
+            setMembersDropdownOpen(false);
+            return;
+          }
+          const createPanel = document.getElementById("create-actu-panel");
+          if (createPanel && createPanel.classList.contains("open")) {
+            closeAnnonceStudio();
+          }
+        }
+      });
+
+      document.getElementById("btn-settings").onclick = () => {
+        const panel = document.getElementById("settings-panel");
+        setSettingsOpen(!panel.classList.contains("open"));
+      };
+
+      document.getElementById("btn-publish-actu").onclick = async () => {
+        const membreRes = formatReadableLine(document.getElementById("a-membre").value);
+        const membre = membreRes.text;
+        const date = document.getElementById("a-date").value || getLocalToday();
+        const titreRes = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true });
+        const titre = titreRes.text;
+        const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
+        const sujet = sujetRes.text;
+        const tags = [...state.draftTags];
+        const infoRes = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true });
+        const infoDetail = infoRes.text;
+        const pageNote = formatReadableLine(document.getElementById("a-info-page").value, { addFinalPeriod: true }).text;
+        const site = normalizeExternalSite(document.getElementById("a-info-site").value);
+        const texteRes = formatReadableMultiline(document.getElementById("a-texte").value);
+        const texte = texteRes.text;
+
+        const missing = [];
+        if (!membre) missing.push("Membre");
+        if (!sujet) missing.push("Sujet");
+        if (!texte) missing.push("Contenu");
+        if (!validTags(tags)) missing.push("1 à 5 tags");
+
+        if (missing.length) {
+          fb.className = "create-feedback err";
+          fb.textContent = `Champs requis manquants : ${missing.join(", ")}.`;
+          out.hidden = true;
+          btnCopy.hidden = true;
+          return;
+        }
+
+        const newId = `actu-${Date.now()}`;
+        let fichierData = "";
+        if (state.draftFile) {
+          if (!draftDataUrl) {
+            draftDataUrl = await readFileAsDataUrl(state.draftFile);
+          }
+          const blobUrl = URL.createObjectURL(state.draftFile);
+          sessionBlobUrls.set(newId, blobUrl);
+          fichierData = {
+            nom: state.draftFile.name,
+            taille: state.draftFile.size,
+            type: state.draftFile.type || "application/octet-stream",
+            dataUrl: draftDataUrl
+          };
+        }
+
+        const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
+
+        const newPost = {
+          id: newId,
+          date,
+          titre: titre || sujet,
+          sujet,
+          membre,
+          tags,
+          texte,
+          fichier: fichierData,
+          infos
+        };
+
+        POSTS.unshift(newPost);
+        state.highlightedPostId = newId;
+        state.activeBlogId = null;
+        savePosts();
+
+        if (!state.profileName || state.profileName === "Tony") {
+          state.profileName = membre;
+          saveProfile(membre);
+        }
+
+        renderProfileDeleteSelect();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderTagsBar();
+        renderFeed();
+        renderBlogPage();
+        if (state.activeMemberPage) renderMemberPage();
+
+        const jsonStr = JSON.stringify(newPost, null, 2);
+        out.textContent = jsonStr;
+        out.hidden = false;
+        btnCopy.hidden = false;
+        btnCopy.onclick = () => navigator.clipboard?.writeText(jsonStr);
+
+        const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
+        fb.className = "create-feedback ok";
+        fb.textContent = correctedCount
+          ? `Annonce publiée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
+          : `Annonce publiée par ${membre} et ajoutée en tête du fil.`;
+
+        document.getElementById("a-titre").value = "";
+        document.getElementById("a-sujet").value = "";
+        document.getElementById("a-texte").value = "";
+        document.getElementById("a-info").value = "";
+        document.getElementById("a-info-page").value = "";
+        document.getElementById("a-info-site").value = "";
+        fileInput.value = "";
+        state.draftFile = null;
+        state.draftTags.clear();
+        await updateDraftFileUI();
+        renderDraftTagPicker();
+        renderActuPreview();
+      };
+
+      document.getElementById("f-mode").onchange = (e) => {
+        state.mode = e.target.value;
+        renderFeed();
+      };
+
+      document.getElementById("btn-reset").onclick = () => {
+        state.members.clear();
+        state.tags.clear();
+        state.mode = "any";
+        state.highlightedPostId = null;
+        state.activeBlogId = null;
+        document.getElementById("f-mode").value = "any";
+        setMembersDropdownOpen(false);
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderTagsBar();
+        renderFeed();
+        renderBlogPage();
+      };
+
+      window.addEventListener("beforeunload", revokeAllBlobUrls);
+    });
+  </script>
+</body>
+</html>
