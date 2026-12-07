@@ -2840,10 +2840,10 @@ const POSTS = [
 
     function buildOneSentenceSummary(post) {
       const source = String(post?.sujet || post?.texte || post?.titre || "")
-        .replace(/\\s+/g, " ")
+        .replace(/\s+/g, " ")
         .trim();
       if (!source) return "Article du club robotique sans résumé disponible.";
-      const firstSentence = source.split(/(?<=[.!?…])\\s+/)[0] || source;
+      const firstSentence = source.split(/(?<=[.!?…])\s+/)[0] || source;
       const clean = firstSentence.length > 150
         ? firstSentence.slice(0, 147).trimEnd() + "…"
         : firstSentence;
