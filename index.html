@@ -2383,18 +2383,25 @@ function scheduleCloudPostsSync() {
 async function cloudReconcilePosts() {
   if (!CLOUD_POSTS_ENABLED) return;
   try {
+    // Synchronisation additive : un navigateur ne doit jamais effacer les blogs
+    // du serveur simplement parce qu'ils ne sont pas présents dans son stockage local.
     const rows = POSTS.map((p) => ({ id: String(p.id), data: p }));
-    const { error: upErr } = await supabaseClient.from("posts").upsert(rows, { onConflict: "id" });
-    if (upErr) { console.warn("Sync annonces (envoi) :", upErr.message); return; }
-    const { data: existing, error: selErr } = await supabaseClient.from("posts").select("id");
-    if (selErr) { console.warn("Sync annonces (liste) :", selErr.message); return; }
-    const localIds = new Set(POSTS.map((p) => String(p.id)));
-    const toDelete = (existing || []).map((r) => String(r.id)).filter((rid) => !localIds.has(rid));
-    if (toDelete.length) {
-      const { error: delErr } = await supabaseClient.from("posts").delete().in("id", toDelete);
-      if (delErr) console.warn("Sync annonces (suppression) :", delErr.message);
-    }
+    if (!rows.length) return;
+    const { error } = await supabaseClient.from("posts").upsert(rows, { onConflict: "id" });
+    if (error) console.warn("Sync annonces (envoi) :", error.message);
   } catch (e) { console.warn("Sync annonces :", e); }
+}
+
+async function cloudDeletePostById(postId) {
+  if (!CLOUD_POSTS_ENABLED) return;
+  const { error } = await supabaseClient.from("posts").delete().eq("id", String(postId));
+  if (error) console.warn("Suppression serveur du blog :", error.message);
+}
+
+async function cloudDeleteAllPosts() {
+  if (!CLOUD_POSTS_ENABLED) return;
+  const { error } = await supabaseClient.from("posts").delete().not("id", "is", null);
+  if (error) console.warn("Suppression serveur des blogs :", error.message);
 }
 
 // Récupère les annonces du serveur et fusionne avec le local
@@ -3005,6 +3012,7 @@ if (!isAdmin) return;
       if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
 
       savePosts();
+      void cloudDeletePostById(removed.id);
       renderProfileDeleteSelect();
       renderMembersDropdown();
       renderSidebarLists();
@@ -3035,6 +3043,7 @@ if (!isAdmin) return;
       state.members.clear();
       state.tags.clear();
       savePosts();
+      void cloudDeleteAllPosts();
       renderProfileDeleteSelect();
       renderMembersDropdown();
       renderSidebarLists();
