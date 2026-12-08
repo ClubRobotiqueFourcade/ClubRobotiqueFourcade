@@ -2373,14 +2373,30 @@ function isAdminMembre() {
   return currentUserIsAdmin;
 }
 
-function scheduleCloudPostsSync() {
+// Annonces supprimées : "pierres tombales" pour empêcher toute résurrection
+const DELETED_IDS_KEY = "crf_deleted_ids_v1";
+const deletedPostIds = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || "[]")); }
+  catch { return new Set(); }
+})();
+function markPostDeleted(postId) {
+  deletedPostIds.add(String(postId));
+  try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); } catch {}
+}
+const pendingSyncIds = new Set();
+const LEGACY_SYNC_KEY = "crf_legacy_sync_done_v1";
+let legacySyncDone = false;
+try { legacySyncDone = localStorage.getItem(LEGACY_SYNC_KEY) === "1"; } catch {}function scheduleCloudPostsSync() {
   if (!CLOUD_POSTS_ENABLED) return;
-  clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(cloudReconcilePosts, 800);
+  for (const p of POSTS) { if (!deletedPostIds.has(String(p.id))) pendingSyncIds.add(String(p.id)); }clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(cloudReconcilePosts, 800);if (deletedPostIds.has(String(post.id))) continue;
+pendingSyncIds.add(String(post.id));
+const result = await cloudUpsertPost(post);
+pendingSyncIds.delete(String(post.id));
 }
 
 // Envoie l'état local vers le serveur et supprime les annonces disparues
-async function cloudUpsertPost(post) {
+async function cloudUpsertPost(post) {pendingSyncIds.delete(postId);
   if (!CLOUD_POSTS_ENABLED || !post) {
     return { ok: false, message: "Synchronisation Supabase indisponible." };
   }
@@ -2454,7 +2470,14 @@ async function cloudLoadPosts() {
       .select("id, data, created_at")
       .order("created_at", { ascending: true });
     if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
-    const cloud = (data || []).map((r) => r && r.data).filter((p) => p && typeof p === "object");
+    const cloud = (data || []).map((r) => r && r.data)
+  .filter((p) => p && typeof p === "object" && !deletedPostIds.has(String(p.id)));
+for (const row of (data || [])) {
+  const pd = row && row.data;
+  if (pd && typeof pd === "object" && deletedPostIds.has(String(pd.id))) {
+    void supabaseClient.from("posts").delete().eq("id", String(row.id));
+  }
+} = (data || []).map((r) => r && r.data).filter((p) => p && typeof p === "object");
     if (!cloud.length) { scheduleCloudPostsSync(); return; }
     let changed = false;
     const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
@@ -2500,7 +2523,28 @@ function subscribeToPostChanges() {
     .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
       clearTimeout(cloudSyncTimer);
       cloudSyncTimer = setTimeout(cloudLoadPosts, 400);
-    })
+    })// Migration unique des anciens blogs locaux, puis le serveur fait foi.
+if (!legacySyncDone) {
+  legacySyncDone = true;
+  try { localStorage.setItem(LEGACY_SYNC_KEY, "1"); } catch {}
+  for (const p of POSTS) { if (!deletedPostIds.has(String(p.id))) pendingSyncIds.add(String(p.id)); }
+  scheduleCloudPostsSync();
+  return;
+}
+// Retire localement les annonces qui n'existent plus côté serveur
+const cloudIds = new Set((data || []).map((r) => String(r && r.id)));
+for (let i = POSTS.length - 1; i >= 0; i--) {
+  const pid = String(POSTS[i].id);
+  if (!cloudIds.has(pid) && !pendingSyncIds.has(pid)) {
+    POSTS.splice(i, 1);
+    changed = true;
+  }
+}
+if (changed) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); } catch {}
+  rerenderAllViews();
+}
+scheduleCloudPostsSync();
     .subscribe();
 }
 
