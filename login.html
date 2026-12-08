@@ -125,9 +125,13 @@
       }
     });
 
+    // La page de connexion ne doit jamais réouvrir automatiquement le dernier profil.
+    // On ferme l'ancienne session pour laisser l'utilisateur choisir son compte.
     (async () => {
-      const { data } = await supabaseClient.auth.getSession();
-      if (data.session?.user) finishLogin(data.session.user);
+      sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem("crof_auth_user_id_v1");
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) console.warn("Déconnexion de l'ancienne session impossible :", error.message);
     })();
   </script>
 </body>
