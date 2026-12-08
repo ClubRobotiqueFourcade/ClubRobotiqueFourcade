@@ -1960,7 +1960,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
             </div>
 
             <div class="profile-delete-box" id="admin-auth-box">
-              <strong>Administration sécurisée</strong>
+              <strong>Administration — Admin tony</strong>
               <form class="admin-auth-form" id="admin-login-form">
                 <label for="admin-email">Courriel du compte admin Supabase</label>
                 <input type="email" id="admin-email" autocomplete="username" required>
@@ -1982,8 +1982,14 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
                 <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-post" title="Supprimer l'annonce sélectionnée">Supprimer</button>
               </div>
               <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-all" title="Supprimer définitivement toutes les annonces">Tout supprimer</button>
+              <label for="profile-member-delete-select" style="margin: 8px 0 0;">Supprimer un membre et ses annonces</label>
+              <div class="profile-delete-row">
+                <select id="profile-member-delete-select" aria-label="Choisir un membre à supprimer"></select>
+                <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-member">Supprimer le membre</button>
+              </div>
               <div class="profile-delete-status" id="profile-delete-status"></div>
             </div>
+
           </div>
         </div>
       </div>
@@ -2281,6 +2287,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
   );
 
     let registeredMembers = [];
+    let deletedMembers = new Set();
 
     async function loadRegisteredMembers() {
       try {
@@ -2296,7 +2303,8 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
 
         registeredMembers = (data || [])
           .map((member) => String(member.username || "").trim())
-          .filter(Boolean);
+          .filter((name) => name && !deletedMembers.has(name.toLowerCase()));
+        renderProfileDeleteSelect();
         renderSidebarLists();
         renderMembersDropdown();
         return true;
@@ -2306,10 +2314,37 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
       }
     }
 
+    async function loadDeletedMembers() {
+      try {
+        const { data, error } = await supabaseClient
+          .from("deleted_members")
+          .select("username_normalized");
+        if (error) {
+          console.error("Impossible de charger les membres supprimés :", error.message);
+          return false;
+        }
+
+        deletedMembers = new Set(
+          (data || [])
+            .map((member) => String(member.username_normalized || "").trim().toLowerCase())
+            .filter(Boolean)
+        );
+        registeredMembers = registeredMembers.filter((name) => !deletedMembers.has(name.toLowerCase()));
+        renderProfileDeleteSelect();
+        renderSidebarLists();
+        renderMembersDropdown();
+        return true;
+      } catch (error) {
+        console.error("Impossible de charger les membres supprimés :", error);
+        return false;
+      }
+    }
+
     async function registerMemberName(rawName) {
       const username = String(rawName || "").trim();
       const usernameNormalized = username.toLowerCase();
       if (!username || username.toLowerCase() === "membre") return false;
+      if (deletedMembers.has(usernameNormalized)) return false;
 
       try {
         const { data: existing, error: lookupError } = await supabaseClient
@@ -2347,6 +2382,11 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
           schema: "public",
           table: "members"
         }, loadRegisteredMembers)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "deleted_members"
+        }, loadDeletedMembers)
         .subscribe();
     }
     const STORAGE_KEY = "crf_annonces_v1";
@@ -2497,62 +2537,7 @@ let cloudSyncTimer = null;
 let authenticatedAdmin = null;
 
 function isAdminMembre() {
-  return String(authenticatedAdmin?.username_normalized || "").toLowerCase() === "tony030610";
-}
-
-function renderAdminAuthUi(message = "", kind = "") {
-  const loginForm = document.getElementById("admin-login-form");
-  const sessionPanel = document.getElementById("admin-session-panel");
-  const sessionLabel = document.getElementById("admin-session-label");
-  const status = document.getElementById("admin-auth-status");
-  if (loginForm) loginForm.hidden = Boolean(authenticatedAdmin);
-  if (sessionPanel) sessionPanel.hidden = !authenticatedAdmin;
-  if (sessionLabel && authenticatedAdmin) sessionLabel.textContent = `Connecté comme ${authenticatedAdmin.username_normalized}`;
-  if (status) {
-    status.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
-    status.textContent = message;
-  }
-  renderProfileDeleteSelect();
-}
-
-async function refreshAdminAuthState() {
-  try {
-    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError) throw sessionError;
-    const session = sessionData.session;
-    if (!session) {
-      authenticatedAdmin = null;
-      const currentStatus = document.getElementById("admin-auth-status");
-      const previousError = currentStatus?.classList.contains("err") ? currentStatus.textContent : "";
-      renderAdminAuthUi(previousError, previousError ? "err" : "");
-      return false;
-    }
-
-    const { data: adminRecord, error: adminError } = await supabaseClient
-      .from("site_admins")
-      .select("username_normalized")
-      .eq("auth_user_id", session.user.id)
-      .maybeSingle();
-    if (adminError) throw adminError;
-    if (!adminRecord || adminRecord.username_normalized !== "tony030610") {
-      authenticatedAdmin = null;
-      const { error: signOutError } = await supabaseClient.auth.signOut();
-      if (signOutError) console.error("Déconnexion du compte non-admin impossible :", signOutError);
-      renderAdminAuthUi("Ce compte n’a pas les droits administrateur.", "err");
-      return false;
-    }
-
-    authenticatedAdmin = {
-      username_normalized: adminRecord.username_normalized
-    };
-    renderAdminAuthUi("Accès administrateur vérifié.", "ok");
-    return true;
-  } catch (error) {
-    authenticatedAdmin = null;
-    console.error("Vérification des droits admin impossible :", error);
-    renderAdminAuthUi(`Vérification admin impossible : ${error.message || "erreur Supabase"}.`, "err");
-    return false;
-  }
+  return Boolean(authenticatedAdmin);
 }
 
 // Annonces supprimées : "pierres tombales" pour empêcher toute résurrection
@@ -2651,11 +2636,10 @@ async function cloudDeletePostById(postId) {
   }
   if (!CLOUD_POSTS_ENABLED) return { ok: false, message: "Supabase est indisponible." };
   try {
-    const { error } = await supabaseClient.rpc("admin_delete_post", { p_post_id: String(postId) });
-    if (error) {
-      console.error("Suppression serveur du blog refusée :", error);
-      return { ok: false, message: error.message || "Erreur Supabase." };
-    }
+    const { error } = await supabaseClient.rpc("admin_delete_post", {
+      p_post_id: String(postId)
+    });
+    if (error) return { ok: false, message: error.message || "Erreur Supabase." };
     pendingSyncIds.delete(String(postId));
     persistPendingSyncIds();
     return { ok: true, message: "" };
@@ -2672,16 +2656,32 @@ async function cloudDeleteAllPosts() {
   if (!CLOUD_POSTS_ENABLED) return { ok: false, message: "Supabase est indisponible." };
   try {
     const { error } = await supabaseClient.rpc("admin_delete_all_posts");
-    if (error) {
-      console.error("Suppression serveur des blogs refusée :", error);
-      return { ok: false, message: error.message || "Erreur Supabase." };
-    }
+    if (error) return { ok: false, message: error.message || "Erreur Supabase." };
     pendingSyncIds.clear();
     persistPendingSyncIds();
     return { ok: true, message: "" };
   } catch (error) {
     console.error("Suppression serveur des blogs impossible :", error);
     return { ok: false, message: error?.message || "Erreur réseau." };
+  }
+}
+
+async function cloudDeleteMember(usernameNormalized) {
+  if (!isAdminMembre()) {
+    return { ok: false, deleted: false, message: "Suppression réservée à l’administrateur connecté." };
+  }
+  if (!CLOUD_POSTS_ENABLED) {
+    return { ok: false, deleted: false, message: "Supabase est indisponible." };
+  }
+  try {
+    const { data, error } = await supabaseClient.rpc("admin_delete_member", {
+      p_username_normalized: usernameNormalized
+    });
+    if (error) return { ok: false, deleted: false, message: error.message || "Erreur Supabase." };
+    return { ok: true, deleted: Boolean(data), message: "" };
+  } catch (error) {
+    console.error("Suppression serveur du membre impossible :", error);
+    return { ok: false, deleted: false, message: error?.message || "Erreur réseau." };
   }
 }
 
@@ -2698,12 +2698,6 @@ async function cloudLoadPosts() {
     if (!cloudRows.length) {
       scheduleCloudPostsSync(POSTS.map((post) => post.id));
       return;
-    }
-    for (const row of cloudRows) {
-      const post = row && row.data;
-      if (post && deletedPostIds.has(String(post.id)) && isAdminMembre()) {
-        void cloudDeletePostById(row.id);
-      }
     }
     const cloud = cloudRows
       .map((row) => row && row.data)
@@ -3279,78 +3273,139 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderProfileDeleteSelect() {
-      const isAdmin = isAdminMembre();
-      const postDeleteBox = document.getElementById("profile-post-delete-box");
-      if (postDeleteBox) postDeleteBox.hidden = !isAdmin;
-      if (!isAdmin) return;
+      const deleteBox = document.getElementById("profile-post-delete-box");
+      if (deleteBox) deleteBox.hidden = !isAdminMembre();
+      if (!isAdminMembre()) return;
 
-      const sel = document.getElementById("profile-delete-select");
-      const btn = document.getElementById("btn-profile-delete-post");
-      const btnAll = document.getElementById("btn-profile-delete-all");
-      if (sel && btn && btnAll) {
-        const prevValue = sel.value;
-        if (!POSTS.length) {
-          sel.innerHTML = `<option value="">Aucun blog / annonce</option>`;
-          sel.disabled = true;
-          btn.disabled = true;
-          btnAll.disabled = true;
-        } else {
-          sel.disabled = false;
-          btn.disabled = false;
-          btnAll.disabled = false;
-          sel.innerHTML = POSTS.map((p) => {
-            const title = p.titre || p.sujet || `Annonce #${p.id}`;
-            const owner = getMembre(p);
-            return `<option value="${esc(p.id)}">${esc(owner)} — ${esc(title)}</option>`;
-          }).join("");
+      const select = document.getElementById("profile-delete-select");
+      const deleteButton = document.getElementById("btn-profile-delete-post");
+      const deleteAllButton = document.getElementById("btn-profile-delete-all");
+      const memberSelect = document.getElementById("profile-member-delete-select");
+      const deleteMemberButton = document.getElementById("btn-profile-delete-member");
+      if (!select || !deleteButton || !deleteAllButton || !memberSelect || !deleteMemberButton) return;
 
-          if (prevValue && POSTS.some((p) => String(p.id) === String(prevValue))) {
-            sel.value = prevValue;
-          }
+      const previousValue = select.value;
+      const previousMember = memberSelect.value;
+      const memberNames = [...new Set(registeredMembers.map((name) => String(name || "").trim()).filter(Boolean))];
+      memberSelect.innerHTML = memberNames.length
+        ? memberNames.map((name) => `<option value="${esc(name.toLowerCase())}">${esc(name)}</option>`).join("")
+        : `<option value="">Aucun membre</option>`;
+      memberSelect.disabled = !memberNames.length;
+      deleteMemberButton.disabled = !memberNames.length;
+      if (previousMember && memberNames.some((name) => name.toLowerCase() === previousMember)) {
+        memberSelect.value = previousMember;
+      }
+
+      if (!POSTS.length) {
+        select.innerHTML = `<option value="">Aucun blog / annonce</option>`;
+        select.disabled = true;
+        deleteButton.disabled = true;
+        deleteAllButton.disabled = true;
+        return;
+      }
+
+      select.disabled = false;
+      deleteButton.disabled = false;
+      deleteAllButton.disabled = false;
+      select.innerHTML = POSTS.map((post) => {
+        const title = post.titre || post.sujet || `Annonce #${post.id}`;
+        return `<option value="${esc(post.id)}">${esc(getMembre(post))} — ${esc(title)}</option>`;
+      }).join("");
+      if (previousValue && POSTS.some((post) => String(post.id) === previousValue)) {
+        select.value = previousValue;
+      }
+    }
+
+    function renderAdminAuthUi(message = "", kind = "") {
+      const loginForm = document.getElementById("admin-login-form");
+      const sessionPanel = document.getElementById("admin-session-panel");
+      const sessionLabel = document.getElementById("admin-session-label");
+      const status = document.getElementById("admin-auth-status");
+      if (loginForm) loginForm.hidden = Boolean(authenticatedAdmin);
+      if (sessionPanel) sessionPanel.hidden = !authenticatedAdmin;
+      if (sessionLabel && authenticatedAdmin) sessionLabel.textContent = "Connecté comme Admin tony";
+      if (status) {
+        status.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
+        status.textContent = message;
+      }
+      renderProfileDeleteSelect();
+    }
+
+    async function refreshAdminAuthState() {
+      try {
+        if (!CLOUD_POSTS_ENABLED) {
+          authenticatedAdmin = null;
+          renderAdminAuthUi("Supabase est indisponible.", "err");
+          return false;
         }
+
+        const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+        if (sessionError) throw sessionError;
+        const session = sessionData.session;
+        if (!session) {
+          authenticatedAdmin = null;
+          renderAdminAuthUi();
+          return false;
+        }
+
+        const { data: adminRecord, error: adminError } = await supabaseClient
+          .from("site_admins")
+          .select("auth_user_id")
+          .eq("auth_user_id", session.user.id)
+          .maybeSingle();
+        if (adminError) throw adminError;
+        if (!adminRecord) {
+          authenticatedAdmin = null;
+          const { error: signOutError } = await supabaseClient.auth.signOut();
+          if (signOutError) console.error("Déconnexion du compte non-admin impossible :", signOutError);
+          renderAdminAuthUi("Ce compte n’a pas les droits administrateur.", "err");
+          return false;
+        }
+
+        authenticatedAdmin = { auth_user_id: adminRecord.auth_user_id };
+        renderAdminAuthUi("Accès administrateur vérifié.", "ok");
+        return true;
+      } catch (error) {
+        authenticatedAdmin = null;
+        console.error("Vérification des droits admin impossible :", error);
+        renderAdminAuthUi(`Vérification admin impossible : ${error.message || "erreur Supabase"}.`, "err");
+        return false;
       }
     }
 
     async function deletePostById(postId) {
-      if (!isAdminMembre()) {
-        const denied = document.getElementById("profile-delete-status");
-        if (denied) { denied.className = "profile-delete-status err"; denied.textContent = "Suppression réservée à l’administrateur."; }
-        return;
-      }
-      const initialIndex = POSTS.findIndex((p) => String(p.id) === String(postId));
-      const statusEl = document.getElementById("profile-delete-status");
-      if (initialIndex === -1) {
-        if (statusEl) {
-          statusEl.className = "profile-delete-status err";
-          statusEl.textContent = "Annonce introuvable.";
+      if (!isAdminMembre()) return;
+      const postIndex = POSTS.findIndex((post) => String(post.id) === String(postId));
+      const status = document.getElementById("profile-delete-status");
+      if (postIndex < 0) {
+        if (status) {
+          status.className = "profile-delete-status err";
+          status.textContent = "Annonce introuvable.";
         }
         return;
       }
-      const selectedPost = POSTS[initialIndex];
 
-      if (statusEl) {
-        statusEl.className = "profile-delete-status";
-        statusEl.textContent = "Suppression en cours…";
+      const selectedPost = POSTS[postIndex];
+      if (status) {
+        status.className = "profile-delete-status";
+        status.textContent = "Suppression en cours…";
       }
       const result = await cloudDeletePostById(postId);
       if (!result.ok) {
-        if (statusEl) {
-          statusEl.className = "profile-delete-status err";
-          statusEl.textContent = `Suppression impossible : ${result.message}`;
+        if (status) {
+          status.className = "profile-delete-status err";
+          status.textContent = `Suppression impossible : ${result.message}`;
         }
         return;
       }
 
-      const idx = POSTS.findIndex((p) => String(p.id) === String(postId));
-      if (idx >= 0) {
-        const [removed] = POSTS.splice(idx, 1);
-        markPostDeleted(removed.id);
-        revokeBlobUrl(removed.id);
-        state.openInfoForms.delete(removed.id);
-        if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
-        if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
-        savePosts(false);
-      }
+      const [removed] = POSTS.splice(postIndex, 1);
+      markPostDeleted(removed.id);
+      revokeBlobUrl(removed.id);
+      state.openInfoForms.delete(removed.id);
+      if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
+      if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
+      savePosts(false);
       renderProfileDeleteSelect();
       renderMembersDropdown();
       renderSidebarLists();
@@ -3358,30 +3413,25 @@ document.addEventListener("DOMContentLoaded", () => {
       renderFeed();
       renderBlogPage();
       if (state.activeMemberPage) renderMemberPage();
-
-      if (statusEl) {
-        const removedLabel = selectedPost.titre || selectedPost.sujet || `#${selectedPost.id}`;
-        statusEl.className = "profile-delete-status ok";
-        statusEl.textContent = `Supprimé : ${removedLabel} (${getMembre(selectedPost)})`;
+      if (status) {
+        const title = selectedPost.titre || selectedPost.sujet || `#${selectedPost.id}`;
+        status.className = "profile-delete-status ok";
+        status.textContent = `Supprimé : ${title} (${getMembre(selectedPost)})`;
       }
     }
 
     async function deleteAllPostsDefinitively() {
-      if (!isAdminMembre()) {
-        const denied = document.getElementById("profile-delete-status");
-        if (denied) { denied.className = "profile-delete-status err"; denied.textContent = "Suppression réservée à l’administrateur."; }
-        return;
-      }
-      const statusEl = document.getElementById("profile-delete-status");
-      if (statusEl) {
-        statusEl.className = "profile-delete-status";
-        statusEl.textContent = "Suppression en cours…";
+      if (!isAdminMembre() || !window.confirm("Supprimer définitivement toutes les annonces ?")) return;
+      const status = document.getElementById("profile-delete-status");
+      if (status) {
+        status.className = "profile-delete-status";
+        status.textContent = "Suppression en cours…";
       }
       const result = await cloudDeleteAllPosts();
       if (!result.ok) {
-        if (statusEl) {
-          statusEl.className = "profile-delete-status err";
-          statusEl.textContent = `Suppression impossible : ${result.message}`;
+        if (status) {
+          status.className = "profile-delete-status err";
+          status.textContent = `Suppression impossible : ${result.message}`;
         }
         return;
       }
@@ -3402,10 +3452,80 @@ document.addEventListener("DOMContentLoaded", () => {
       renderFeed();
       renderBlogPage();
       if (state.activeMemberPage) renderMemberPage();
+      if (status) {
+        status.className = "profile-delete-status ok";
+        status.textContent = "Toutes les annonces ont été supprimées.";
+      }
+    }
 
-      if (statusEl) {
-        statusEl.className = "profile-delete-status ok";
-        statusEl.textContent = "Toutes les annonces ont été supprimées.";
+    async function deleteMemberByUsername(usernameNormalized) {
+      if (!isAdminMembre()) return;
+      const normalizedUsername = String(usernameNormalized || "").trim().toLowerCase();
+      if (!normalizedUsername) return;
+      const memberName = registeredMembers.find((name) => name.toLowerCase() === normalizedUsername) || normalizedUsername;
+      if (String(state.profileName || "").trim().toLowerCase() === normalizedUsername) {
+        const status = document.getElementById("profile-delete-status");
+        if (status) {
+          status.className = "profile-delete-status err";
+          status.textContent = "Impossible de supprimer le pseudo utilisé sur cet appareil.";
+        }
+        return;
+      }
+      if (!window.confirm(`Supprimer le membre « ${memberName} » et toutes ses annonces ?`)) return;
+
+      const status = document.getElementById("profile-delete-status");
+      if (status) {
+        status.className = "profile-delete-status";
+        status.textContent = "Suppression du membre et de ses annonces…";
+      }
+      const result = await cloudDeleteMember(normalizedUsername);
+      if (!result.ok || !result.deleted) {
+        if (status) {
+          status.className = "profile-delete-status err";
+          status.textContent = result.ok ? "Membre introuvable." : `Suppression impossible : ${result.message}`;
+        }
+        return;
+      }
+
+      const updatedPostIds = [];
+      for (let index = POSTS.length - 1; index >= 0; index--) {
+        if (getMembre(POSTS[index]).trim().toLowerCase() !== normalizedUsername) continue;
+        const [removed] = POSTS.splice(index, 1);
+        markPostDeleted(removed.id);
+        revokeBlobUrl(removed.id);
+        state.openInfoForms.delete(removed.id);
+        if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
+        if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
+      }
+
+      for (const post of POSTS) {
+        if (!Array.isArray(post.infos)) continue;
+        const remainingInfos = post.infos.filter((info) => {
+          const owner = String(info?.membre ?? info?.auteur ?? "").trim().toLowerCase();
+          return owner !== normalizedUsername;
+        });
+        if (remainingInfos.length !== post.infos.length) {
+          post.infos = remainingInfos;
+          updatedPostIds.push(post.id);
+        }
+      }
+
+      deletedMembers.add(normalizedUsername);
+      registeredMembers = registeredMembers.filter((name) => name.toLowerCase() !== normalizedUsername);
+      state.members = new Set([...state.members].filter((name) => name.trim().toLowerCase() !== normalizedUsername));
+      if (state.activeMemberPage?.trim().toLowerCase() === normalizedUsername) state.activeMemberPage = null;
+      savePosts(false);
+      scheduleCloudPostsSync(updatedPostIds);
+      renderProfileDeleteSelect();
+      renderMembersDropdown();
+      renderSidebarLists();
+      renderTagsBar();
+      renderFeed();
+      renderBlogPage();
+      renderMemberPage();
+      if (status) {
+        status.className = "profile-delete-status ok";
+        status.textContent = `Membre « ${memberName} », ses annonces et ses contributions supprimés.`;
       }
     }
 
@@ -3814,6 +3934,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         const name = String(rawName || "").trim();
         if (!name) return;
         const key = name.toLocaleLowerCase("fr");
+        if (deletedMembers.has(key)) return;
         if (preferDisplayName || !membersByName.has(key)) membersByName.set(key, name);
       };
 
@@ -4247,7 +4368,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
           const { error } = await supabaseClient.auth.signOut();
           if (error) throw error;
           authenticatedAdmin = null;
-          renderAdminAuthUi("Déconnecté.", "");
+          renderAdminAuthUi("Déconnecté.");
         } catch (error) {
           console.error("Déconnexion admin impossible :", error);
           if (status) {
@@ -4257,11 +4378,16 @@ ${isDedicatedBlogView || isDraftPreview ? `
         }
       };
 
-      supabaseClient.auth.onAuthStateChange(() => {
-        setTimeout(() => { void refreshAdminAuthState(); }, 0);
-      });
-      void refreshAdminAuthState();
+      if (CLOUD_POSTS_ENABLED) {
+        supabaseClient.auth.onAuthStateChange(() => {
+          setTimeout(() => { void refreshAdminAuthState(); }, 0);
+        });
+        void refreshAdminAuthState();
+      } else {
+        renderAdminAuthUi("Supabase est indisponible.", "err");
+      }
 
+      void loadDeletedMembers();
       loadRegisteredMembers();
       subscribeToMemberChanges();
       initSpaceStars();
@@ -4385,14 +4511,17 @@ ${isDedicatedBlogView || isDraftPreview ? `
       };
 
       document.getElementById("btn-profile-delete-post").onclick = () => {
-        const sel = document.getElementById("profile-delete-select");
-        if (!sel || !sel.value) return;
-        deletePostById(sel.value);
+        const select = document.getElementById("profile-delete-select");
+        if (select && select.value) void deletePostById(select.value);
       };
 
       document.getElementById("btn-profile-delete-all").onclick = () => {
-        if (!POSTS.length) return;
-        deleteAllPostsDefinitively();
+        void deleteAllPostsDefinitively();
+      };
+
+      document.getElementById("btn-profile-delete-member").onclick = () => {
+        const select = document.getElementById("profile-member-delete-select");
+        if (select && select.value) void deleteMemberByUsername(select.value);
       };
 
       document.getElementById("btn-dd-members").onclick = (e) => {
