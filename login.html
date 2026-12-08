@@ -48,6 +48,7 @@
       "sb_publishable__EpTmaj0rtsvZ00p8m-G7w_-fC7TqrC"
     );
     const SESSION_KEY = "crof_demo_session_v1";
+    const LOGIN_OK_KEY = "crof_login_ok_v2";
     const message = document.getElementById("message");
 
     function showMessage(text, isError = true) {
@@ -70,6 +71,7 @@
         return;
       }
       sessionStorage.setItem(SESSION_KEY, pseudo);
+      sessionStorage.setItem(LOGIN_OK_KEY, "1");
       sessionStorage.setItem("crof_auth_user_id_v1", user.id);
       window.location.href = "index.html";
     }
@@ -130,8 +132,19 @@
     (async () => {
       sessionStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem("crof_auth_user_id_v1");
+      sessionStorage.removeItem(LOGIN_OK_KEY);
+      const form = document.getElementById("login-form");
+      const buttons = form.querySelectorAll("button");
+      buttons.forEach((button) => { button.disabled = true; });
+      showMessage("Préparation de la connexion…", false);
       const { error } = await supabaseClient.auth.signOut();
-      if (error) console.warn("Déconnexion de l'ancienne session impossible :", error.message);
+      if (error) {
+        showMessage("Impossible de fermer l'ancienne session. Recharge la page et réessaie.");
+        console.warn("Déconnexion de l'ancienne session impossible :", error.message);
+      } else {
+        showMessage("Choisis ton compte et connecte-toi avec ton pseudo et ton mot de passe.", false);
+        buttons.forEach((button) => { button.disabled = false; });
+      }
     })();
   </script>
 </body>
