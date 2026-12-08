@@ -50,7 +50,7 @@ create trigger on_auth_user_created_crof
   after insert on auth.users
   for each row execute procedure public.handle_new_crof_user();
 
--- Récupère aussi les comptes créés avant l'installation du déclencheur.
+-- Ajoute egalement les comptes existants avant la creation du declencheur.
 insert into public.profiles (id, username)
 select
   u.id,
