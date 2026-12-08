@@ -1,10 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<script>
-  if (sessionStorage.getItem("crof_login_ok_v2") !== "1" || !sessionStorage.getItem("crof_demo_session_v1") || !sessionStorage.getItem("crof_auth_user_id_v1")) {
-    window.location.replace("login.html");
-  }
-</script><head>
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CROF-ClubRobotiqueFourcade — Annonces &amp; Blog</title>
@@ -4037,14 +4033,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
             return;
           }
-          window.location.href = `article.html?id=${encodeURIComponent(card.dataset.id)}`;
+          openBlogSiteOrPage(card.dataset.id, { launchExternal: false });
         };
       });
 
       container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
         titleEl.onclick = (e) => {
           e.stopPropagation();
-          window.location.href = `article.html?id=${encodeURIComponent(titleEl.dataset.openBlogTitle)}`;
+          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: false });
         };
       });
 
@@ -4082,7 +4078,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
       container.querySelectorAll(".btn-open-blog").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          window.location.href = `article.html?id=${encodeURIComponent(btn.dataset.id)}`;
+          openBlogSiteOrPage(btn.dataset.id, { launchExternal: false });
         };
       });
 
