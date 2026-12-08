@@ -2343,13 +2343,34 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
 const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(supabaseClient);
 let cloudSyncTimer = null;
 
-function isAdminMembre() {
-  let name = "";
+// Le droit administrateur est déterminé par le compte Supabase connecté,
+ // jamais par le pseudo modifiable affiché dans le profil.
+let currentUserIsAdmin = false;
+
+async function refreshAdminAccess() {
+  currentUserIsAdmin = false;
   try {
-    if (typeof state !== "undefined" && state && state.profileName) name = state.profileName;
-    else name = loadProfile().name || "";
-  } catch (e) { name = ""; }
-  return String(name).trim().toLowerCase() === "tony";
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !userData?.user?.id) return false;
+    const { data: profile, error: profileError } = await supabaseClient
+      .from("profiles")
+      .select("username")
+      .eq("id", userData.user.id)
+      .maybeSingle();
+    if (profileError) {
+      console.warn("Vérification administrateur impossible :", profileError.message);
+      return false;
+    }
+    currentUserIsAdmin = String(profile?.username || "").trim().toLowerCase() === "tony";
+  } catch (error) {
+    console.warn("Vérification administrateur impossible :", error);
+    currentUserIsAdmin = false;
+  }
+  return currentUserIsAdmin;
+}
+
+function isAdminMembre() {
+  return currentUserIsAdmin;
 }
 
 function scheduleCloudPostsSync() {
@@ -2962,6 +2983,11 @@ if (!isAdmin) return;
     }
 
     function deletePostById(postId) {
+      if (!isAdminMembre()) {
+        const denied = document.getElementById("profile-delete-status");
+        if (denied) { denied.className = "profile-delete-status err"; denied.textContent = "Suppression réservée à l’administrateur."; }
+        return;
+      }
       const idx = POSTS.findIndex((p) => String(p.id) === String(postId));
       const statusEl = document.getElementById("profile-delete-status");
       if (idx === -1) {
@@ -2995,6 +3021,11 @@ if (!isAdmin) return;
     }
 
     function deleteAllPostsDefinitively() {
+      if (!isAdminMembre()) {
+        const denied = document.getElementById("profile-delete-status");
+        if (denied) { denied.className = "profile-delete-status err"; denied.textContent = "Suppression réservée à l’administrateur."; }
+        return;
+      }
       const statusEl = document.getElementById("profile-delete-status");
       POSTS.splice(0, POSTS.length);
       revokeAllBlobUrls();
@@ -4086,7 +4117,8 @@ ${isDedicatedBlogView || isDraftPreview ? `
       };
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      await refreshAdminAccess();
       loadRegisteredMembers();
       subscribeToMemberChanges();
       initSpaceStars();
