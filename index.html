@@ -2389,12 +2389,27 @@ async function cloudUpsertPost(post) {
     if (sessionError || !sessionData?.session?.user?.id) {
       return { ok: false, message: "Aucune session Supabase active. Déconnecte-toi puis reconnecte-toi." };
     }
-    const { error } = await supabaseClient
+    const postId = String(post.id);
+    const { error: writeError } = await supabaseClient
       .from("posts")
-      .upsert({ id: String(post.id), data: post }, { onConflict: "id" });
-    if (error) {
-      console.error("Publication Supabase refusée :", error);
-      return { ok: false, message: error.message || "Erreur Supabase inconnue." };
+      .upsert({ id: postId, data: post }, { onConflict: "id" });
+    if (writeError) {
+      console.error("Publication Supabase refusée :", writeError);
+      return { ok: false, message: writeError.message || "Erreur Supabase inconnue." };
+    }
+
+    // Verifie que l'article est reellement relisible depuis la base.
+    const { data: savedRow, error: verifyError } = await supabaseClient
+      .from("posts")
+      .select("id")
+      .eq("id", postId)
+      .maybeSingle();
+    if (verifyError) {
+      console.error("Verification Supabase impossible :", verifyError);
+      return { ok: false, message: "Ecriture envoyee, mais verification impossible : " + verifyError.message };
+    }
+    if (!savedRow) {
+      return { ok: false, message: "Supabase n'a pas confirme la presence de l'article dans la table posts. Verifie le projet et les droits RLS." };
     }
     return { ok: true, message: "" };
   } catch (error) {
