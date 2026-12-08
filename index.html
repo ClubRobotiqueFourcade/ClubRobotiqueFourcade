@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <script>
-  if (!sessionStorage.getItem("crof_demo_session_v1")) {
+  if (sessionStorage.getItem("crof_login_ok_v2") !== "1" || !sessionStorage.getItem("crof_demo_session_v1") || !sessionStorage.getItem("crof_auth_user_id_v1")) {
     window.location.replace("login.html");
   }
 </script><head>
