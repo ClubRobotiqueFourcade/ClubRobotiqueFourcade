@@ -23,7 +23,10 @@ create policy "Membres connectes modifient les blogs"
   using (true)
   with check (true);
 
-do $$
+grant usage on schema public to authenticated;
+grant select, insert, update on table public.posts to authenticated;
+
+do $
 begin
   alter publication supabase_realtime add table public.posts;
 exception
