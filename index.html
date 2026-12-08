@@ -2434,6 +2434,9 @@ async function cloudLoadPosts() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); } catch (e) {}
       rerenderAllViews();
     }
+    // Après fusion, renvoie aussi les articles déjà présents sur cet appareil
+    // mais absents du serveur (cas des anciens blogs de Tony).
+    scheduleCloudPostsSync();
   } catch (e) { console.warn("Chargement annonces serveur :", e); }
 }
 
