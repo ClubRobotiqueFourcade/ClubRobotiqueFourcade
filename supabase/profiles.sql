@@ -9,6 +9,22 @@ create table if not exists public.profiles (
   constraint profiles_username_format check (username ~ '^[A-Za-z0-9._-]{3,24}$')
 );
 
+-- Corrige les pseudos en double avant de creer l'index unique.
+-- Le premier compte conserve son pseudo ; les autres recoivent un pseudo provisoire.
+with duplicates as (
+  select id,
+         row_number() over (
+           partition by lower(username)
+           order by created_at asc nulls last, id asc
+         ) as position
+  from public.profiles
+)
+update public.profiles p
+set username = 'Membre-' || left(replace(p.id::text, '-', ''), 8)
+from duplicates d
+where p.id = d.id
+  and d.position > 1;
+
 create unique index if not exists profiles_username_lower_unique
   on public.profiles (lower(username));
 
