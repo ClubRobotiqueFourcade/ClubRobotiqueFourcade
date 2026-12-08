@@ -2408,8 +2408,23 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
       };
     }
 
+    function createArthurPdfArticle() {
+      return {
+        id: "arthur-fast-eurobot-junior-2027",
+        date: "2026-12-08",
+        titre: "ARTHUR : diagramme FAST — Eurobot Junior 2027",
+        sujet: "Les fonctions du robot ARTHUR et les solutions techniques prévues pour accomplir sa mission.",
+        membre: "Tony",
+        tags: ["Arthur", "Eurobot Junior", "diagramme FAST", "robotique", "conception"],
+        texte: "Ce document présente le diagramme FAST du robot ARTHUR pour Eurobot Junior 2027. Il détaille ses fonctions principales, notamment le déplacement, le tir, la manipulation des pierres et la gestion du Graal, ainsi que les solutions techniques prévues. Le PDF contient deux pages.",
+        fichier: { nom: "FastArthur.pdf", taille: 52195, href: "./FastArthur.pdf" },
+        infos: []
+      };
+    }
+
     function loadInitialPosts() {
       const demoFlag = "crf_robotique_demo_seed_v1";
+      const arthurPdfFlag = "crf_arthur_fast_pdf_seed_v1";
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw === null ? [] : JSON.parse(raw);
@@ -2422,6 +2437,13 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
           localStorage.setItem(demoFlag, "1");
         } else if (Array.isArray(parsed) && cleaned.length !== parsed.length) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+        }
+        if (!localStorage.getItem(arthurPdfFlag)) {
+          if (!cleaned.some((p) => String(p.id) === "arthur-fast-eurobot-junior-2027")) {
+            cleaned.unshift(createArthurPdfArticle());
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+          localStorage.setItem(arthurPdfFlag, "1");
         }
         return cleaned;
       } catch {
