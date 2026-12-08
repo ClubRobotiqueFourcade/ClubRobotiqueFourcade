@@ -2380,15 +2380,41 @@ function scheduleCloudPostsSync() {
 }
 
 // Envoie l'état local vers le serveur et supprime les annonces disparues
+async function cloudUpsertPost(post) {
+  if (!CLOUD_POSTS_ENABLED || !post) {
+    return { ok: false, message: "Synchronisation Supabase indisponible." };
+  }
+  try {
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError || !sessionData?.session?.user?.id) {
+      return { ok: false, message: "Aucune session Supabase active. Déconnecte-toi puis reconnecte-toi." };
+    }
+    const { error } = await supabaseClient
+      .from("posts")
+      .upsert({ id: String(post.id), data: post }, { onConflict: "id" });
+    if (error) {
+      console.error("Publication Supabase refusée :", error);
+      return { ok: false, message: error.message || "Erreur Supabase inconnue." };
+    }
+    return { ok: true, message: "" };
+  } catch (error) {
+    console.error("Publication Supabase impossible :", error);
+    return { ok: false, message: error?.message || "Erreur réseau." };
+  }
+}
+
 async function cloudReconcilePosts() {
   if (!CLOUD_POSTS_ENABLED) return;
   try {
-    // Synchronisation additive : un navigateur ne doit jamais effacer les blogs
-    // du serveur simplement parce qu'ils ne sont pas présents dans son stockage local.
-    const rows = POSTS.map((p) => ({ id: String(p.id), data: p }));
-    if (!rows.length) return;
-    const { error } = await supabaseClient.from("posts").upsert(rows, { onConflict: "id" });
-    if (error) console.warn("Sync annonces (envoi) :", error.message);
+    // Envoi par article pour éviter qu'un lot contenant plusieurs photos
+    // dépasse la taille maximale acceptée par l'API.
+    for (const post of POSTS) {
+      const result = await cloudUpsertPost(post);
+      if (!result.ok) {
+        console.warn("Sync annonce interrompue :", result.message);
+        break;
+      }
+    }
   } catch (e) { console.warn("Sync annonces :", e); }
 }
 
@@ -4413,6 +4439,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
         state.activeBlogId = null;
         savePosts();
 
+        // Écriture immédiate du nouvel article : ne pas dépendre du délai du timer.
+        const cloudResult = await cloudUpsertPost(newPost);
+        if (!cloudResult.ok) {
+          fb.className = "create-feedback err";
+          fb.textContent = "Blog enregistré sur cet appareil, mais NON partagé : " + cloudResult.message +
+            " Vérifie que le script supabase/repair-shared-blogs.sql a bien été exécuté dans le bon projet Supabase.";
+        }
+
         if (!state.profileName || state.profileName === "Membre") {
           state.profileName = membre;
           saveProfile(membre);
@@ -4427,10 +4461,12 @@ ${isDedicatedBlogView || isDraftPreview ? `
         if (state.activeMemberPage) renderMemberPage();
 
         const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
-        fb.className = "create-feedback ok";
-        fb.textContent = correctedCount
-          ? `Annonce publiée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
-          : `Annonce publiée par ${membre} et ajoutée en tête du fil.`;
+        if (cloudResult.ok) {
+          fb.className = "create-feedback ok";
+          fb.textContent = correctedCount
+            ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
+            : `Annonce publiée et partagée par ${membre}.`;
+        }
 
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
