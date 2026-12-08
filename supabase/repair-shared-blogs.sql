@@ -86,7 +86,12 @@ create policy "Seul Tony peut supprimer les annonces"
       and lower(public.profiles.username) = 'tony'
   ));
 
-do $$
+-- Droits SQL : la sécurité des suppressions reste contrôlée par RLS ci-dessus.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.posts to authenticated;
+grant select, update on table public.profiles to authenticated;
+
+do $
 begin
   alter publication supabase_realtime add table public.posts;
 exception
