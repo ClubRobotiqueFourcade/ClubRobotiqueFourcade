@@ -56,12 +56,64 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
+      overflow: hidden;
       background:
-        radial-gradient(ellipse 78% 58% at 15% 14%, rgba(139, 92, 246, calc(0.36 * var(--violet-glow))), transparent 65%),
-        radial-gradient(ellipse 72% 55% at 85% 18%, rgba(217, 70, 239, calc(0.24 * var(--violet-glow))), transparent 66%),
-        radial-gradient(ellipse 65% 50% at 52% 48%, rgba(126, 34, 206, calc(0.18 * var(--violet-glow))), transparent 70%),
-        radial-gradient(ellipse 95% 72% at 50% 98%, rgba(88, 28, 135, calc(0.40 * var(--violet-glow))), transparent 76%),
-        linear-gradient(180deg, #04020b 0%, #09041b 52%, #030109 100%);
+        radial-gradient(ellipse 58% 46% at 12% 16%, rgba(34, 211, 238, calc(0.22 * var(--violet-glow))), transparent 72%),
+        radial-gradient(ellipse 52% 44% at 88% 28%, rgba(99, 102, 241, calc(0.2 * var(--violet-glow))), transparent 72%),
+        radial-gradient(ellipse 68% 46% at 52% 100%, rgba(14, 116, 144, calc(0.18 * var(--violet-glow))), transparent 78%),
+        linear-gradient(145deg, #050914 0%, #091323 52%, #060b17 100%);
+    }
+
+    .bg-nebula::before,
+    .bg-nebula::after {
+      content: "";
+      position: absolute;
+      inset: -18%;
+      pointer-events: none;
+    }
+
+    .bg-nebula::before {
+      opacity: calc(0.55 * var(--violet-glow));
+      background:
+        radial-gradient(ellipse 34% 30% at 24% 38%, rgba(34, 211, 238, 0.3), transparent 76%),
+        radial-gradient(ellipse 32% 28% at 78% 32%, rgba(99, 102, 241, 0.28), transparent 76%),
+        radial-gradient(ellipse 38% 30% at 58% 84%, rgba(14, 165, 233, 0.2), transparent 78%);
+      animation: aurora-drift 20s ease-in-out infinite alternate;
+    }
+
+    @keyframes aurora-drift {
+      from { transform: translate3d(-2%, -1%, 0) scale(0.98); }
+      to { transform: translate3d(2%, 1%, 0) scale(1.02); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-nebula::before {
+        animation: none;
+      }
+    }
+
+    .bg-nebula::after {
+      opacity: 0.12;
+      background:
+        radial-gradient(circle at 18% 72%, rgba(186, 230, 253, 0.7) 0 1px, transparent 1.4px),
+        radial-gradient(circle at 72% 22%, rgba(165, 243, 252, 0.75) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 88% 68%, rgba(199, 210, 254, 0.7) 0 1px, transparent 1.5px);
+      background-size: 230px 230px, 310px 310px, 390px 390px;
+    }
+
+    html[data-theme="blue"] .bg-nebula::before {
+      background:
+        radial-gradient(ellipse 34% 30% at 24% 38%, rgba(37, 99, 235, 0.28), transparent 76%),
+        radial-gradient(ellipse 32% 28% at 78% 32%, rgba(34, 211, 238, 0.26), transparent 76%),
+        radial-gradient(ellipse 38% 30% at 58% 84%, rgba(14, 165, 233, 0.2), transparent 78%);
+    }
+
+    html[data-theme="light"] .bg-nebula::before {
+      opacity: calc(0.5 * var(--violet-glow));
+      background:
+        radial-gradient(ellipse 34% 30% at 24% 38%, rgba(167, 139, 250, 0.24), transparent 76%),
+        radial-gradient(ellipse 32% 28% at 78% 32%, rgba(56, 189, 248, 0.16), transparent 76%),
+        radial-gradient(ellipse 38% 30% at 58% 84%, rgba(129, 140, 248, 0.14), transparent 78%);
     }
 
     .bg-grid {
@@ -69,16 +121,15 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: calc(0.26 * var(--violet-glow));
+      opacity: calc(0.03 * var(--violet-glow));
       background-image:
-        linear-gradient(to right, rgba(192, 132, 252, 0.11) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(192, 132, 252, 0.11) 1px, transparent 1px);
-      background-size: 42px 42px;
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 56px 56px;
       mask-image: radial-gradient(ellipse 85% 78% at 50% 42%, black 24%, rgba(0, 0, 0, 0.28) 72%, transparent 98%);
     }
 
-    #space-canvas,
-    #cursor-canvas {
+    #space-canvas {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -87,7 +138,6 @@
     }
 
     #space-canvas { z-index: 1; }
-    #cursor-canvas { z-index: 9990; }
 
     /* Layout global avec menu latéral à gauche */
     .app-shell {
@@ -116,7 +166,6 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px 12px;
-      backdrop-filter: blur(14px);
       box-shadow: 0 16px 34px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       z-index: 10;
     }
@@ -268,6 +317,10 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    .profile-delete-box[hidden] {
+      display: none !important;
     }
 
     .profile-delete-row {
@@ -490,7 +543,6 @@
         radial-gradient(ellipse 50% 100% at 42% 20%, rgba(139, 92, 246, 0.24), transparent 65%),
         linear-gradient(135deg, rgba(36, 18, 82, 0.96), rgba(14, 7, 32, 0.92));
       border: 1px solid var(--border-strong);
-      backdrop-filter: blur(16px);
       box-shadow:
         0 22px 48px -18px rgba(192, 38, 211, 0.62),
         0 0 32px -12px rgba(168, 85, 247, 0.35),
@@ -603,7 +655,6 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 22px;
-      backdrop-filter: blur(14px);
       margin-bottom: 12px;
       box-shadow: 0 18px 38px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
@@ -832,7 +883,6 @@
       background: rgba(14, 7, 32, 0.98);
       border: 1px solid var(--border-strong);
       box-shadow: 0 24px 48px -10px rgba(0, 0, 0, 0.96), 0 0 28px -8px rgba(168, 85, 247, 0.52);
-      backdrop-filter: blur(18px);
       padding: 8px;
     }
 
@@ -1348,7 +1398,6 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 22px;
-      backdrop-filter: blur(14px);
       box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
@@ -1677,6 +1726,17 @@
     .hidden-during-blog-view {
       display: none !important;
     }
+
+    .app-shell.blog-page-only {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 1000px;
+    }
+
+    .app-shell.blog-page-only > .sidebar,
+    .app-shell.blog-page-only > .main-column > :not(#blog-page-panel) {
+      display: none !important;
+    }
+
   .post-photo img {
   display: block;
   width: 100%;
@@ -1747,7 +1807,7 @@
  border:1px solid rgba(192,132,252,.34);border-radius:22px;
  background:linear-gradient(155deg,rgba(30,18,58,.97),rgba(9,7,23,.97) 72%);
  box-shadow:0 20px 55px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08);
- backdrop-filter:blur(20px);overflow:hidden
+ overflow:hidden
 }
 .sidebar:before{content:"";display:block;height:3px;position:absolute;top:0;left:18px;right:18px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#8b5cf6,#d946ef,#60a5fa)}
 .side-top-pill{display:flex;align-items:center;width:100%;margin:2px 0 16px;padding:12px 13px;border-radius:14px;color:#fff;font-size:1rem;letter-spacing:.04em;background:linear-gradient(110deg,rgba(139,92,246,.3),rgba(217,70,239,.16));border:1px solid rgba(216,180,254,.25)}
@@ -1790,9 +1850,9 @@ html[data-theme="light"]{
  --ok:#15803d;--err:#b91c1c
 }
 html[data-theme="violet"] body,html[data-theme="blue"] body,html[data-theme="light"] body{background-color:var(--bg-base);color:var(--text)}
-html[data-theme="violet"] .bg-nebula{background:radial-gradient(ellipse 75% 55% at 15% 15%,rgba(139,92,246,.27),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(217,70,239,.18),transparent 66%),linear-gradient(180deg,#080414,#100824 58%,#05020d)}
-html[data-theme="blue"] .bg-nebula{background:radial-gradient(ellipse 75% 55% at 15% 15%,rgba(37,99,235,.3),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(6,182,212,.2),transparent 66%),linear-gradient(180deg,#06101f,#0a1c35 58%,#030914)}
-html[data-theme="light"] .bg-nebula{background:radial-gradient(ellipse 75% 55% at 15% 15%,rgba(196,181,253,.55),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(147,197,253,.4),transparent 66%),linear-gradient(180deg,#f8f9ff,#edf2fb 58%,#e7ebf5)}
+html[data-theme="violet"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(34,211,238,.22),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(99,102,241,.2),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(14,116,144,.18),transparent 78%),linear-gradient(145deg,#050914,#091323 52%,#060b17)}
+html[data-theme="blue"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(34,211,238,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(59,130,246,.22),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(14,116,144,.18),transparent 78%),linear-gradient(145deg,#040b16,#071526 52%,#040914)}
+html[data-theme="light"] .bg-nebula{background:radial-gradient(ellipse 58% 46% at 12% 16%,rgba(103,232,249,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(165,180,252,.22),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(186,230,253,.2),transparent 78%),linear-gradient(145deg,#f8fbff,#edf4fa 52%,#f3f5fb)}
 html[data-theme="light"] .bg-grid{opacity:.12}
 html[data-theme="light"] .sidebar{background:linear-gradient(155deg,#fff,#f4f0ff);box-shadow:0 18px 45px rgba(30,41,59,.12)}
 html[data-theme="light"] .profile-mini-box,html[data-theme="light"] .side-link-item,html[data-theme="light"] .side-blog-card{background:#f7f5ff}
@@ -1847,7 +1907,6 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
   <div class="bg-nebula" aria-hidden="true"></div>
   <div class="bg-grid" aria-hidden="true"></div>
   <canvas id="space-canvas" aria-hidden="true"></canvas>
-  <canvas id="cursor-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
     <!-- Menu latéral gauche -->
@@ -1867,9 +1926,10 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
             </div>
             <div class="profile-mini-sub" id="profile-summary-stats">0 annonce(s) • 0 info(s)</div>
             <div class="profile-mini-edit">
-              <input type="text" id="profile-name-input" placeholder="Pseudo..." aria-label="Modifier le nom du profil" />
-              <button type="button" class="btn btn-sm" id="btn-save-profile">OK</button>
+              <input type="text" id="profile-name-input" placeholder="Ton pseudo" aria-label="Ton pseudo" />
+              <button type="button" class="btn btn-sm" id="btn-save-profile">Valider</button>
             </div>
+            <div class="profile-delete-status" id="profile-name-status" role="status" aria-live="polite"></div>
             <div style="margin-top: 6px;">
               <button type="button" class="btn btn-sm" id="btn-open-my-page" style="width: 100%;">Voir ma page perso</button>
             </div>
@@ -1971,13 +2031,6 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
             <label class="check-row">
               <input type="checkbox" id="opt-spell" checked />
               <span>Ortho &amp; ponctuation</span>
-            </label>
-          </div>
-          <div>
-            <label for="opt-trail">VFX curseur eau</label>
-            <label class="check-row">
-              <input type="checkbox" id="opt-trail" checked />
-              <span>Ruban &amp; gouttes fluides</span>
             </label>
           </div>
           <div>
@@ -2189,29 +2242,69 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
     let registeredMembers = [];
 
     async function loadRegisteredMembers() {
-      const { data, error } = await supabaseClient
-        .from("profiles")
-        .select("username")
-        .order("username", { ascending: true });
+      try {
+        const { data, error } = await supabaseClient
+          .from("members")
+          .select("username")
+          .order("username", { ascending: true });
 
-      if (error) {
-        console.error("Impossible de charger la liste des membres :", error.message);
-        return;
+        if (error) {
+          console.error("Impossible de charger la liste des membres :", error.message);
+          return false;
+        }
+
+        registeredMembers = (data || [])
+          .map((member) => String(member.username || "").trim())
+          .filter(Boolean);
+        renderSidebarLists();
+        renderMembersDropdown();
+        return true;
+      } catch (error) {
+        console.error("Impossible de charger la liste des membres :", error);
+        return false;
       }
+    }
 
-      registeredMembers = (data || [])
-        .map((profile) => String(profile.username || "").trim())
-        .filter(Boolean);
-      renderSidebarLists();
+    async function registerMemberName(rawName) {
+      const username = String(rawName || "").trim();
+      const usernameNormalized = username.toLowerCase();
+      if (!username || username.toLowerCase() === "membre") return false;
+
+      try {
+        const { data: existing, error: lookupError } = await supabaseClient
+          .from("members")
+          .select("username")
+          .eq("username_normalized", usernameNormalized)
+          .maybeSingle();
+        if (lookupError) {
+          console.error("Impossible de vérifier le pseudo :", lookupError.message);
+          return false;
+        }
+
+        if (!existing) {
+          const { error: insertError } = await supabaseClient
+            .from("members")
+            .insert({ username, username_normalized: usernameNormalized });
+          if (insertError && insertError.code !== "23505") {
+            console.error("Impossible d’enregistrer le pseudo :", insertError.message);
+            return false;
+          }
+        }
+
+        return loadRegisteredMembers();
+      } catch (error) {
+        console.error("Impossible d’enregistrer le pseudo :", error);
+        return false;
+      }
     }
 
     function subscribeToMemberChanges() {
       supabaseClient
-        .channel("profiles-sidebar-live")
+        .channel("members-sidebar-live")
         .on("postgres_changes", {
           event: "*",
           schema: "public",
-          table: "profiles"
+          table: "members"
         }, loadRegisteredMembers)
         .subscribe();
     }
@@ -2339,34 +2432,8 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
 const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(supabaseClient);
 let cloudSyncTimer = null;
 
-// Le droit administrateur est déterminé par le compte Supabase connecté,
- // jamais par le pseudo modifiable affiché dans le profil.
-let currentUserIsAdmin = false;
-
-async function refreshAdminAccess() {
-  currentUserIsAdmin = false;
-  try {
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
-    if (userError || !userData?.user?.id) return false;
-    const { data: profile, error: profileError } = await supabaseClient
-      .from("profiles")
-      .select("username")
-      .eq("id", userData.user.id)
-      .maybeSingle();
-    if (profileError) {
-      console.warn("Vérification administrateur impossible :", profileError.message);
-      return false;
-    }
-    currentUserIsAdmin = String(profile?.username || "").trim().toLowerCase() === "tony";
-  } catch (error) {
-    console.warn("Vérification administrateur impossible :", error);
-    currentUserIsAdmin = false;
-  }
-  return currentUserIsAdmin;
-}
-
 function isAdminMembre() {
-  return currentUserIsAdmin;
+   return String(state.profileName || "").trim().toLowerCase() === "tony";
 }
 
 // Annonces supprimées : "pierres tombales" pour empêcher toute résurrection
@@ -2375,32 +2442,61 @@ const deletedPostIds = (() => {
   try { return new Set(JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || "[]")); }
   catch { return new Set(); }
 })();
-function markPostDeleted(postId) {
-  deletedPostIds.add(String(postId));
-  try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); } catch {}
+const PENDING_SYNC_KEY = "crf_pending_sync_ids_v1";
+const pendingSyncIds = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || "[]").map(String)); }
+  catch { return new Set(); }
+})();
+function persistPendingSyncIds() {
+  try { localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify([...pendingSyncIds])); }
+  catch (error) { console.warn("Synchronisation en attente non sauvegardée :", error); }
 }
-const pendingSyncIds = new Set();
-const LEGACY_SYNC_KEY = "crf_legacy_sync_done_v1";
-let legacySyncDone = false;
-try { legacySyncDone = localStorage.getItem(LEGACY_SYNC_KEY) === "1"; } catch {}function scheduleCloudPostsSync() {
-  if (!CLOUD_POSTS_ENABLED) return;
-  for (const p of POSTS) { if (!deletedPostIds.has(String(p.id))) pendingSyncIds.add(String(p.id)); }clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(cloudReconcilePosts, 800);if (deletedPostIds.has(String(post.id))) continue;
-pendingSyncIds.add(String(post.id));
-const result = await cloudUpsertPost(post);
-pendingSyncIds.delete(String(post.id));
+function markPostDeleted(postId) {
+  const id = String(postId);
+  deletedPostIds.add(id);
+  pendingSyncIds.delete(id);
+  try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); } catch {}
+  persistPendingSyncIds();
 }
 
-// Envoie l'état local vers le serveur et supprime les annonces disparues
-async function cloudUpsertPost(post) {pendingSyncIds.delete(postId);
+function scheduleCloudPostsSync(postIds = []) {
+  if (!CLOUD_POSTS_ENABLED) return;
+  for (const postId of postIds) {
+    const id = String(postId);
+    if (!deletedPostIds.has(id)) pendingSyncIds.add(id);
+  }
+  persistPendingSyncIds();
+  if (!pendingSyncIds.size) return;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(cloudReconcilePosts, 800);
+}
+
+async function cloudReconcilePosts() {
+  if (!CLOUD_POSTS_ENABLED) return;
+  for (const postId of [...pendingSyncIds]) {
+    if (deletedPostIds.has(postId)) {
+      pendingSyncIds.delete(postId);
+      persistPendingSyncIds();
+      continue;
+    }
+    const post = POSTS.find((item) => String(item.id) === postId);
+    if (!post) continue;
+    const result = await cloudUpsertPost(post);
+    if (!result.ok) {
+      console.warn("Sync annonce interrompue :", result.message);
+      break;
+    }
+    pendingSyncIds.delete(postId);
+    persistPendingSyncIds();
+  }
+}
+
+// Envoie les annonces locales en attente vers le serveur.
+async function cloudUpsertPost(post) {
   if (!CLOUD_POSTS_ENABLED || !post) {
     return { ok: false, message: "Synchronisation Supabase indisponible." };
   }
   try {
-    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError || !sessionData?.session?.user?.id) {
-      return { ok: false, message: "Aucune session Supabase active. Déconnecte-toi puis reconnecte-toi." };
-    }
     const postId = String(post.id);
     const { error: writeError } = await supabaseClient
       .from("posts")
@@ -2430,28 +2526,22 @@ async function cloudUpsertPost(post) {pendingSyncIds.delete(postId);
   }
 }
 
-async function cloudReconcilePosts() {
-  if (!CLOUD_POSTS_ENABLED) return;
-  try {
-    // Envoi par article pour éviter qu'un lot contenant plusieurs photos
-    // dépasse la taille maximale acceptée par l'API.
-    for (const post of POSTS) {
-      const result = await cloudUpsertPost(post);
-      if (!result.ok) {
-        console.warn("Sync annonce interrompue :", result.message);
-        break;
-      }
-    }
-  } catch (e) { console.warn("Sync annonces :", e); }
-}
-
 async function cloudDeletePostById(postId) {
+  if (!isAdminMembre()) {
+    console.warn("Suppression Supabase refusée : réservée à l’administrateur.");
+    return;
+  }
   if (!CLOUD_POSTS_ENABLED) return;
+  pendingSyncIds.delete(String(postId));
   const { error } = await supabaseClient.from("posts").delete().eq("id", String(postId));
   if (error) console.warn("Suppression serveur du blog :", error.message);
 }
 
 async function cloudDeleteAllPosts() {
+  if (!isAdminMembre()) {
+    console.warn("Suppression Supabase refusée : réservée à l’administrateur.");
+    return;
+  }
   if (!CLOUD_POSTS_ENABLED) return;
   const { error } = await supabaseClient.from("posts").delete().not("id", "is", null);
   if (error) console.warn("Suppression serveur des blogs :", error.message);
@@ -2466,21 +2556,26 @@ async function cloudLoadPosts() {
       .select("id, data, created_at")
       .order("created_at", { ascending: true });
     if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
-    const cloud = (data || []).map((r) => r && r.data)
-  .filter((p) => p && typeof p === "object" && !deletedPostIds.has(String(p.id)));
-for (const row of (data || [])) {
-  const pd = row && row.data;
-  if (pd && typeof pd === "object" && deletedPostIds.has(String(pd.id))) {
-    void supabaseClient.from("posts").delete().eq("id", String(row.id));
-  }
-} = (data || []).map((r) => r && r.data).filter((p) => p && typeof p === "object");
-    if (!cloud.length) { scheduleCloudPostsSync(); return; }
+    const cloudRows = data || [];
+    if (!cloudRows.length) {
+      scheduleCloudPostsSync(POSTS.map((post) => post.id));
+      return;
+    }
+    for (const row of cloudRows) {
+      const post = row && row.data;
+      if (post && deletedPostIds.has(String(post.id))) {
+        void cloudDeletePostById(row.id);
+      }
+    }
+    const cloud = cloudRows
+      .map((row) => row && row.data)
+      .filter((post) => post && typeof post === "object" && !deletedPostIds.has(String(post.id)));
     let changed = false;
     const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
     for (const p of cloud) {
       const idStr = String(p.id);
       if (byId.has(idStr)) {
-        if (JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
+        if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
           POSTS[byId.get(idStr)] = p;
           changed = true;
         }
@@ -2490,12 +2585,17 @@ for (const row of (data || [])) {
         changed = true;
       }
     }
+    const cloudIds = new Set(cloud.map((post) => String(post.id)));
+    for (const post of POSTS) {
+      const postId = String(post.id);
+      if (!cloudIds.has(postId) && !deletedPostIds.has(postId)) pendingSyncIds.add(postId);
+    }
+    persistPendingSyncIds();
     if (changed) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); }
+      catch (storageError) { console.warn("Articles serveur chargés, mais sauvegarde locale impossible :", storageError); }
       rerenderAllViews();
     }
-    // Après fusion, renvoie aussi les articles déjà présents sur cet appareil
-    // mais absents du serveur (cas des anciens blogs de Tony).
     scheduleCloudPostsSync();
   } catch (e) { console.warn("Chargement annonces serveur :", e); }
 }
@@ -2516,41 +2616,38 @@ function subscribeToPostChanges() {
   if (!CLOUD_POSTS_ENABLED) return;
   supabaseClient
     .channel("posts-live")
-    .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
-      clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(cloudLoadPosts, 400);
-    })// Migration unique des anciens blogs locaux, puis le serveur fait foi.
-if (!legacySyncDone) {
-  legacySyncDone = true;
-  try { localStorage.setItem(LEGACY_SYNC_KEY, "1"); } catch {}
-  for (const p of POSTS) { if (!deletedPostIds.has(String(p.id))) pendingSyncIds.add(String(p.id)); }
-  scheduleCloudPostsSync();
-  return;
-}
-// Retire localement les annonces qui n'existent plus côté serveur
-const cloudIds = new Set((data || []).map((r) => String(r && r.id)));
-for (let i = POSTS.length - 1; i >= 0; i--) {
-  const pid = String(POSTS[i].id);
-  if (!cloudIds.has(pid) && !pendingSyncIds.has(pid)) {
-    POSTS.splice(i, 1);
-    changed = true;
-  }
-}
-if (changed) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); } catch {}
-  rerenderAllViews();
-}
-scheduleCloudPostsSync();
+    .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const postId = String(payload.old?.id || "");
+        if (!postId) {
+          clearTimeout(cloudLoadTimer);
+          cloudLoadTimer = setTimeout(cloudLoadPosts, 400);
+          return;
+        }
+        markPostDeleted(postId);
+        const index = POSTS.findIndex((post) => String(post.id) === postId);
+        if (index >= 0) {
+          const [removed] = POSTS.splice(index, 1);
+          revokeBlobUrl(removed.id);
+          savePosts(false);
+          rerenderAllViews();
+        }
+        return;
+      }
+      clearTimeout(cloudLoadTimer);
+      cloudLoadTimer = setTimeout(cloudLoadPosts, 400);
+    })
     .subscribe();
 }
 
+let cloudLoadTimer = null;
 document.addEventListener("DOMContentLoaded", () => {
   subscribeToPostChanges();
   cloudLoadPosts();
 });
 // ===== Fin synchronisation Supabase =====
 
-    function savePosts() {scheduleCloudPostsSync();
+    function savePosts(syncToCloud = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS));
       } catch {
@@ -2567,6 +2664,7 @@ document.addEventListener("DOMContentLoaded", () => {
           // Ignore storage quota errors
         }
       }
+      if (syncToCloud) scheduleCloudPostsSync(POSTS.map((post) => post.id));
     }
 
     function loadProfile() {
@@ -2742,11 +2840,7 @@ document.addEventListener("DOMContentLoaded", () => {
       highlightedPostId: null,
       draftCoverFile: null,
       autoSpellEnabled: true,
-      trailEnabled: true,
       starsEnabled: true,
-      mouseX: -9999,
-      mouseY: -9999,
-      mouseActive: false
     };
 
     const esc = (s) => {
@@ -2848,8 +2942,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function syncBlogOnlyVisibility() {
       const isBlogPageOpen = Boolean(state.activeBlogId && POSTS.some((p) => String(p.id) === String(state.activeBlogId)));
+      const appShell = document.querySelector(".app-shell");
       const filterPanel = document.getElementById("filter-panel");
       const feedEl = document.getElementById("feed");
+      if (appShell) appShell.classList.toggle("blog-page-only", isBlogPageOpen);
       if (filterPanel) filterPanel.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
       if (feedEl) feedEl.classList.toggle("hidden-during-blog-view", isBlogPageOpen);
     }
@@ -3090,6 +3186,7 @@ if (!isAdmin) return;
       }
 
       const [removed] = POSTS.splice(idx, 1);
+      markPostDeleted(removed.id);
       revokeBlobUrl(removed.id);
       state.openInfoForms.delete(removed.id);
       if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
@@ -3119,6 +3216,7 @@ if (!isAdmin) return;
         return;
       }
       const statusEl = document.getElementById("profile-delete-status");
+      for (const post of POSTS) markPostDeleted(post.id);
       POSTS.splice(0, POSTS.length);
       revokeAllBlobUrls();
       state.openInfoForms.clear();
@@ -3495,7 +3593,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const canvas = document.getElementById("space-canvas");
       const ctx = canvas.getContext("2d", { alpha: true });
       let stars = [];
-      let lastTime = performance.now();
 
       function buildStars() {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -3505,7 +3602,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(165, Math.max(85, Math.floor((w * h) / 8200)));
+        const count = Math.min(90, Math.max(35, Math.floor((w * h) / 16000)));
         stars = Array.from({ length: count }, (_, i) => {
           const near = i % 3 === 0;
           const x = Math.random() * w;
@@ -3513,328 +3610,58 @@ ${isDedicatedBlogView || isDraftPreview ? `
           return {
             x,
             y,
-            ox: x,
-            oy: y,
             r: near ? 1.85 + Math.random() * 1.45 : 0.95 + Math.random() * 1.05,
-            baseAlpha: near ? 0.65 + Math.random() * 0.34 : 0.3 + Math.random() * 0.34,
-            twinkleFreq: 0.0011 + Math.random() * 0.0018,
-            phase: Math.random() * Math.PI * 2,
-            vx: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
-            vy: (Math.random() - 0.5) * (near ? 7.5 : 3.2),
-            depth: near ? 1 : 0.45
+            alpha: near ? 0.5 + Math.random() * 0.3 : 0.22 + Math.random() * 0.22
           };
         });
       }
 
       buildStars();
-      window.addEventListener("resize", buildStars);
+      renderStars();
+      window.addEventListener("resize", () => {
+        buildStars();
+        renderStars();
+      });
 
-      function renderStars(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-        lastTime = now;
-
+      function renderStars() {
         const w = window.innerWidth;
         const h = window.innerHeight;
         ctx.clearRect(0, 0, w, h);
 
         if (state.starsEnabled) {
-          const influenceRadius = 145;
-          const normX = state.mouseActive ? (state.mouseX / Math.max(1, w) - 0.5) * 2 : 0;
-          const normY = state.mouseActive ? (state.mouseY / Math.max(1, h) - 0.5) * 2 : 0;
-
           for (const s of stars) {
-            s.ox += s.vx * dt;
-            s.oy += s.vy * dt;
-
-            if (s.ox < -16) s.ox = w + 16;
-            if (s.ox > w + 16) s.ox = -16;
-            if (s.oy < -16) s.oy = h + 16;
-            if (s.oy > h + 16) s.oy = -16;
-
-            let targetX = s.ox - normX * 16 * s.depth;
-            let targetY = s.oy - normY * 16 * s.depth;
-            let glow = 0;
-
-            if (state.mouseActive) {
-              const dx = targetX - state.mouseX;
-              const dy = targetY - state.mouseY;
-              const dist = Math.hypot(dx, dy);
-              if (dist < influenceRadius && dist > 0.001) {
-                const factor = 1 - dist / influenceRadius;
-                const push = factor * factor * 24 * s.depth;
-                targetX += (dx / dist) * push;
-                targetY += (dy / dist) * push;
-                glow = factor * 0.42;
-              }
-            }
-
-            const follow = 1 - Math.exp(-10 * dt);
-            s.x += (targetX - s.x) * follow;
-            s.y += (targetY - s.y) * follow;
-
-            const twinkle = 0.76 + 0.24 * Math.sin(now * s.twinkleFreq + s.phase);
-            const alpha = Math.min(1, s.baseAlpha * twinkle + glow);
-
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.r + glow * 1.15, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(210, 235, 255, ${s.alpha.toFixed(3)})`;
             ctx.fill();
           }
         }
-
-        requestAnimationFrame(renderStars);
       }
-
-      requestAnimationFrame(renderStars);
-    }
-
-    function initCursorVFX() {
-      const canvas = document.getElementById("cursor-canvas");
-      const ctx = canvas.getContext("2d", { alpha: true });
-      const trail = [];
-      const droplets = [];
-      const ripples = [];
-      const palette = ["232, 121, 249", "192, 132, 252", "168, 85, 247", "243, 232, 255"];
-
-      let tipX = null;
-      let tipY = null;
-      let lastDroplet = 0;
-      let lastTime = performance.now();
-
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      resize();
-      window.addEventListener("resize", resize);
-
-      function addDroplets(x, y, vxHint, vyHint, count) {
-        for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 12 + Math.random() * 32;
-          droplets.push({
-            x: x + (Math.random() - 0.5) * 8,
-            y: y + (Math.random() - 0.5) * 8,
-            vx: Math.cos(angle) * speed + vxHint * 0.14,
-            vy: Math.sin(angle) * speed + vyHint * 0.14,
-            r: 1.8 + Math.random() * 2.6,
-            rgb: palette[Math.floor(Math.random() * palette.length)],
-            age: 0,
-            life: 0.44 + Math.random() * 0.3,
-            phase: Math.random() * Math.PI * 2
-          });
-        }
-        if (droplets.length > 75) droplets.splice(0, droplets.length - 75);
-      }
-
-      function addRipple(x, y, maxR = 44) {
-        ripples.push({
-          x,
-          y,
-          r: 4,
-          maxR,
-          age: 0,
-          life: 0.62
-        });
-        if (ripples.length > 16) ripples.shift();
-      }
-
-      window.addEventListener("mousemove", (e) => {
-        const prevX = state.mouseX;
-        const prevY = state.mouseY;
-        state.mouseX = e.clientX;
-        state.mouseY = e.clientY;
-        state.mouseActive = true;
-
-        if (tipX === null) {
-          tipX = e.clientX;
-          tipY = e.clientY;
-        }
-
-        if (!state.trailEnabled) return;
-        const now = performance.now();
-        const vx = prevX > -1000 ? e.clientX - prevX : 0;
-        const vy = prevY > -1000 ? e.clientY - prevY : 0;
-        const moveDist = Math.hypot(vx, vy);
-
-        if (now - lastDroplet > 34 && moveDist > 4) {
-          addDroplets(e.clientX, e.clientY, vx, vy, moveDist > 22 ? 2 : 1);
-          lastDroplet = now;
-        }
-      }, { passive: true });
-
-      window.addEventListener("mouseleave", () => {
-        state.mouseActive = false;
-      });
-
-      window.addEventListener("click", (e) => {
-        state.mouseX = e.clientX;
-        state.mouseY = e.clientY;
-        state.mouseActive = true;
-        if (tipX === null) {
-          tipX = e.clientX;
-          tipY = e.clientY;
-        }
-        if (state.trailEnabled) {
-          addDroplets(e.clientX, e.clientY, 0, 0, 6);
-          addRipple(e.clientX, e.clientY, 52);
-        }
-      }, { passive: true });
-
-      function draw(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-        lastTime = now;
-
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-        if (!state.trailEnabled) {
-          requestAnimationFrame(draw);
-          return;
-        }
-
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          rp.age += dt;
-          if (rp.age >= rp.life) {
-            ripples.splice(i, 1);
-            continue;
-          }
-          const t = rp.age / rp.life;
-          const easeOut = 1 - Math.pow(1 - t, 2.2);
-          rp.r = 4 + (rp.maxR - 4) * easeOut;
-          const alpha = (1 - t) * 0.4;
-
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(232, 121, 249, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = Math.max(0.8, (1 - t) * 2.2);
-          ctx.stroke();
-        }
-
-        if (state.mouseActive && tipX !== null && tipY !== null) {
-          const lerp = 1 - Math.exp(-22 * dt);
-          tipX += (state.mouseX - tipX) * lerp;
-          tipY += (state.mouseY - tipY) * lerp;
-
-          const last = trail[trail.length - 1];
-          if (!last || Math.hypot(tipX - last.x, tipY - last.y) > 1.8) {
-            trail.push({ x: tipX, y: tipY, time: now });
-            if (trail.length > 32) trail.shift();
-          }
-
-          const maxAge = 320;
-          while (trail.length && now - trail[0].time > maxAge) {
-            trail.shift();
-          }
-
-          if (trail.length > 1) {
-            ctx.save();
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
-
-            for (let i = 1; i < trail.length; i++) {
-              const p0 = trail[i - 1];
-              const p1 = trail[i];
-              const progress = i / trail.length;
-              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
-              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.3 * (1 - progress);
-              const fade = ageFade * progress;
-              if (fade <= 0.02) continue;
-
-              const rgb = progress > 0.62 ? "232, 121, 249" : "168, 85, 247";
-              ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y + wave * 0.6);
-              ctx.lineTo(p1.x, p1.y + wave);
-              ctx.strokeStyle = `rgba(${rgb}, ${(fade * 0.36).toFixed(3)})`;
-              ctx.lineWidth = Math.max(2, fade * 12.5);
-              ctx.stroke();
-            }
-
-            for (let i = 1; i < trail.length; i++) {
-              const p0 = trail[i - 1];
-              const p1 = trail[i];
-              const progress = i / trail.length;
-              const ageFade = Math.max(0, 1 - (now - p1.time) / maxAge);
-              const wave = Math.sin(now * 0.008 + i * 0.55) * 1.0 * (1 - progress);
-              const fade = ageFade * progress;
-              if (fade <= 0.02) continue;
-
-              ctx.beginPath();
-              ctx.moveTo(p0.x, p0.y + wave * 0.4);
-              ctx.lineTo(p1.x, p1.y + wave * 0.7);
-              ctx.strokeStyle = `rgba(243, 232, 255, ${(fade * 0.68).toFixed(3)})`;
-              ctx.lineWidth = Math.max(1.2, fade * 5);
-              ctx.stroke();
-            }
-
-            ctx.beginPath();
-            ctx.moveTo(trail[0].x, trail[0].y);
-            for (let i = 1; i < trail.length; i++) {
-              const p = trail[i];
-              const progress = i / trail.length;
-              const wave = Math.sin(now * 0.008 + i * 0.55) * 0.75 * (1 - progress);
-              ctx.lineTo(p.x, p.y + wave);
-            }
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        if (droplets.length) {
-          for (let i = droplets.length - 1; i >= 0; i--) {
-            const d = droplets[i];
-            d.age += dt;
-            if (d.age >= d.life) {
-              droplets.splice(i, 1);
-              continue;
-            }
-            const t = d.age / d.life;
-            const driftX = Math.sin(now * 0.006 + d.phase) * 9 * dt;
-            const driftY = Math.cos(now * 0.005 + d.phase) * 9 * dt + 8 * dt;
-            d.x += d.vx * dt + driftX;
-            d.y += d.vy * dt + driftY;
-            d.vx *= Math.exp(-3.4 * dt);
-            d.vy *= Math.exp(-3.4 * dt);
-
-            const alpha = Math.pow(1 - t, 1.35) * 0.72;
-            const radius = Math.max(0.7, d.r * (1 - t * 0.48));
-
-            const grad = ctx.createRadialGradient(d.x, d.y, 0.2, d.x, d.y, radius * 1.6);
-            grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.9).toFixed(3)})`);
-            grad.addColorStop(0.55, `rgba(${d.rgb}, ${alpha.toFixed(3)})`);
-            grad.addColorStop(1, `rgba(${d.rgb}, 0)`);
-
-            ctx.beginPath();
-            ctx.arc(d.x, d.y, radius * 1.6, 0, Math.PI * 2);
-            ctx.fillStyle = grad;
-            ctx.fill();
-          }
-        }
-
-        requestAnimationFrame(draw);
-      }
-
-      requestAnimationFrame(draw);
     }
 
     function getAllMembers() {
-      const set = new Set(registeredMembers);
+      const membersByName = new Map();
+      const addMember = (rawName, preferDisplayName = false) => {
+        const name = String(rawName || "").trim();
+        if (!name) return;
+        const key = name.toLocaleLowerCase("fr");
+        if (preferDisplayName || !membersByName.has(key)) membersByName.set(key, name);
+      };
+
+      for (const name of registeredMembers) addMember(name);
+      const currentName = String(state.profileName || "").trim();
+      if (currentName && currentName.toLowerCase() !== "membre") addMember(currentName, true);
       for (const p of POSTS) {
         const m = getMembre(p);
-        if (m) set.add(m);
+        addMember(m);
         if (Array.isArray(p.infos)) {
           for (const inf of p.infos) {
             const im = inf?.membre ?? inf?.auteur;
-            if (im) set.add(im);
+            addMember(im);
           }
         }
       }
-      return [...set].sort((a, b) => a.localeCompare(b, "fr"));
+      return [...membersByName.values()].sort((a, b) => a.localeCompare(b, "fr"));
     }
 
     function renderSidebarLists() {
@@ -4166,7 +3993,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
 
     function initSettings() {
       const spellChk = document.getElementById("opt-spell");
-      const trailChk = document.getElementById("opt-trail");
       const starsChk = document.getElementById("opt-stars");
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
@@ -4176,9 +4002,9 @@ ${isDedicatedBlogView || isDraftPreview ? `
         const root = document.documentElement;
         root.setAttribute("data-theme", selected);
         const palettes = {
-          violet: {bg:"#080414",card:"rgba(22,13,43,.92)",elev:"rgba(31,19,59,.97)",hover:"rgba(49,29,85,.98)",border:"rgba(192,132,252,.28)",strong:"rgba(216,180,254,.68)",text:"#f8fafc",muted:"#e2d9ff",dim:"#b39ddb",accent:"#a855f7",bright:"#f3e8ff",soft:"rgba(168,85,247,.18)",nebula:"radial-gradient(ellipse 75% 55% at 15% 15%,rgba(139,92,246,.30),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(217,70,239,.2),transparent 66%),linear-gradient(180deg,#080414,#100824 58%,#05020d)"},
-          blue: {bg:"#06101f",card:"rgba(10,25,48,.95)",elev:"rgba(15,35,65,.98)",hover:"rgba(23,51,88,.98)",border:"rgba(96,165,250,.3)",strong:"rgba(147,197,253,.72)",text:"#eff6ff",muted:"#c8dcf7",dim:"#91a9c8",accent:"#3b82f6",bright:"#dbeafe",soft:"rgba(59,130,246,.18)",nebula:"radial-gradient(ellipse 75% 55% at 15% 15%,rgba(37,99,235,.32),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(6,182,212,.22),transparent 66%),linear-gradient(180deg,#06101f,#0a1c35 58%,#030914)"},
-          light: {bg:"#eef2fb",card:"rgba(255,255,255,.96)",elev:"#ffffff",hover:"#f1edff",border:"rgba(100,116,139,.25)",strong:"rgba(124,58,237,.5)",text:"#172033",muted:"#39465c",dim:"#64748b",accent:"#7c3aed",bright:"#5b21b6",soft:"rgba(124,58,237,.1)",nebula:"radial-gradient(ellipse 75% 55% at 15% 15%,rgba(196,181,253,.6),transparent 65%),radial-gradient(ellipse 70% 55% at 85% 20%,rgba(147,197,253,.45),transparent 66%),linear-gradient(180deg,#f8f9ff,#edf2fb 58%,#e7ebf5)"}
+          violet: {bg:"#070b17",card:"rgba(9,17,31,.76)",elev:"rgba(13,22,40,.84)",hover:"rgba(20,35,58,.88)",border:"rgba(192,132,252,.28)",strong:"rgba(216,180,254,.68)",text:"#f8fafc",muted:"#e2d9ff",dim:"#b39ddb",accent:"#a855f7",bright:"#f3e8ff",soft:"rgba(168,85,247,.18)",nebula:"radial-gradient(ellipse 58% 46% at 12% 16%,rgba(34,211,238,.22),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(99,102,241,.2),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(14,116,144,.18),transparent 78%),linear-gradient(145deg,#050914,#091323 52%,#060b17)"},
+          blue: {bg:"#06101b",card:"rgba(8,19,35,.8)",elev:"rgba(12,27,46,.86)",hover:"rgba(19,41,66,.9)",border:"rgba(96,165,250,.3)",strong:"rgba(147,197,253,.72)",text:"#eff6ff",muted:"#c8dcf7",dim:"#91a9c8",accent:"#3b82f6",bright:"#dbeafe",soft:"rgba(59,130,246,.18)",nebula:"radial-gradient(ellipse 58% 46% at 12% 16%,rgba(34,211,238,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(59,130,246,.22),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(14,116,144,.18),transparent 78%),linear-gradient(145deg,#040b16,#071526 52%,#040914)"},
+          light: {bg:"#eef2fb",card:"rgba(255,255,255,.96)",elev:"#ffffff",hover:"#f1edff",border:"rgba(100,116,139,.25)",strong:"rgba(124,58,237,.5)",text:"#172033",muted:"#39465c",dim:"#64748b",accent:"#7c3aed",bright:"#5b21b6",soft:"rgba(124,58,237,.1)",nebula:"radial-gradient(ellipse 58% 46% at 12% 16%,rgba(103,232,249,.2),transparent 72%),radial-gradient(ellipse 52% 44% at 88% 28%,rgba(165,180,252,.22),transparent 72%),radial-gradient(ellipse 68% 46% at 52% 100%,rgba(186,230,253,.2),transparent 78%),linear-gradient(145deg,#f8fbff,#edf4fa 52%,#f3f5fb)"}
         };
         const p = palettes[selected];
         const vars = {"--bg-base":p.bg,"--card":p.card,"--card-elev":p.elev,"--card-hover":p.hover,"--border":p.border,"--border-strong":p.strong,"--text":p.text,"--muted":p.muted,"--dim":p.dim,"--accent":p.accent,"--accent-bright":p.bright,"--accent-soft":p.soft};
@@ -4200,8 +4026,12 @@ ${isDedicatedBlogView || isDraftPreview ? `
         state.autoSpellEnabled = e.target.checked;
         renderActuPreview();
       };
-      trailChk.onchange = (e) => { state.trailEnabled = e.target.checked; };
-      starsChk.onchange = (e) => { state.starsEnabled = e.target.checked; };
+      starsChk.onchange = (e) => {
+        state.starsEnabled = e.target.checked;
+        const starCanvas = document.getElementById("space-canvas");
+        if (starCanvas) starCanvas.style.visibility = state.starsEnabled ? "visible" : "hidden";
+        if (state.starsEnabled) window.dispatchEvent(new Event("resize"));
+      };
       fontSel.onchange = (e) => { document.documentElement.style.setProperty("--font-scale", e.target.value); };
       glowRange.oninput = (e) => {
         const pct = Number(e.target.value);
@@ -4210,12 +4040,11 @@ ${isDedicatedBlogView || isDraftPreview ? `
       };
     }
 
-    document.addEventListener("DOMContentLoaded", async () => {
-      await refreshAdminAccess();
+    document.addEventListener("DOMContentLoaded", () => {
+      renderProfileDeleteSelect();
       loadRegisteredMembers();
       subscribeToMemberChanges();
       initSpaceStars();
-      initCursorVFX();
       initSettings();
       syncProfileUI();
       renderMembersDropdown();
@@ -4223,6 +4052,15 @@ ${isDedicatedBlogView || isDraftPreview ? `
       renderTagsBar();
       renderFeed();
       renderBlogPage();
+      if (state.profileName && state.profileName.toLowerCase() !== "membre") {
+        void registerMemberName(state.profileName).then((registered) => {
+          if (!registered) {
+            const status = document.getElementById("profile-name-status");
+            status.className = "profile-delete-status err";
+            status.textContent = "Pseudo visible sur cet appareil, mais impossible à partager avec les autres.";
+          }
+        });
+      }
 
       window.addEventListener("storage", (e) => {
         if (e.key === STORAGE_KEY) {
@@ -4240,11 +4078,19 @@ ${isDedicatedBlogView || isDraftPreview ? `
           const prof = loadProfile();
           state.profileName = prof.name;
           syncProfileUI();
+          renderProfileDeleteSelect();
           renderMembersDropdown();
           renderSidebarLists();
           renderFeed();
           renderBlogPage();
           renderActuPreview();
+          void registerMemberName(prof.name).then((registered) => {
+            if (!registered) {
+              const status = document.getElementById("profile-name-status");
+              status.className = "profile-delete-status err";
+              status.textContent = "Pseudo visible sur cet appareil, mais impossible à partager avec les autres.";
+            }
+          });
         }
       });
 
@@ -4257,7 +4103,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         };
       });
 
-      const applyProfileName = () => {
+      const applyProfileName = async () => {
         const inputEl = document.getElementById("profile-name-input");
         const formatted = formatReadableLine(inputEl.value).text;
         if (!formatted) return;
@@ -4269,11 +4115,29 @@ ${isDedicatedBlogView || isDraftPreview ? `
           delete inp.dataset.synced;
         });
         syncProfileUI();
+        renderProfileDeleteSelect();
         renderMembersDropdown();
         renderSidebarLists();
         renderFeed();
         renderBlogPage();
         renderActuPreview();
+        const status = document.getElementById("profile-name-status");
+        status.className = "profile-delete-status";
+        status.textContent = "Ajout du pseudo à la liste partagée…";
+        try {
+          const registered = await registerMemberName(formatted);
+          if (registered) {
+            status.className = "profile-delete-status ok";
+            status.textContent = "Pseudo enregistré dans la liste des membres.";
+          } else {
+            status.className = "profile-delete-status err";
+            status.textContent = "Pseudo gardé sur cet appareil, mais impossible à partager.";
+          }
+        } catch (error) {
+          console.error("Enregistrement du pseudo impossible :", error);
+          status.className = "profile-delete-status err";
+          status.textContent = "Pseudo gardé sur cet appareil, mais impossible à partager.";
+        }
       };
 
       document.getElementById("btn-save-profile").onclick = applyProfileName;
@@ -4496,10 +4360,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
 
         // Écriture immédiate du nouvel article : ne pas dépendre du délai du timer.
         const cloudResult = await cloudUpsertPost(newPost);
+        if (cloudResult.ok) {
+          pendingSyncIds.delete(String(newPost.id));
+          persistPendingSyncIds();
+        }
         if (!cloudResult.ok) {
           fb.className = "create-feedback err";
           fb.textContent = "Blog enregistré sur cet appareil, mais NON partagé : " + cloudResult.message +
-            " Vérifie que le script supabase/repair-shared-blogs.sql a bien été exécuté dans le bon projet Supabase.";
+            " Vérifie que la migration supabase/migrations/20261208110000_shared_pseudonyms_and_posts.sql a été exécutée dans le projet Supabase.";
         }
 
         if (!state.profileName || state.profileName === "Membre") {
