@@ -66,16 +66,37 @@ create trigger on_auth_user_created_crof
   after insert on auth.users
   for each row execute procedure public.handle_new_crof_user();
 
--- Ajoute egalement les comptes existants avant la creation du declencheur.
+-- Ajoute les comptes existants sans recreer de pseudos en double.
+with candidates as (
+  select
+    u.id,
+    case
+      when coalesce(u.raw_user_meta_data ->> 'username', '') ~ '^[A-Za-z0-9._-]{3,24}$'
+        then trim(u.raw_user_meta_data ->> 'username')
+      else 'M-' || left(replace(u.id::text, '-', ''), 8)
+    end as desired_username
+  from auth.users u
+  left join public.profiles p on p.id = u.id
+  where p.id is null
+),
+ranked as (
+  select
+    id,
+    desired_username,
+    row_number() over (
+      partition by lower(desired_username)
+      order by id
+    ) as duplicate_number
+  from candidates
+)
 insert into public.profiles (id, username)
 select
-  u.id,
+  id,
   case
-    when coalesce(u.raw_user_meta_data ->> 'username', '') ~ '^[A-Za-z0-9._-]{3,24}$'
-      then u.raw_user_meta_data ->> 'username'
-    else 'Membre-' || left(replace(u.id::text, '-', ''), 8)
+    when duplicate_number = 1 then desired_username
+    else 'M-' || left(replace(id::text, '-', ''), 8)
   end
-from auth.users u
+from ranked
 on conflict (id) do nothing;
 
 do $$
