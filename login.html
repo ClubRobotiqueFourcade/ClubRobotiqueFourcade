@@ -65,7 +65,12 @@
 
     function finishLogin(user, fallbackPseudo = "") {
       const pseudo = user?.user_metadata?.username || fallbackPseudo || "Membre";
+      if (!user?.id) {
+        showMessage("Impossible d'identifier le compte connecté. Reconnecte-toi.");
+        return;
+      }
       sessionStorage.setItem(SESSION_KEY, pseudo);
+      sessionStorage.setItem("crof_auth_user_id_v1", user.id);
       window.location.href = "index.html";
     }
 
