@@ -2977,13 +2977,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const post = POSTS.find((p) => String(p.id) === String(blogId));
       if (!post) return;
 
+      const { siteUrl, fileInfo } = resolveBlogTarget(post);
+      if (launchExternal && fileInfo && fileInfo.name && fileInfo.href) {
+        window.location.assign(fileInfo.href);
+        return;
+      }
+
       state.activeBlogId = post.id;
       state.highlightedPostId = post.id;
       syncBlogOnlyVisibility();
       renderBlogPage();
       renderSidebarLists();
-
-      const { siteUrl, fileInfo } = resolveBlogTarget(post);
 
       if (launchExternal) {
         if (siteUrl) {
@@ -3419,7 +3423,7 @@ if (!isAdmin) return;
         : "";
 
       const blogActionBtn = interactive && !isDedicatedBlogView
-        ? `<button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">Lire l’article complet →</button>`
+        ? `<button type="button" class="btn btn-sm btn-open-blog" data-id="${esc(p.id)}">${getPostFileInfo(p).href ? "Ouvrir le fichier joint →" : "Lire l’article complet →"}</button>`
         : "";
 
       const footerRightHTML = interactive
@@ -3882,14 +3886,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
           if (e.target.closest("button, a, input, select, textarea, .tag-pill, .chip-membre, .add-info-form")) {
             return;
           }
-          openBlogSiteOrPage(card.dataset.id, { launchExternal: false });
+          openBlogSiteOrPage(card.dataset.id, { launchExternal: true });
         };
       });
 
       container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
         titleEl.onclick = (e) => {
           e.stopPropagation();
-          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: false });
+          openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
         };
       });
 
@@ -3927,7 +3931,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
       container.querySelectorAll(".btn-open-blog").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
-          openBlogSiteOrPage(btn.dataset.id, { launchExternal: false });
+          openBlogSiteOrPage(btn.dataset.id, { launchExternal: true });
         };
       });
 
