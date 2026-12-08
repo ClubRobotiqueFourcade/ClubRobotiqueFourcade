@@ -1866,7 +1866,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
         <div class="acc-body">
           <div class="profile-mini-box">
             <div class="profile-mini-line">
-              <span class="profile-mini-name" id="profile-name-display">Tony</span>
+              <span class="profile-mini-name" id="profile-name-display">Membre</span>
               <span class="profile-mini-sub">Membre</span>
             </div>
             <div class="profile-mini-sub" id="profile-summary-stats">0 annonce(s) • 0 info(s)</div>
@@ -2220,7 +2220,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
         .subscribe();
     }
     const STORAGE_KEY = "crf_annonces_v1";
-    const PROFILE_KEY = "crf_profil_v1";
+    const PROFILE_KEY = `crf_profil_v1_${sessionStorage.getItem("crof_auth_user_id_v1") || "unknown"}`;
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
 
     function getLocalToday() {
@@ -2490,7 +2490,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch {
         // Ignore
       }
-      return { name: "Tony" };
+      return { name: sessionStorage.getItem("crof_demo_session_v1") || "Membre" };
     }
 
     function saveProfile(name) {
@@ -3050,7 +3050,7 @@ if (!isAdmin) return;
     }
 
     function syncProfileUI() {
-      const name = state.profileName || "Tony";
+      const name = state.profileName || "Membre";
       const nameDisplay = document.getElementById("profile-name-display");
       if (nameDisplay) nameDisplay.textContent = name;
 
@@ -4192,7 +4192,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
       });
 
       document.getElementById("btn-open-my-page").onclick = () => {
-        openMemberPageFromInfo(state.profileName || "Tony", "");
+        openMemberPageFromInfo(state.profileName || "Membre", "");
       };
 
       document.getElementById("btn-close-member-page").onclick = () => {
@@ -4401,7 +4401,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         state.activeBlogId = null;
         savePosts();
 
-        if (!state.profileName || state.profileName === "Tony") {
+        if (!state.profileName || state.profileName === "Membre") {
           state.profileName = membre;
           saveProfile(membre);
         }
