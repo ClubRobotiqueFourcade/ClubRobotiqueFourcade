@@ -1965,24 +1965,25 @@ html[data-theme="blue"] .profile-mini-box,html[data-theme="blue"] .side-link-ite
 .theme-settings label{font-weight:800}
 
 
-/* CROF sidebar - composition et composants réellement présents */
-.app-shell{grid-template-columns:290px minmax(0,1fr);gap:22px;max-width:1320px}
-.sidebar{position:sticky;top:14px;padding:18px 15px 16px;border-radius:24px;border:1px solid var(--border-strong);background:linear-gradient(155deg,var(--card-elev),var(--card));box-shadow:0 22px 60px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.09);overflow:hidden}
+/* Menu latéral compact, avec défilement indépendant des longues sections */
+.app-shell{grid-template-columns:260px minmax(0,1fr);gap:18px;max-width:1320px}
+.sidebar{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow-y:auto;overscroll-behavior:contain;padding:14px 12px;border-radius:20px;border:1px solid var(--border-strong);background:linear-gradient(155deg,var(--card-elev),var(--card));box-shadow:0 18px 44px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
 .sidebar:before{content:"";position:absolute;top:0;left:16px;right:16px;height:4px;border-radius:0 0 9px 9px;background:linear-gradient(90deg,#8b5cf6,#d946ef,#38bdf8)}
-.side-top-pill{display:flex;width:100%;justify-content:center;align-items:center;margin:5px 0 17px;padding:13px;border-radius:15px;font-size:1rem;font-weight:800;letter-spacing:.08em;color:var(--text);background:linear-gradient(110deg,var(--accent-soft),rgba(217,70,239,.12));border:1px solid var(--border)}
-.acc-group{padding:11px 0;border-top:1px solid var(--border)}
+.side-top-pill{display:flex;width:100%;justify-content:center;align-items:center;margin:4px 0 12px;padding:10px;border-radius:13px;font-size:.92rem;font-weight:800;letter-spacing:.06em;color:var(--text);background:linear-gradient(110deg,var(--accent-soft),rgba(217,70,239,.1));border:1px solid var(--border)}
+.acc-group{padding:8px 0;border-top:1px solid var(--border)}
 .acc-group:first-of-type{border-top:0;padding-top:0}
-.acc-toggle{width:100%;padding:12px 13px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text);font-size:.94rem;font-weight:800}
+.acc-toggle{width:100%;padding:9px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text);font-size:.88rem;font-weight:800}
 .acc-toggle:hover{background:var(--accent-soft);border-color:var(--border)}
-.acc-body{display:flex;flex-direction:column;gap:10px;padding:10px 4px 5px}
-.profile-mini-box{padding:15px;border:1px solid var(--border);border-radius:17px;background:var(--accent-soft);color:var(--muted)}
+.acc-body{display:flex;flex-direction:column;gap:8px;padding:8px 3px 4px}
+.profile-mini-box{padding:11px;border:1px solid var(--border);border-radius:14px;background:var(--accent-soft);color:var(--muted)}
 .profile-mini-name{font-size:1rem;font-weight:800;color:var(--text)}
 .profile-mini-sub{color:var(--dim)}
-.profile-mini-edit input,.profile-delete-row select{min-width:0;width:100%;border-radius:10px}
+.profile-mini-edit input,.profile-delete-row select{min-width:0;width:100%;border-radius:9px}
 .profile-mini-edit .btn,.profile-delete-box .btn{border-radius:10px}
-.profile-delete-box{margin-top:13px;padding-top:12px;border-top:1px solid var(--border)}
-.side-link-item,.side-blog-card{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);transition:transform .18s,border-color .18s,background .18s}
-.side-link-item:hover,.side-blog-card:hover{transform:translateY(-2px);border-color:var(--border-strong);background:var(--card-hover)}
+.profile-delete-box{margin-top:10px;padding:10px;border-top:1px solid var(--border);border-radius:12px}
+.side-link-item,.side-blog-card{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:11px;background:var(--card);color:var(--text);transition:border-color .16s,background .16s}
+.side-link-item:hover,.side-blog-card:hover{border-color:var(--border-strong);background:var(--card-hover)}
+.sidebar :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .theme-settings{margin-top:16px;padding:15px;border:1px solid var(--border);border-radius:17px;background:var(--card)}
 .theme-settings-title{font-weight:800;font-size:.95rem;margin-bottom:12px;color:var(--text)}
 .theme-choice-grid{display:grid;grid-template-columns:1fr;gap:8px}
@@ -2005,7 +2006,7 @@ html[data-theme="light"] .admin-auth-form input[type="text"]:focus,html[data-the
 .profile-mini-edit input[type="text"]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 18px rgba(168,85,247,.12)}
 html[data-theme="light"] .profile-mini-edit input[type="text"]{background:linear-gradient(135deg,#fff,#f3efff);border-color:rgba(124,58,237,.28);color:#172033}
 html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:#fff;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
-@media(max-width:900px){.app-shell{grid-template-columns:1fr}.sidebar{position:relative;top:auto}}
+@media(max-width:900px){.app-shell{grid-template-columns:1fr}.sidebar{position:relative;top:auto;max-height:none;overflow:visible}}
 
 </style>
 </head>
@@ -2216,7 +2217,7 @@ html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:
           <div class="composer-step">
             <div class="step-header">
               <span class="step-label"><span class="step-num">1</span>Membre &amp; date</span>
-              <span class="field-hint">Champs requis : Membre, Sujet, Contenu + 1 à 5 tags</span>
+              <span class="field-hint">Champs requis : membre, sujet, photo + 1 à 5 tags</span>
             </div>
             <div class="grid-2" style="margin-bottom: 0;">
               <div>
@@ -2275,10 +2276,10 @@ html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:
 
           <div class="composer-step">
             <div class="step-header">
-              <span class="step-label"><span class="step-num">5</span>Article complet &amp; informations</span>
-              <span class="field-hint">Cliquer sur l'info ouvrira sa page membre puis son site (si renseigné)</span>
+              <span class="step-label"><span class="step-num">5</span>Fichier à joindre</span>
+              <span class="field-hint">Facultatif : ajoute un document à télécharger avec l’annonce</span>
             </div>
-            <div style="margin-bottom: 10px;">
+            <div>
               <label for="a-attachment">Fichier joint (facultatif : PDF, document, archive…)</label>
               <input id="a-attachment" type="file" />
               <div class="file-meta-row">
@@ -2286,34 +2287,6 @@ html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:
                 <button type="button" class="link-clear" id="btn-clear-attachment" hidden>Retirer</button>
               </div>
               <span class="field-hint">Tous les formats sont acceptés, jusqu’à 1,5 Mo.</span>
-            </div>
-            <div class="grid-2" style="margin-bottom: 10px;">
-              <div>
-                <label for="a-texte">Contenu de l'annonce *</label>
-                <textarea id="a-texte" placeholder="Écrivez votre message ici..."></textarea>
-                <div class="field-foot">
-                  <span>Corps principal du message</span>
-                  <span id="cnt-texte">0 car.</span>
-                </div>
-              </div>
-              <div>
-                <label for="a-info">Première info complémentaire (optionnel)</label>
-                <textarea id="a-info" placeholder="Ex. Horaires, lieu ou mise à jour rapide..."></textarea>
-                <div class="field-foot">
-                  <span>Ajoutée directement dans l'encadré infos</span>
-                  <span id="cnt-info">0 car.</span>
-                </div>
-              </div>
-            </div>
-            <div class="grid-2" style="margin-bottom: 0;">
-              <div>
-                <label for="a-info-page">Texte de sa page dédiée (optionnel)</label>
-                <input id="a-info-page" type="text" placeholder="Ex. Notes techniques et schéma de câblage" />
-              </div>
-              <div>
-                <label for="a-info-site">Son site web (optionnel)</label>
-                <input id="a-info-site" type="url" placeholder="Ex. https://exemple-membre.fr" />
-              </div>
             </div>
           </div>
         </div>
@@ -2499,7 +2472,12 @@ html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:
           return { ok: false, message: "La réservation du pseudo n’a pas été confirmée." };
         }
         deletedMembers.delete(usernameNormalized);
-        await loadRegisteredMembers();
+        registeredMembers = registeredMembers.filter((name) => name.toLowerCase() !== usernameNormalized);
+        registeredMembers.push(username);
+        registeredMembers.sort((a, b) => a.localeCompare(b, "fr"));
+        renderProfileDeleteSelect();
+        renderSidebarLists();
+        renderMembersDropdown();
         return { ok: true, message: "" };
       } catch (error) {
         console.error("Impossible de réserver le pseudo :", error);
@@ -2856,8 +2834,15 @@ async function cloudDeleteMember(usernameNormalized) {
 }
 
 // Récupère les annonces du serveur et fusionne avec le local
+let cloudLoadInFlight = false;
+let cloudLoadPending = false;
 async function cloudLoadPosts() {
   if (!CLOUD_POSTS_ENABLED) return;
+  if (cloudLoadInFlight) {
+    cloudLoadPending = true;
+    return;
+  }
+  cloudLoadInFlight = true;
   try {
     const { data, error } = await supabaseClient
       .from("posts")
@@ -2876,11 +2861,16 @@ async function cloudLoadPosts() {
         publishedAt: row.data.publishedAt || row.created_at || ""
       }));
     let changed = false;
+    let clearedDeletedPostIds = false;
     const previousOrder = POSTS.map((post) => String(post.id)).join("\n");
     const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
     for (const p of cloud) {
       const idStr = String(p.id);
-      if (deletedPostIds.has(idStr)) continue;
+      if (deletedPostIds.has(idStr)) {
+        if (deletingPostIds.has(idStr)) continue;
+        deletedPostIds.delete(idStr);
+        clearedDeletedPostIds = true;
+      }
       if (byId.has(idStr)) {
         if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
           POSTS[byId.get(idStr)] = p;
@@ -2891,6 +2881,10 @@ async function cloudLoadPosts() {
         byId.set(idStr, POSTS.length - 1);
         changed = true;
       }
+    }
+    if (clearedDeletedPostIds) {
+      try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); }
+      catch (storageError) { console.warn("Marques de suppression périmées non nettoyées :", storageError); }
     }
     sortPostsNewestFirst(POSTS);
     if (previousOrder !== POSTS.map((post) => String(post.id)).join("\n")) changed = true;
@@ -2907,6 +2901,13 @@ async function cloudLoadPosts() {
     }
     scheduleCloudPostsSync();
   } catch (e) { console.warn("Chargement annonces serveur :", e); }
+  finally {
+    cloudLoadInFlight = false;
+    if (cloudLoadPending) {
+      cloudLoadPending = false;
+      scheduleCloudPostsReload(120);
+    }
+  }
 }
 
 function rerenderAllViews() {
@@ -2920,7 +2921,7 @@ function rerenderAllViews() {
   if (typeof syncProfileUI === "function") syncProfileUI();
 }
 
-function scheduleCloudPostsReload(delay = 400) {
+function scheduleCloudPostsReload(delay = 150) {
   if (!CLOUD_POSTS_ENABLED) return;
   clearTimeout(cloudLoadTimer);
   cloudLoadTimer = setTimeout(() => { void cloudLoadPosts(); }, delay);
@@ -3457,7 +3458,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cards.push(`
           <div class="member-mini-card">
             <strong>Annonce : ${esc(p.titre || p.sujet)}</strong>
-            <p>${esc(p.texte)}</p>
+            ${p.texte ? `<p>${esc(p.texte)}</p>` : ""}
           </div>
         `);
       }
@@ -4016,12 +4017,12 @@ const summaryLine = buildOneSentenceSummary(p);
           </div>
           ${photoHTML}
           ${p.titre ? `<h2 class="${titleClass}" data-open-blog-title="${esc(p.id)}">${esc(p.titre)}</h2>` : ""}
-${isDedicatedBlogView || isDraftPreview ? `
-            ${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
-            <p class="post-body">${esc(p.texte)}</p>
-          ` : `
+${p.sujet ? `<p class="post-sujet"><strong>Sujet :</strong> <span>${esc(p.sujet)}</span></p>` : ""}
+${isDedicatedBlogView || isDraftPreview
+  ? (p.texte ? `<p class="post-body">${esc(p.texte)}</p>` : "")
+  : `
             <button type="button" class="btn btn-sm btn-open-blog article-read-more" data-id="${esc(p.id)}">Lire l’article complet →</button>
-          `}
+`}
           ${infosHTML}
           ${tagsHTML}
           <div class="post-bot">
@@ -4036,9 +4037,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
     function updateFieldCounters() {
       const pairs = [
         ["a-titre", "cnt-titre"],
-        ["a-sujet", "cnt-sujet"],
-        ["a-texte", "cnt-texte"],
-        ["a-info", "cnt-info"]
+        ["a-sujet", "cnt-sujet"]
       ];
       for (const [inputId, counterId] of pairs) {
         const el = document.getElementById(inputId);
@@ -4093,12 +4092,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const titre = formatReadableLine(document.getElementById("a-titre").value, { isTitleOrSubject: true }).text || "Nouvelle annonce du club";
       const sujet = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true }).text || "Résumé du sujet de l'annonce...";
       const tags = [...state.draftTags];
-      const infoDetail = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true }).text;
-      const pageNote = formatReadableLine(document.getElementById("a-info-page").value, { addFinalPeriod: true }).text;
-      const site = normalizeExternalSite(document.getElementById("a-info-site").value);
-      const texte = formatReadableMultiline(document.getElementById("a-texte").value).text || "Aperçu de votre annonce...";
-      const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
-
       return {
         id: "preview",
         date,
@@ -4106,7 +4099,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         sujet,
         membre,
         tags,
-        texte,
+        texte: "",
         coverImage: draftCoverDataUrl || "",
         fichier: state.draftAttachmentFile && draftAttachmentDataUrl
           ? {
@@ -4116,7 +4109,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
             dataUrl: draftAttachmentDataUrl
           }
           : "",
-        infos
+        infos: []
       };
     }
 
@@ -4918,7 +4911,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         renderActuPreview();
       });
 
-      ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-info-page", "a-info-site", "a-texte"].forEach((id) => {
+      ["a-membre", "a-date", "a-titre", "a-sujet"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
         document.getElementById(id).addEventListener("change", renderActuPreview);
       });
@@ -4927,10 +4920,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
         document.getElementById("a-membre").value = state.profileName || "";
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
-        document.getElementById("a-texte").value = "";
-        document.getElementById("a-info").value = "";
-        document.getElementById("a-info-page").value = "";
-        document.getElementById("a-info-site").value = "";
         dateInput.value = getLocalToday();
         coverInput.value = "";
         state.draftCoverFile = null;
@@ -5020,17 +5009,10 @@ ${isDedicatedBlogView || isDraftPreview ? `
         const sujetRes = formatReadableLine(document.getElementById("a-sujet").value, { isTitleOrSubject: true });
         const sujet = sujetRes.text;
         const tags = [...state.draftTags];
-        const infoRes = formatReadableLine(document.getElementById("a-info").value, { addFinalPeriod: true });
-        const infoDetail = infoRes.text;
-        const pageNote = formatReadableLine(document.getElementById("a-info-page").value, { addFinalPeriod: true }).text;
-        const site = normalizeExternalSite(document.getElementById("a-info-site").value);
-        const texteRes = formatReadableMultiline(document.getElementById("a-texte").value);
-        const texte = texteRes.text;
 
         const missing = [];
         if (!membre) missing.push("Membre");
         if (!sujet) missing.push("Sujet");
-        if (!texte) missing.push("Contenu");
         if (!validTags(tags)) missing.push("1 à 5 tags");
         if (!state.draftCoverFile && !draftCoverDataUrl) missing.push("Photo d’introduction");
 
@@ -5040,14 +5022,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
           return;
         }
 
-        const memberRegistration = await registerMemberName(membre);
-        if (!memberRegistration.ok) {
-          fb.className = "create-feedback err";
-          fb.textContent = memberRegistration.message;
-          return;
-        }
-
-        const identity = getPostDeduplicationIdentity({ date, titre: titre || sujet, sujet, texte });
+        const identity = getPostDeduplicationIdentity({ date, titre: titre || sujet, sujet, texte: "" });
         const duplicatePost = POSTS.find((post) => getPostDeduplicationIdentity(post) === identity);
         if (duplicatePost) {
           fb.className = "create-feedback err";
@@ -5055,18 +5030,23 @@ ${isDedicatedBlogView || isDraftPreview ? `
           return;
         }
 
-        const newId = await createPostId(identity);
-        const coverImage = draftCoverDataUrl || (state.draftCoverFile ? await readFileAsDataUrl(state.draftCoverFile) : "");
+        const [newId, memberRegistration, coverImage, attachmentDataUrl] = await Promise.all([
+          createPostId(identity),
+          registerMemberName(membre),
+          draftCoverDataUrl || (state.draftCoverFile ? readFileAsDataUrl(state.draftCoverFile) : ""),
+          draftAttachmentDataUrl || (state.draftAttachmentFile ? readFileAsDataUrl(state.draftAttachmentFile) : "")
+        ]);
+        if (!memberRegistration.ok) {
+          fb.className = "create-feedback err";
+          fb.textContent = memberRegistration.message;
+          return;
+        }
         if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
-        const attachmentDataUrl = draftAttachmentDataUrl ||
-          (state.draftAttachmentFile ? await readFileAsDataUrl(state.draftAttachmentFile) : "");
         if (state.draftAttachmentFile && !attachmentDataUrl) {
           fb.className = "create-feedback err";
           fb.textContent = "Impossible de lire le fichier joint. Choisis un autre fichier.";
           return;
         }
-        const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
-
         const newPost = {
           id: newId,
           date,
@@ -5075,7 +5055,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
           sujet,
           membre,
           tags,
-          texte,
+          texte: "",
           coverImage,
           fichier: attachmentDataUrl
             ? {
@@ -5086,7 +5066,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
             }
             : "",
 
-          infos
+          infos: []
         };
 
         POSTS.unshift(newPost);
@@ -5101,10 +5081,6 @@ ${isDedicatedBlogView || isDraftPreview ? `
 
         document.getElementById("a-titre").value = "";
         document.getElementById("a-sujet").value = "";
-        document.getElementById("a-texte").value = "";
-        document.getElementById("a-info").value = "";
-        document.getElementById("a-info-page").value = "";
-        document.getElementById("a-info-site").value = "";
         coverInput.value = "";
         state.draftCoverFile = null;
         draftCoverDataUrl = "";
@@ -5122,7 +5098,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         renderBlogPage();
         if (state.activeMemberPage) renderMemberPage();
 
-        const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
+        const correctedCount = [membreRes, titreRes, sujetRes].filter((r) => r.changed).length;
         fb.className = "create-feedback";
         fb.textContent = "Annonce affichée, partage en cours…";
         renderActuPreview();
