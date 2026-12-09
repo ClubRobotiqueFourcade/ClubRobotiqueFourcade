@@ -2701,11 +2701,10 @@ async function cloudLoadPosts() {
       .map((row) => row && row.data)
       .filter((post) => post && typeof post === "object");
     let changed = false;
-    let deletedIdsChanged = false;
     const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
     for (const p of cloud) {
       const idStr = String(p.id);
-      if (deletedPostIds.delete(idStr)) deletedIdsChanged = true;
+      if (deletedPostIds.has(idStr)) continue;
       if (byId.has(idStr)) {
         if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
           POSTS[byId.get(idStr)] = p;
@@ -2716,10 +2715,6 @@ async function cloudLoadPosts() {
         byId.set(idStr, POSTS.length - 1);
         changed = true;
       }
-    }
-    if (deletedIdsChanged) {
-      try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); }
-      catch (storageError) { console.warn("Marques de suppression non sauvegardées :", storageError); }
     }
     const cloudIds = new Set(cloud.map((post) => String(post.id)));
     for (const post of POSTS) {
