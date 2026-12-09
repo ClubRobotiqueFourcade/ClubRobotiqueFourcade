@@ -2622,6 +2622,7 @@ html[data-theme="blue"] .sidebar {
             <div class="step-header"><span class="step-label"><span class="step-num">3</span>Photo d’introduction</span><span class="field-hint">Choisis la photo qui présentera ton annonce</span></div>
             <label for="a-cover">Photo de présentation *</label><input id="a-cover" type="file" accept="image/*" />
             <div class="file-meta-row"><span class="file-meta-name" id="a-cover-label">Aucune photo sélectionnée</span><button type="button" class="link-clear" id="btn-clear-cover" hidden>Retirer</button></div>
+            <span class="field-hint">Photo jusqu’à 3 Mo.</span>
           </div>
 
           <div class="composer-step">
@@ -2871,6 +2872,7 @@ html[data-theme="blue"] .sidebar {
     })();
     const PROFILE_KEY = "crf_profil_v1_unknown";
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
+    const MAX_COVER_FILE_BYTES = 3 * 1024 * 1024;
 
     function getPostDeduplicationIdentity(post) {
       const normalize = (value) => String(value || "")
@@ -3372,9 +3374,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    function readFileAsDataUrl(file) {
+    function readFileAsDataUrl(file, maxBytes = MAX_PERSIST_FILE_BYTES) {
       return new Promise((resolve) => {
-        if (!file || file.size > MAX_PERSIST_FILE_BYTES) {
+        if (!file || file.size > maxBytes) {
           resolve("");
           return;
         }
@@ -5477,9 +5479,9 @@ ${isDedicatedBlogView || isDraftPreview
       coverInput.addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
         if (f && !f.type.startsWith("image/")) { coverInput.value = ""; return; }
-        if (f && f.size > MAX_PERSIST_FILE_BYTES) { coverInput.value = ""; fb.className = "create-feedback err"; fb.textContent = "La photo doit faire moins de 1,5 Mo."; return; }
+        if (f && f.size > MAX_COVER_FILE_BYTES) { coverInput.value = ""; fb.className = "create-feedback err"; fb.textContent = "La photo doit faire moins de 3 Mo."; return; }
         state.draftCoverFile = f;
-        draftCoverDataUrl = f ? await readFileAsDataUrl(f) : "";
+        draftCoverDataUrl = f ? await readFileAsDataUrl(f, MAX_COVER_FILE_BYTES) : "";
         coverLabel.textContent = f ? f.name : "Aucune photo sélectionnée";
         clearCoverBtn.hidden = !f;
         renderActuPreview();
@@ -5647,7 +5649,7 @@ ${isDedicatedBlogView || isDraftPreview
         const [newId, memberRegistration, coverImage, attachmentDataUrl] = await Promise.all([
           createPostId(identity),
           registerMemberName(membre),
-          draftCoverDataUrl || (state.draftCoverFile ? readFileAsDataUrl(state.draftCoverFile) : ""),
+          draftCoverDataUrl || (state.draftCoverFile ? readFileAsDataUrl(state.draftCoverFile, MAX_COVER_FILE_BYTES) : ""),
           draftAttachmentDataUrl || (state.draftAttachmentFile ? readFileAsDataUrl(state.draftAttachmentFile) : "")
         ]);
         if (!memberRegistration.ok) {
