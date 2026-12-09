@@ -78,18 +78,12 @@
         radial-gradient(ellipse 34% 30% at 24% 38%, rgba(34, 211, 238, 0.3), transparent 76%),
         radial-gradient(ellipse 32% 28% at 78% 32%, rgba(99, 102, 241, 0.28), transparent 76%),
         radial-gradient(ellipse 38% 30% at 58% 84%, rgba(14, 165, 233, 0.2), transparent 78%);
-      animation: aurora-drift 20s ease-in-out infinite alternate;
+      animation: aurora-drift 28s ease-in-out infinite alternate;
     }
 
     @keyframes aurora-drift {
-      from { transform: translate3d(-2%, -1%, 0) scale(0.98); }
-      to { transform: translate3d(2%, 1%, 0) scale(1.02); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .bg-nebula::before {
-        animation: none;
-      }
+      from { transform: translate3d(-5%, -2%, 0) scale(0.96); }
+      to { transform: translate3d(5%, 2%, 0) scale(1.04); }
     }
 
     .bg-nebula::after {
@@ -99,6 +93,23 @@
         radial-gradient(circle at 72% 22%, rgba(165, 243, 252, 0.75) 0 1px, transparent 1.5px),
         radial-gradient(circle at 88% 68%, rgba(199, 210, 254, 0.7) 0 1px, transparent 1.5px);
       background-size: 230px 230px, 310px 310px, 390px 390px;
+      animation: starfield-drift 72s ease-in-out infinite alternate;
+    }
+
+    @keyframes starfield-drift {
+      from { transform: translate3d(3%, -2%, 0); }
+      to { transform: translate3d(-3%, 2%, 0); }
+    }
+
+    html.stars-disabled .bg-nebula::after {
+      visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-nebula::before,
+      .bg-nebula::after {
+        animation: none;
+      }
     }
 
     html[data-theme="blue"] .bg-nebula::before {
@@ -2618,6 +2629,12 @@ async function cloudReconcilePosts() {
     const post = POSTS.find((item) => String(item.id) === postId);
     if (!post) continue;
     const result = await cloudUpsertPost(post);
+    if (result.duplicate) {
+      pendingSyncIds.delete(postId);
+      persistPendingSyncIds();
+      scheduleCloudPostsReload(0);
+      continue;
+    }
     if (!result.ok) {
       console.warn("Sync annonce interrompue :", result.message);
       break;
@@ -2634,10 +2651,15 @@ async function cloudUpsertPost(post) {
   }
   try {
     const postId = String(post.id);
-    const { error: writeError } = await supabaseClient
-      .from("posts")
-      .upsert({ id: postId, data: post }, { onConflict: "id" });
+    const adminWrite = isAdminMembre();
+    const posts = supabaseClient.from("posts");
+    const { error: writeError } = adminWrite
+      ? await posts.upsert({ id: postId, data: post }, { onConflict: "id" })
+      : await posts.insert({ id: postId, data: post });
     if (writeError) {
+      if (!adminWrite && writeError.code === "23505") {
+        return { ok: false, duplicate: true, message: "Cette annonce vient d’être publiée depuis un autre compte." };
+      }
       console.error("Publication Supabase refusée :", writeError);
       return { ok: false, message: writeError.message || "Erreur Supabase inconnue." };
     }
@@ -3389,6 +3411,8 @@ document.addEventListener("DOMContentLoaded", () => {
         status.textContent = message;
       }
       renderProfileDeleteSelect();
+      if (typeof renderFeed === "function") renderFeed();
+      if (typeof renderBlogPage === "function") renderBlogPage();
     }
 
     async function refreshAdminAuthState() {
@@ -3738,9 +3762,10 @@ document.addEventListener("DOMContentLoaded", () => {
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
+      const canEditPosts = interactive && isAdminMembre();
       const tags = Array.isArray(p.tags) ? p.tags : [];
       const infos = Array.isArray(p.infos) ? p.infos : [];
-      const isFormOpen = interactive && state.openInfoForms.has(p.id);
+      const isFormOpen = canEditPosts && state.openInfoForms.has(p.id);
       const isHighlighted = interactive && (String(state.highlightedPostId) === String(p.id) || String(state.activeBlogId) === String(p.id));
       const fileSlotHTML = renderFileSlotHTML(p, isDraftPreview);
 
@@ -3782,7 +3807,7 @@ document.addEventListener("DOMContentLoaded", () => {
           <div class="post-bot-right">
             <span class="file-slot">${fileSlotHTML}</span>
             ${blogActionBtn}
-            <button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>
+            ${canEditPosts ? `<button type="button" class="btn btn-sm btn-add-info" data-id="${esc(p.id)}">+ Info</button>` : ""}
           </div>
         `
         : `
@@ -3791,7 +3816,7 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
         `;
 
-      const infoFormHTML = interactive
+      const infoFormHTML = canEditPosts
         ? `
           <div class="add-info-form ${isFormOpen ? "open" : ""}" id="info-form-${esc(p.id)}">
             <div class="grid-2" style="margin-bottom: 8px;">
@@ -4389,6 +4414,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const fontSel = document.getElementById("opt-font");
       const glowRange = document.getElementById("opt-glow");
       const themeButtons = Array.from(document.querySelectorAll("[data-theme-choice]"));
+      document.documentElement.classList.toggle("stars-disabled", !state.starsEnabled);
       const applyTheme = (theme, persist = true) => {
         const selected = ["violet", "blue", "light"].includes(theme) ? theme : "violet";
         const root = document.documentElement;
@@ -4420,6 +4446,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
       };
       starsChk.onchange = (e) => {
         state.starsEnabled = e.target.checked;
+        document.documentElement.classList.toggle("stars-disabled", !state.starsEnabled);
         const starCanvas = document.getElementById("space-canvas");
         if (starCanvas) starCanvas.style.visibility = state.starsEnabled ? "visible" : "hidden";
         if (state.starsEnabled) window.dispatchEvent(new Event("resize"));
@@ -4918,6 +4945,17 @@ ${isDedicatedBlogView || isDraftPreview ? `
             ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
             : `Annonce publiée et partagée par ${membre}.`;
           fb.className = "create-feedback ok";
+        } else if (cloudResult.duplicate) {
+          const duplicateIndex = POSTS.findIndex((post) => String(post.id) === String(newPost.id));
+          if (duplicateIndex >= 0) POSTS.splice(duplicateIndex, 1);
+          pendingSyncIds.delete(String(newPost.id));
+          persistPendingSyncIds();
+          if (String(state.highlightedPostId) === String(newPost.id)) state.highlightedPostId = null;
+          savePosts(false);
+          rerenderAllViews();
+          scheduleCloudPostsReload(0);
+          fb.className = "create-feedback err";
+          fb.textContent = `${cloudResult.message} L’annonce n’a pas été ajoutée une seconde fois.`;
         } else {
           scheduleCloudPostsSync([newPost.id]);
           fb.className = "create-feedback err";
