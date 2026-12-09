@@ -323,8 +323,10 @@
 
     .profile-delete-box {
       margin-top: 10px;
-      padding-top: 9px;
-      border-top: 1px dashed rgba(192, 132, 252, 0.22);
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--accent-soft), rgba(255, 255, 255, 0.025));
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -346,10 +348,48 @@
     }
 
     .admin-auth-form input {
+      width: 100%;
       min-width: 0;
       height: 32px;
-      padding: 0 8px;
+      padding: 0 10px;
       font-size: 0.78rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text);
+      background: linear-gradient(135deg, rgba(20, 12, 39, 0.92), rgba(36, 22, 64, 0.86));
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .admin-auth-form input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--card-elev);
+      box-shadow: 0 0 0 3px var(--accent-soft), 0 0 18px rgba(168, 85, 247, 0.12);
+    }
+
+    .admin-auth-form label {
+      margin: 3px 0 0;
+      color: var(--muted);
+    }
+
+    .member-auth-note {
+      margin: 0;
+      color: var(--dim);
+      font-size: 0.7rem;
+      line-height: 1.5;
+    }
+
+    html[data-theme="light"] .admin-auth-form input {
+      color: #172033;
+      background: linear-gradient(135deg, #fff, #f3efff);
+      border-color: rgba(124, 58, 237, 0.28);
+      box-shadow: inset 0 1px 2px rgba(30, 41, 59, 0.06);
+    }
+
+    html[data-theme="light"] .admin-auth-form input:focus {
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
     }
 
     .admin-session-row {
@@ -1964,6 +2004,10 @@ html[data-theme="blue"] .profile-mini-box,html[data-theme="blue"] .side-link-ite
 .theme-choice[aria-pressed="true"] .theme-choice-check{opacity:1}
 html[data-theme="light"] .sidebar,html[data-theme="light"] .profile-mini-box,html[data-theme="light"] .side-link-item,html[data-theme="light"] .side-blog-card{color:var(--text)}
 html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
+.admin-auth-form input[type="text"],.admin-auth-form input[type="email"],.admin-auth-form input[type="password"]{background:linear-gradient(135deg,rgba(20,12,39,.92),rgba(36,22,64,.86));border:1px solid var(--border-strong);color:var(--text)}
+.admin-auth-form input[type="text"]:focus,.admin-auth-form input[type="email"]:focus,.admin-auth-form input[type="password"]:focus{background:var(--card-elev);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),0 0 18px rgba(168,85,247,.12)}
+html[data-theme="light"] .admin-auth-form input[type="text"],html[data-theme="light"] .admin-auth-form input[type="email"],html[data-theme="light"] .admin-auth-form input[type="password"]{background:linear-gradient(135deg,#fff,#f3efff);border-color:rgba(124,58,237,.28);color:#172033}
+html[data-theme="light"] .admin-auth-form input[type="text"]:focus,html[data-theme="light"] .admin-auth-form input[type="email"]:focus,html[data-theme="light"] .admin-auth-form input[type="password"]:focus{background:#fff;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
 @media(max-width:900px){.app-shell{grid-template-columns:1fr}.sidebar{position:relative;top:auto}}
 
 </style>
@@ -1990,16 +2034,17 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
               <span class="profile-mini-sub">Membre</span>
             </div>
             <div class="profile-mini-sub" id="profile-summary-stats">0 annonce(s) • 0 info(s)</div>
-            <div class="profile-delete-box" id="member-auth-box">
+            <div class="profile-delete-box member-auth-box" id="member-auth-box">
               <strong>Compte membre</strong>
               <form class="admin-auth-form" id="member-auth-form">
-                <label for="member-email">Adresse e-mail</label>
-                <input type="email" id="member-email" autocomplete="email" required>
+                <label for="member-username">Pseudo de connexion</label>
+                <input type="text" id="member-username" maxlength="32" autocomplete="username" required>
                 <label for="member-password">Mot de passe</label>
                 <input type="password" id="member-password" minlength="8" autocomplete="current-password" required>
                 <button type="submit" class="btn btn-sm" name="member-auth-action" value="login">Connexion</button>
                 <button type="submit" class="btn btn-sm" name="member-auth-action" value="signup">Créer un compte</button>
               </form>
+              <p class="member-auth-note">Connexion par pseudo, sans adresse personnelle. Supabase doit autoriser les comptes sans confirmation e-mail. En cas de mot de passe oublié, contacte l’administrateur.</p>
               <div class="admin-session-row" id="member-session-panel" hidden>
                 <span id="member-session-label"></span>
                 <button type="button" class="btn btn-sm" id="btn-member-logout">Déconnexion</button>
@@ -2367,6 +2412,27 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
     let registeredMembers = [];
     let deletedMembers = new Set();
 
+    function isValidMemberName(rawName) {
+      const username = String(rawName || "").trim();
+      return username.length >= 1 && username.length <= 32 &&
+        username.toLowerCase() !== "membre" &&
+        /^[\p{L}\p{N}_. -]+$/u.test(username);
+    }
+
+    // Supabase password auth needs an email-shaped ID; this reserved domain has no real inbox.
+    async function getMemberAuthAlias(rawName) {
+      const usernameNormalized = String(rawName || "").trim().toLowerCase();
+      if (!usernameNormalized) throw new Error("Saisis ton pseudo.");
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error("La connexion sécurisée n’est pas disponible dans ce navigateur.");
+      }
+
+      const bytes = new TextEncoder().encode(usernameNormalized);
+      const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+      const localPart = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      return `${localPart}@members.crof.invalid`;
+    }
+
     async function loadRegisteredMembers() {
       try {
         const { data, error } = await supabaseClient
@@ -2421,16 +2487,12 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
     async function registerMemberName(rawName) {
       const username = String(rawName || "").trim();
       const usernameNormalized = username.toLowerCase();
-      if (!username || usernameNormalized === "membre") {
-        return { ok: false, message: "Choisis un pseudo valide." };
+      if (!isValidMemberName(username)) {
+        return { ok: false, message: "Pseudo invalide : 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements." };
       }
       if (!isMemberAuthenticated()) {
         return { ok: false, message: "Connecte-toi pour réserver un pseudo." };
       }
-      if (deletedMembers.has(usernameNormalized)) {
-        return { ok: false, message: "Ce pseudo a été supprimé et ne peut pas être repris." };
-      }
-
       try {
         const { data, error } = await supabaseClient.rpc("register_member_name", {
           p_username: username
@@ -2440,7 +2502,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
           const message = error.code === "23505"
             ? "Ce pseudo est déjà réservé, ou ton compte a déjà un autre pseudo."
             : error.code === "23514"
-              ? "Ce pseudo a été supprimé et ne peut pas être repris."
+              ? "Ce pseudo n’a pas pu être réservé."
               : error.code === "22023"
                 ? "Le pseudo est invalide. Utilise de 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements."
                 : error.code === "42501"
@@ -2451,6 +2513,8 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
         if (typeof data !== "string" || data.toLowerCase() !== usernameNormalized) {
           return { ok: false, message: "La réservation du pseudo n’a pas été confirmée." };
         }
+        deletedMembers.delete(usernameNormalized);
+        if (authenticatedMember) authenticatedMember.username = username;
         await loadRegisteredMembers();
         return { ok: true, message: "" };
       } catch (error) {
@@ -3515,7 +3579,11 @@ document.addEventListener("DOMContentLoaded", () => {
       if (loginForm) loginForm.hidden = isMemberAuthenticated();
       if (sessionPanel) sessionPanel.hidden = !isMemberAuthenticated();
       if (sessionLabel && authenticatedMember) {
-        sessionLabel.textContent = `Connecté : ${authenticatedMember.email || "compte membre"}`;
+        const username = authenticatedMember.username ||
+          (typeof state !== "undefined" ? state.profileName : "");
+        sessionLabel.textContent = username && username !== "Membre"
+          ? `Connecté sous « ${username} »`
+          : "Compte connecté — choisis un pseudo";
       }
       if (status) {
         status.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
@@ -3536,13 +3604,27 @@ document.addEventListener("DOMContentLoaded", () => {
         const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
         if (sessionError) throw sessionError;
         const session = sessionData.session;
+        let ownedUsername = null;
+        let memberAuthMessage = "";
+        let memberAuthKind = "";
+        if (session) {
+          const { data: usernameData, error: usernameError } = await supabaseClient.rpc("get_my_member_name");
+          if (usernameError) {
+            console.error("Impossible de charger le pseudo réservé :", usernameError);
+            memberAuthMessage = "Connexion active, mais impossible de charger le pseudo réservé.";
+            memberAuthKind = "err";
+          } else if (typeof usernameData === "string" && usernameData) {
+            ownedUsername = usernameData;
+          }
+        }
         authenticatedMember = session
-          ? { id: session.user.id, email: session.user.email || "" }
+          ? { id: session.user.id, username: ownedUsername }
           : null;
         PROFILE_KEY = `crf_profil_v1_${authenticatedMember ? authenticatedMember.id : "unknown"}`;
         if (typeof state !== "undefined") {
           const previousProfileName = state.profileName;
-          state.profileName = loadProfile().name;
+          state.profileName = ownedUsername || loadProfile().name;
+          if (ownedUsername) saveProfile(ownedUsername);
           const memberInput = document.getElementById("a-membre");
           if (memberInput && document.activeElement !== memberInput &&
             (!memberInput.value.trim() || memberInput.value === previousProfileName)) {
@@ -3550,7 +3632,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
           syncProfileUI();
         }
-        renderMemberAuthUi();
+        renderMemberAuthUi(memberAuthMessage, memberAuthKind);
         authenticatedAdmin = null;
         if (!session) {
           renderAdminAuthUi();
@@ -3761,7 +3843,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderMemberPage();
       if (status) {
         status.className = "profile-delete-status ok";
-        status.textContent = `Membre « ${memberName} », ses annonces et ses contributions supprimés.`;
+        status.textContent = `Profil « ${memberName} », compte, annonces et contributions supprimés. Le pseudo peut être repris.`;
       }
     }
 
@@ -4640,31 +4722,65 @@ ${isDedicatedBlogView || isDraftPreview ? `
         const status = document.getElementById("member-auth-status");
         const submitButton = event.submitter;
         const action = submitButton && submitButton.value === "signup" ? "signup" : "login";
-        const email = document.getElementById("member-email").value.trim();
+        const username = document.getElementById("member-username").value.trim();
         const passwordInput = document.getElementById("member-password");
+        if (!isValidMemberName(username)) {
+          if (status) {
+            status.className = "profile-delete-status err";
+            status.textContent = "Pseudo invalide : 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements.";
+          }
+          return;
+        }
         if (status) {
           status.className = "profile-delete-status";
           status.textContent = action === "signup" ? "Création du compte…" : "Connexion…";
         }
         memberLoginForm.querySelectorAll("button[type='submit']").forEach((button) => { button.disabled = true; });
         try {
-          const result = action === "signup"
-            ? await supabaseClient.auth.signUp({ email, password: passwordInput.value })
-            : await supabaseClient.auth.signInWithPassword({ email, password: passwordInput.value });
+          const authAlias = await getMemberAuthAlias(username);
+          let result;
+          if (action === "signup") {
+            const { data: existing, error: lookupError } = await supabaseClient
+              .from("members")
+              .select("username_normalized")
+              .eq("username_normalized", username.toLowerCase())
+              .maybeSingle();
+            if (lookupError) throw lookupError;
+            if (existing) throw new Error("Ce pseudo est déjà réservé. Choisis-en un autre.");
+            result = await supabaseClient.auth.signUp({
+              email: authAlias,
+              password: passwordInput.value
+            });
+          } else {
+            result = await supabaseClient.auth.signInWithPassword({
+              email: authAlias,
+              password: passwordInput.value
+            });
+          }
           if (result.error) throw result.error;
           if (result.data.session) {
             await refreshAdminAuthState();
+            if (action === "signup") {
+              const registration = await registerMemberName(username);
+              if (!registration.ok) {
+                throw new Error(`Compte créé, mais pseudo non réservé : ${registration.message}`);
+              }
+              state.profileName = username;
+              saveProfile(username);
+              const memberInput = document.getElementById("a-membre");
+              if (memberInput) memberInput.value = username;
+              syncProfileUI();
+              renderMemberAuthUi();
+            }
             memberLoginForm.reset();
             if (status) {
               status.className = "profile-delete-status ok";
-              status.textContent = action === "signup" ? "Compte créé et connecté." : "Connexion réussie.";
+              status.textContent = action === "signup"
+                ? "Compte créé. Ton pseudo est réservé à ce compte."
+                : "Connexion réussie.";
             }
           } else if (action === "signup") {
-            memberLoginForm.reset();
-            if (status) {
-              status.className = "profile-delete-status ok";
-              status.textContent = "Compte créé. Confirme ton adresse e-mail avant de te connecter.";
-            }
+            throw new Error("Supabase exige encore une confirmation e-mail. Pour la connexion par pseudo, l’administrateur doit désactiver la confirmation e-mail et supprimer ce compte en attente avant un nouvel essai.");
           } else {
             throw new Error("La connexion n’a pas créé de session.");
           }
