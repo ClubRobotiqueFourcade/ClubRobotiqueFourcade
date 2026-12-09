@@ -2456,21 +2456,44 @@ html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:
         return { ok: false, message: "Pseudo invalide : 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements." };
       }
       try {
-        const { data, error } = await supabaseClient.rpc("register_member_name", {
+        const { data: rpcData, error: rpcError } = await supabaseClient.rpc("register_member_name", {
           p_username: username
         });
-        if (error) {
-          console.error("Impossible de réserver le pseudo :", error);
-          const message = error.code === "23505"
-            ? "Ce pseudo est déjà utilisé."
-            : error.code === "23514"
-              ? "Ce pseudo n’a pas pu être réservé."
-              : error.code === "22023"
-                ? "Le pseudo est invalide. Utilise de 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements."
-                : error.code === "42501"
+        let data = rpcData;
+        if (rpcError) {
+          const missingRegistrationFunction = rpcError.code === "PGRST202" ||
+            /could not find the function public\.register_member_name/i.test(rpcError.message || "");
+          if (!missingRegistrationFunction) {
+            console.error("Impossible de réserver le pseudo :", rpcError);
+            const message = rpcError.code === "23505"
+              ? "Ce pseudo est déjà utilisé."
+              : rpcError.code === "23514"
+                ? "Ce pseudo n’a pas pu être réservé."
+                : rpcError.code === "22023"
+                  ? "Le pseudo est invalide. Utilise de 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements."
+                  : rpcError.code === "42501"
                     ? "La réservation du pseudo est indisponible. Réessaie plus tard."
-                  : error.message || "Erreur Supabase.";
-          return { ok: false, message };
+                    : rpcError.message || "Erreur Supabase.";
+            return { ok: false, message };
+          }
+
+          console.warn("La fonction de réservation est absente; tentative avec l’ancienne règle d’insertion publique.");
+          const { error: insertError } = await supabaseClient
+            .from("members")
+            .upsert(
+              { username, username_normalized: usernameNormalized },
+              { onConflict: "username_normalized", ignoreDuplicates: true }
+            );
+          if (insertError) {
+            console.error("Impossible d’enregistrer le pseudo avec l’ancienne configuration :", insertError);
+            const message = insertError.code === "23514"
+              ? "Ce pseudo a été supprimé et ne peut pas encore être réutilisé. La mise à jour Supabase est nécessaire."
+              : insertError.code === "42501"
+                ? "La base Supabase doit être mise à jour avant de pouvoir enregistrer ce pseudo."
+                : insertError.message || "Erreur Supabase.";
+            return { ok: false, message };
+          }
+          data = usernameNormalized;
         }
         if (typeof data !== "string" || data.toLowerCase() !== usernameNormalized) {
           return { ok: false, message: "La réservation du pseudo n’a pas été confirmée." };
