@@ -2551,6 +2551,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
 const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(supabaseClient);
 let cloudSyncTimer = null;
 let authenticatedAdmin = null;
+const deletingPostIds = new Set();
 
 function isAdminMembre() {
   return Boolean(authenticatedAdmin);
@@ -2619,20 +2620,6 @@ async function cloudUpsertPost(post) {
     if (writeError) {
       console.error("Publication Supabase refusée :", writeError);
       return { ok: false, message: writeError.message || "Erreur Supabase inconnue." };
-    }
-
-    // Verifie que l'article est reellement relisible depuis la base.
-    const { data: savedRow, error: verifyError } = await supabaseClient
-      .from("posts")
-      .select("id")
-      .eq("id", postId)
-      .maybeSingle();
-    if (verifyError) {
-      console.error("Verification Supabase impossible :", verifyError);
-      return { ok: false, message: "Ecriture envoyee, mais verification impossible : " + verifyError.message };
-    }
-    if (!savedRow) {
-      return { ok: false, message: "Supabase n'a pas confirme la presence de l'article dans la table posts. Verifie le projet et les droits RLS." };
     }
     return { ok: true, message: "" };
   } catch (error) {
@@ -3433,7 +3420,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function deletePostById(postId) {
       if (!isAdminMembre()) return;
-      const postIndex = POSTS.findIndex((post) => String(post.id) === String(postId));
+      const id = String(postId);
+      if (deletingPostIds.has(id)) return;
+      const postIndex = POSTS.findIndex((post) => String(post.id) === id);
       const status = document.getElementById("profile-delete-status");
       if (postIndex < 0) {
         if (status) {
@@ -3444,37 +3433,63 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const selectedPost = POSTS[postIndex];
+      const deleteButton = document.getElementById("btn-profile-delete-post");
+      const wasInfoFormOpen = state.openInfoForms.has(selectedPost.id);
+      const previousActiveBlogId = state.activeBlogId;
+      const previousHighlightedPostId = state.highlightedPostId;
+      const restorePost = () => {
+        POSTS.splice(Math.min(postIndex, POSTS.length), 0, selectedPost);
+        deletedPostIds.delete(id);
+        try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); }
+        catch (error) { console.warn("Marque de suppression non sauvegardée :", error); }
+        if (wasInfoFormOpen) state.openInfoForms.add(selectedPost.id);
+        state.activeBlogId = previousActiveBlogId;
+        state.highlightedPostId = previousHighlightedPostId;
+        savePosts(false);
+        rerenderAllViews();
+      };
+
+      deletingPostIds.add(id);
+      if (deleteButton) deleteButton.disabled = true;
+      POSTS.splice(postIndex, 1);
+      markPostDeleted(id);
+      state.openInfoForms.delete(selectedPost.id);
+      if (String(state.highlightedPostId) === id) state.highlightedPostId = null;
+      if (String(state.activeBlogId) === id) state.activeBlogId = null;
+      savePosts(false);
+      rerenderAllViews();
       if (status) {
         status.className = "profile-delete-status";
         status.textContent = "Suppression en cours…";
       }
-      const result = await cloudDeletePostById(postId);
-      if (!result.ok) {
+
+      try {
+        const result = await cloudDeletePostById(id);
+        if (!result.ok) {
+          restorePost();
+          if (status) {
+            status.className = "profile-delete-status err";
+            status.textContent = `Suppression impossible : ${result.message}`;
+          }
+          return;
+        }
+
+        revokeBlobUrl(selectedPost.id);
+        if (status) {
+          const title = selectedPost.titre || selectedPost.sujet || `#${selectedPost.id}`;
+          status.className = "profile-delete-status ok";
+          status.textContent = `Supprimé : ${title} (${getMembre(selectedPost)})`;
+        }
+      } catch (error) {
+        console.error("Suppression du blog impossible :", error);
+        restorePost();
         if (status) {
           status.className = "profile-delete-status err";
-          status.textContent = `Suppression impossible : ${result.message}`;
+          status.textContent = `Suppression impossible : ${error?.message || "Erreur inattendue."}`;
         }
-        return;
-      }
-
-      const [removed] = POSTS.splice(postIndex, 1);
-      markPostDeleted(removed.id);
-      revokeBlobUrl(removed.id);
-      state.openInfoForms.delete(removed.id);
-      if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
-      if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
-      savePosts(false);
-      renderProfileDeleteSelect();
-      renderMembersDropdown();
-      renderSidebarLists();
-      renderTagsBar();
-      renderFeed();
-      renderBlogPage();
-      if (state.activeMemberPage) renderMemberPage();
-      if (status) {
-        const title = selectedPost.titre || selectedPost.sujet || `#${selectedPost.id}`;
-        status.className = "profile-delete-status ok";
-        status.textContent = `Supprimé : ${title} (${getMembre(selectedPost)})`;
+      } finally {
+        deletingPostIds.delete(id);
+        if (deleteButton) deleteButton.disabled = false;
       }
     }
 
@@ -4769,7 +4784,9 @@ ${isDedicatedBlogView || isDraftPreview ? `
         setSettingsOpen(!panel.classList.contains("open"));
       };
 
-      document.getElementById("btn-publish-actu").onclick = async () => {
+      const publishButton = document.getElementById("btn-publish-actu");
+      let publicationInProgress = false;
+      const publishActu = async () => {
         const membreRes = formatReadableLine(document.getElementById("a-membre").value);
         const membre = membreRes.text;
         const date = document.getElementById("a-date").value || getLocalToday();
@@ -4834,39 +4851,11 @@ ${isDedicatedBlogView || isDraftPreview ? `
         POSTS.unshift(newPost);
         state.highlightedPostId = newId;
         state.activeBlogId = null;
-        savePosts();
-
-        // Écriture immédiate du nouvel article : ne pas dépendre du délai du timer.
-        const cloudResult = await cloudUpsertPost(newPost);
-        if (cloudResult.ok) {
-          pendingSyncIds.delete(String(newPost.id));
-          persistPendingSyncIds();
-        }
-        if (!cloudResult.ok) {
-          fb.className = "create-feedback err";
-          fb.textContent = "Blog enregistré sur cet appareil, mais NON partagé : " + cloudResult.message +
-            " Vérifie que la migration supabase/migrations/20261208110000_shared_pseudonyms_and_posts.sql a été exécutée dans le projet Supabase.";
-        }
+        savePosts(false);
 
         if (!state.profileName || state.profileName === "Membre") {
           state.profileName = membre;
           saveProfile(membre);
-        }
-
-        renderProfileDeleteSelect();
-        renderMembersDropdown();
-        renderSidebarLists();
-        renderTagsBar();
-        renderFeed();
-        renderBlogPage();
-        if (state.activeMemberPage) renderMemberPage();
-
-        const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
-        if (cloudResult.ok) {
-          fb.className = "create-feedback ok";
-          fb.textContent = correctedCount
-            ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
-            : `Annonce publiée et partagée par ${membre}.`;
         }
 
         document.getElementById("a-titre").value = "";
@@ -4883,7 +4872,53 @@ ${isDedicatedBlogView || isDraftPreview ? `
         clearDraftAttachment();
         state.draftTags.clear();
         renderDraftTagPicker();
+
+        renderProfileDeleteSelect();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderTagsBar();
+        renderFeed();
+        renderBlogPage();
+        if (state.activeMemberPage) renderMemberPage();
+
+        const correctedCount = [membreRes, titreRes, sujetRes, texteRes, infoRes].filter((r) => r.changed).length;
+        fb.className = "create-feedback";
+        fb.textContent = "Annonce affichée, partage en cours…";
         renderActuPreview();
+
+        // Écriture immédiate : la synchronisation différée n'est utilisée qu'en cas d'échec.
+        const cloudResult = await cloudUpsertPost(newPost);
+        if (cloudResult.ok) {
+          pendingSyncIds.delete(String(newPost.id));
+          persistPendingSyncIds();
+          fb.textContent = correctedCount
+            ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
+            : `Annonce publiée et partagée par ${membre}.`;
+          fb.className = "create-feedback ok";
+        } else {
+          scheduleCloudPostsSync([newPost.id]);
+          fb.className = "create-feedback err";
+          fb.textContent = "Annonce affichée sur cet appareil, mais NON partagée : " + cloudResult.message +
+            " Une nouvelle tentative sera faite automatiquement.";
+        }
+      };
+
+      publishButton.onclick = async () => {
+        if (publicationInProgress) return;
+        publicationInProgress = true;
+        publishButton.disabled = true;
+        fb.className = "create-feedback";
+        fb.textContent = "Publication en cours…";
+        try {
+          await publishActu();
+        } catch (error) {
+          console.error("Publication de l'annonce impossible :", error);
+          fb.className = "create-feedback err";
+          fb.textContent = `Publication impossible : ${error?.message || "Erreur inattendue."}`;
+        } finally {
+          publicationInProgress = false;
+          publishButton.disabled = false;
+        }
       };
 
       document.getElementById("f-mode").onchange = (e) => {
