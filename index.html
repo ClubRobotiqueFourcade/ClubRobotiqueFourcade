@@ -62,6 +62,7 @@
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
+      opacity: 0.76;
       background:
         radial-gradient(ellipse 58% 46% at 12% 16%, rgba(34, 211, 238, calc(0.22 * var(--violet-glow))), transparent 72%),
         radial-gradient(ellipse 52% 44% at 88% 28%, rgba(99, 102, 241, calc(0.2 * var(--violet-glow))), transparent 72%),
@@ -153,7 +154,7 @@
       pointer-events: none;
     }
 
-    #space-canvas { z-index: 1; }
+    #space-canvas { z-index: 1; opacity: 0.72; }
 
     #pointer-glow {
       position: fixed;
@@ -2061,7 +2062,6 @@ html[data-theme="light"] .profile-mini-edit input[type="text"]:focus{background:
   border-radius: 20px;
   background: rgba(11, 17, 32, .96);
   box-shadow: 0 16px 40px rgba(2, 6, 23, .28);
-  backdrop-filter: blur(18px);
 }
 .sidebar:before {
   left: 18px;
@@ -4514,7 +4514,7 @@ ${isDedicatedBlogView || isDraftPreview
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(360, Math.max(150, Math.floor((w * h) / 8000)));
+        const count = Math.min(200, Math.max(120, Math.floor((w * h) / 14000)));
         stars = Array.from({ length: count }, (_, i) => {
           const near = i % 4 === 0;
           const x = Math.random() * w;
@@ -4522,10 +4522,10 @@ ${isDedicatedBlogView || isDraftPreview
           return {
             x,
             y,
-            r: near ? 2.8 + Math.random() * 1.5 : 1.1 + Math.random() * 0.8,
+            r: near ? 2.3 + Math.random() * 1.2 : 0.9 + Math.random() * 0.65,
             alpha: near ? 0.76 + Math.random() * 0.22 : 0.4 + Math.random() * 0.34,
             color: starColors[Math.floor(Math.random() * starColors.length)],
-            glow: i % 8 === 0,
+            glow: i % 12 === 0,
             phase: Math.random() * Math.PI * 2,
             twinkleSpeed: 0.45 + Math.random() * 0.8,
             vx: (Math.random() - 0.5) * (near ? 22 : 8),
@@ -4580,7 +4580,7 @@ ${isDedicatedBlogView || isDraftPreview
           ctx.fillStyle = `rgba(244, 249, 255, ${alpha.toFixed(3)})`;
           ctx.fill();
 
-          if (alpha > 0.2) {
+          if (alpha > 0.2 && (s.glow || hover > 0.4)) {
             const rayLength = starRadius * (s.glow ? 6 : 3.2) + hover * 8;
             ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, alpha * (s.glow ? 1 : 0.88) + hover * 0.18).toFixed(3)})`;
             ctx.lineWidth = (s.glow ? 3 : 1.9) + hover * 1.4;
@@ -4592,10 +4592,10 @@ ${isDedicatedBlogView || isDraftPreview
             ctx.stroke();
           }
 
-          if (hover > 0.04) {
+          if (hover > 0.12) {
             const pulse = 0.72 + Math.sin(time * 9 + s.phase) * 0.28;
             const flare = hover * pulse;
-            const haloRadius = 34 + flare * 52;
+            const haloRadius = 24 + flare * 34;
             const hoverHalo = ctx.createRadialGradient(x, y, starRadius, x, y, haloRadius);
             hoverHalo.addColorStop(0, `rgba(255, 255, 255, ${(flare * 0.72).toFixed(3)})`);
             hoverHalo.addColorStop(0.22, `rgba(103, 232, 249, ${(flare * 0.38).toFixed(3)})`);
@@ -4604,7 +4604,7 @@ ${isDedicatedBlogView || isDraftPreview
             ctx.fillStyle = hoverHalo;
             ctx.fillRect(x - haloRadius, y - haloRadius, haloRadius * 2, haloRadius * 2);
 
-            const flareLength = 8 + flare * 30;
+            const flareLength = 6 + flare * 22;
             ctx.beginPath();
             ctx.moveTo(x - flareLength, y);
             ctx.lineTo(x + flareLength, y);
@@ -4615,7 +4615,7 @@ ${isDedicatedBlogView || isDraftPreview
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(x, y, 4 + flare * 13, 0, Math.PI * 2);
+            ctx.arc(x, y, 3 + flare * 9, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(196, 181, 253, ${(flare * 0.58).toFixed(3)})`;
             ctx.lineWidth = 1 + flare;
             ctx.stroke();
@@ -4623,12 +4623,6 @@ ${isDedicatedBlogView || isDraftPreview
         }
 
         if (pointer.active && motion) {
-          const glow = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 195);
-          glow.addColorStop(0, "rgba(167, 139, 250, 0.19)");
-          glow.addColorStop(0.45, "rgba(96, 165, 250, 0.1)");
-          glow.addColorStop(1, "rgba(96, 165, 250, 0)");
-          ctx.fillStyle = glow;
-          ctx.fillRect(pointer.x - 195, pointer.y - 195, 390, 390);
           pointerGlow.style.transform = `translate3d(${pointer.x - 220}px, ${pointer.y - 220}px, 0)`;
 
           for (const s of stars) {
@@ -4730,6 +4724,11 @@ ${isDedicatedBlogView || isDraftPreview
           return;
         }
 
+        if (lastFrameTime && timestamp - lastFrameTime < 1000 / 40) {
+          animationFrame = requestAnimationFrame(animate);
+          return;
+        }
+
         const deltaSeconds = lastFrameTime
           ? Math.min((timestamp - lastFrameTime) / 1000, 1 / 30)
           : 0;
@@ -4740,7 +4739,7 @@ ${isDedicatedBlogView || isDraftPreview
 
       function refreshAnimation() {
         stopAnimation();
-        pointerGlow.style.opacity = state.starsEnabled && !reducedMotion.matches && pointer.active ? "0.85" : "0";
+        pointerGlow.style.opacity = state.starsEnabled && !reducedMotion.matches && pointer.active ? "0.38" : "0";
         if (!state.starsEnabled || document.hidden) {
           ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
           return;
@@ -4784,7 +4783,7 @@ ${isDedicatedBlogView || isDraftPreview
         pointer.targetX = event.clientX;
         pointer.targetY = event.clientY;
         pointer.active = true;
-        pointerGlow.style.opacity = state.starsEnabled && !reducedMotion.matches ? "0.85" : "0";
+        pointerGlow.style.opacity = state.starsEnabled && !reducedMotion.matches ? "0.38" : "0";
       }, { passive: true });
       document.addEventListener("pointerleave", () => {
         pointer.active = false;
@@ -5646,17 +5645,11 @@ ${isDedicatedBlogView || isDraftPreview
           return;
         }
 
-        const [newId, memberRegistration, coverImage, attachmentDataUrl] = await Promise.all([
+        const [newId, coverImage, attachmentDataUrl] = await Promise.all([
           createPostId(identity),
-          registerMemberName(membre),
           draftCoverDataUrl || (state.draftCoverFile ? readFileAsDataUrl(state.draftCoverFile, MAX_COVER_FILE_BYTES) : ""),
           draftAttachmentDataUrl || (state.draftAttachmentFile ? readFileAsDataUrl(state.draftAttachmentFile) : "")
         ]);
-        if (!memberRegistration.ok) {
-          fb.className = "create-feedback err";
-          fb.textContent = memberRegistration.message;
-          return;
-        }
         if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
         if (state.draftAttachmentFile && !attachmentDataUrl) {
           fb.className = "create-feedback err";
@@ -5685,34 +5678,15 @@ ${isDedicatedBlogView || isDraftPreview
           infos: []
         };
 
+        const memberRegistrationPromise = registerMemberName(membre);
         POSTS.unshift(newPost);
         state.highlightedPostId = newId;
         state.activeBlogId = null;
-        savePosts(false);
 
-        if (!state.profileName || state.profileName === "Membre") {
-          state.profileName = membre;
-          saveProfile(membre);
-        }
-
-        document.getElementById("a-titre").value = "";
-        document.getElementById("a-sujet").value = "";
-        coverInput.value = "";
-        state.draftCoverFile = null;
-        draftCoverDataUrl = "";
+        // Formulaire et profil conservés jusqu'à la confirmation de réservation du pseudo.
         coverLabel.textContent = "Aucune photo sélectionnée";
-        clearCoverBtn.hidden = true;
-        clearDraftAttachment();
-        state.draftTags.clear();
-        renderDraftTagPicker();
-
-        renderProfileDeleteSelect();
-        renderMembersDropdown();
-        renderSidebarLists();
-        renderTagsBar();
+        if (state.draftCoverFile) coverLabel.textContent = state.draftCoverFile.name;
         renderFeed();
-        renderBlogPage();
-        if (state.activeMemberPage) renderMemberPage();
 
         const correctedCount = [membreRes, titreRes, sujetRes].filter((r) => r.changed).length;
         fb.className = "create-feedback";
@@ -5720,6 +5694,45 @@ ${isDedicatedBlogView || isDraftPreview
         renderActuPreview();
 
         // Écriture immédiate : la synchronisation différée n'est utilisée qu'en cas d'échec.
+        // Donne au navigateur une image a l'ecran avant la sauvegarde locale ou les requetes reseau.
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        savePosts(false);
+
+        const memberRegistration = await memberRegistrationPromise;
+        if (!memberRegistration.ok) {
+          const postIndex = POSTS.findIndex((post) => String(post.id) === String(newPost.id));
+          if (postIndex >= 0) POSTS.splice(postIndex, 1);
+          if (String(state.highlightedPostId) === String(newPost.id)) state.highlightedPostId = null;
+          savePosts(false);
+          rerenderAllViews();
+          fb.className = "create-feedback err";
+          fb.textContent = memberRegistration.message;
+          return;
+        }
+
+        if (!state.profileName || state.profileName === "Membre") {
+          state.profileName = membre;
+          saveProfile(membre);
+        }
+        document.getElementById("a-titre").value = "";
+        document.getElementById("a-sujet").value = "";
+        coverInput.value = "";
+        state.draftCoverFile = null;
+        draftCoverDataUrl = "";
+        coverLabel.textContent = "";
+        clearCoverBtn.hidden = true;
+        clearDraftAttachment();
+        state.draftTags.clear();
+        renderDraftTagPicker();
+        renderProfileDeleteSelect();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderTagsBar();
+        renderFeed();
+        renderBlogPage();
+        if (state.activeMemberPage) renderMemberPage();
+        renderActuPreview();
+
         const cloudResult = await cloudUpsertPost(newPost);
         if (cloudResult.ok) {
           pendingSyncIds.delete(String(newPost.id));
