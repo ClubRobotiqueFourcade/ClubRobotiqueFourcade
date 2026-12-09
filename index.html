@@ -2407,6 +2407,26 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
     const PROFILE_KEY = `crf_profil_v1_${sessionStorage.getItem("crof_auth_user_id_v1") || "unknown"}`;
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
 
+    function getPostDeduplicationIdentity(post) {
+      const normalize = (value) => String(value || "")
+        .replace(/\r\n?/g, "\n")
+        .replace(/[ \t]+/g, " ")
+        .trim()
+        .toLowerCase();
+      return JSON.stringify([
+        normalize(post.date),
+        normalize(post.titre || post.sujet),
+        normalize(post.sujet),
+        normalize(post.texte)
+      ]);
+    }
+
+    async function createPostId(identity) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
+      const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      return `actu-${hex}`;
+    }
+
     function getLocalToday() {
       const now = new Date();
       const y = now.getFullYear();
@@ -4810,7 +4830,15 @@ ${isDedicatedBlogView || isDraftPreview ? `
           return;
         }
 
-        const newId = `actu-${Date.now()}`;
+        const identity = getPostDeduplicationIdentity({ date, titre: titre || sujet, sujet, texte });
+        const duplicatePost = POSTS.find((post) => getPostDeduplicationIdentity(post) === identity);
+        if (duplicatePost) {
+          fb.className = "create-feedback err";
+          fb.textContent = `Cette annonce existe déjà : ${duplicatePost.titre || duplicatePost.sujet}. Aucune copie n’a été créée.`;
+          return;
+        }
+
+        const newId = await createPostId(identity);
         const coverImage = draftCoverDataUrl || (state.draftCoverFile ? await readFileAsDataUrl(state.draftCoverFile) : "");
         if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
         const attachmentDataUrl = draftAttachmentDataUrl ||
