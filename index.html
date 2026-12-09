@@ -2185,6 +2185,15 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
               <span class="step-label"><span class="step-num">5</span>Article complet &amp; informations</span>
               <span class="field-hint">Cliquer sur l'info ouvrira sa page membre puis son site (si renseigné)</span>
             </div>
+            <div style="margin-bottom: 10px;">
+              <label for="a-attachment">Fichier joint (facultatif : PDF, document, archive…)</label>
+              <input id="a-attachment" type="file" />
+              <div class="file-meta-row">
+                <span class="file-meta-name" id="a-attachment-label">Aucun fichier sélectionné</span>
+                <button type="button" class="link-clear" id="btn-clear-attachment" hidden>Retirer</button>
+              </div>
+              <span class="field-hint">Tous les formats sont acceptés, jusqu’à 1,5 Mo.</span>
+            </div>
             <div class="grid-2" style="margin-bottom: 10px;">
               <div>
                 <label for="a-texte">Contenu de l'annonce *</label>
@@ -2424,6 +2433,7 @@ html[data-theme="light"] .acc-toggle:hover{color:var(--text)}
 
     const sessionBlobUrls = new Map();
     let draftCoverDataUrl = "";
+    let draftAttachmentDataUrl = "";
     let lastFileStatusMessage = "";
 
     function revokeBlobUrl(key) {
@@ -2988,6 +2998,7 @@ document.addEventListener("DOMContentLoaded", () => {
       openInfoForms: new Set(),
       highlightedPostId: null,
       draftCoverFile: null,
+      draftAttachmentFile: null,
       autoSpellEnabled: true,
       starsEnabled: true,
     };
@@ -3013,13 +3024,43 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = p.fichier.nom || p.fichier.name || "";
         const sizeLabel = p.fichier.tailleLabel || formatFileSize(p.fichier.taille);
         const href = sessionBlobUrls.get(String(p.id)) || p.fichier.dataUrl || p.fichier.href || "";
-        return { name, sizeLabel, href, downloadName: name };
+        return { name, sizeLabel, href };
       }
       const raw = p.fichier ?? p.zip ?? "";
-      if (!raw) return { name: "", sizeLabel: "", href: "", downloadName: "" };
+      if (!raw) return { name: "", sizeLabel: "", href: "" };
       const name = String(raw);
       const href = sessionBlobUrls.get(String(p.id)) || "";
-      return { name, sizeLabel: "", href, downloadName: name.split("/").pop() || name };
+      return { name, sizeLabel: "", href };
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const commaIndex = dataUrl.indexOf(",");
+      if (commaIndex < 0) throw new Error("Format de fichier invalide.");
+      const metadata = dataUrl.slice(5, commaIndex);
+      const payload = dataUrl.slice(commaIndex + 1);
+      const declaredType = (metadata.split(";")[0] || "").toLowerCase();
+      const inlineTypes = new Set([
+        "application/pdf",
+        "image/avif",
+        "image/bmp",
+        "image/gif",
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "text/plain",
+        "audio/mpeg",
+        "audio/ogg",
+        "video/mp4",
+        "video/webm"
+      ]);
+      const mimeType = inlineTypes.has(declaredType) ? declaredType : "application/octet-stream";
+      if (metadata.endsWith(";base64")) {
+        const binary = atob(payload);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        return new Blob([bytes], { type: mimeType });
+      }
+      return new Blob([decodeURIComponent(payload)], { type: mimeType });
     }
 
     function openFileInfo(info, postId = "") {
@@ -3032,20 +3073,20 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       lastFileStatusMessage = "";
+      let fileUrl = info.href;
       if (info.href.startsWith("data:")) {
-        fetch(info.href)
-          .then((res) => res.blob())
-          .then((blob) => {
-            const tempUrl = URL.createObjectURL(blob);
-            window.open(tempUrl, "_blank", "noopener,noreferrer");
-            setTimeout(() => URL.revokeObjectURL(tempUrl), 20000);
-          })
-          .catch(() => {
-            window.open(info.href, "_blank", "noopener,noreferrer");
-          });
-        return;
+        try {
+          fileUrl = URL.createObjectURL(dataUrlToBlob(info.href));
+        } catch (error) {
+          console.error("Ouverture du fichier impossible :", error);
+          lastFileStatusMessage = `Impossible d’ouvrir le fichier « ${info.name} ».`;
+          state.highlightedPostId = postId || state.highlightedPostId;
+          renderFeed();
+          renderBlogPage();
+          return;
+        }
       }
-      window.open(info.href, "_blank", "noopener,noreferrer");
+      window.location.assign(fileUrl);
     }
 
     function renderFileSlotHTML(p, isDraftPreview = false) {
@@ -3059,7 +3100,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const postIdAttr = isDraftPreview ? "preview" : String(p.id || "");
       const openBtn = `<button type="button" class="file-open-btn" data-open-post="${esc(postIdAttr)}" data-draft="${isDraftPreview ? "1" : "0"}">Ouvrir</button>`;
       const linkPart = info.href
-        ? `<a class="file-link" href="${esc(info.href)}" download="${esc(info.downloadName)}">📎 ${esc(info.name)}</a>`
+        ? `<a class="file-link" href="#" data-open-post="${esc(postIdAttr)}" data-draft="${isDraftPreview ? "1" : "0"}">📎 ${esc(info.name)}</a>`
         : `<span>📎 ${esc(info.name)}</span>`;
       const statusNote = !isDraftPreview && lastFileStatusMessage && String(state.highlightedPostId) === String(p.id)
         ? `<span class="file-status-note">${esc(lastFileStatusMessage)}</span>`
@@ -3106,7 +3147,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const { siteUrl, fileInfo } = resolveBlogTarget(post);
       if (launchExternal && fileInfo && fileInfo.name && fileInfo.href) {
-        window.location.assign(fileInfo.href);
+        openFileInfo(fileInfo, post.id);
         return;
       }
 
@@ -3153,14 +3194,14 @@ document.addEventListener("DOMContentLoaded", () => {
       subEl.textContent = `Publié par ${membre} le ${formatDateFR(post.date)}`;
 
       const { siteUrl, fileInfo } = resolveBlogTarget(post);
-      if (siteUrl) {
-        extraBtn.hidden = false;
-        extraBtn.textContent = "🌐 Ouvrir le site du blog";
-        extraBtn.onclick = () => window.open(siteUrl, "_blank", "noopener,noreferrer");
-      } else if (fileInfo && fileInfo.name) {
+      if (fileInfo && fileInfo.name) {
         extraBtn.hidden = false;
         extraBtn.textContent = `📄 Ouvrir ${fileInfo.name}`;
         extraBtn.onclick = () => openFileInfo(fileInfo, post.id);
+      } else if (siteUrl) {
+        extraBtn.hidden = false;
+        extraBtn.textContent = "🌐 Ouvrir le site du blog";
+        extraBtn.onclick = () => window.open(siteUrl, "_blank", "noopener,noreferrer");
       } else {
         extraBtn.hidden = true;
       }
@@ -3877,6 +3918,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
         tags,
         texte,
         coverImage: draftCoverDataUrl || "",
+        fichier: state.draftAttachmentFile && draftAttachmentDataUrl
+          ? {
+            nom: state.draftAttachmentFile.name,
+            taille: state.draftAttachmentFile.size,
+            type: state.draftAttachmentFile.type || "application/octet-stream",
+            dataUrl: draftAttachmentDataUrl
+          }
+          : "",
         infos
       };
     }
@@ -3887,9 +3936,10 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const previewEl = document.getElementById("a-preview");
       previewEl.innerHTML = buildPostCardHTML(draft, { interactive: false, isDraftPreview: true });
 
-      previewEl.querySelectorAll(".file-open-btn").forEach((btn) => {
+      previewEl.querySelectorAll(".file-open-btn, .file-link").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
+          if (e.currentTarget.tagName === "A") e.preventDefault();
           openFileInfo(getPostFileInfo(draft, true), "preview");
         };
       });
@@ -4178,10 +4228,15 @@ ${isDedicatedBlogView || isDraftPreview ? `
         };
       });
 
-      container.querySelectorAll(".file-open-btn").forEach((btn) => {
+      container.querySelectorAll(".file-open-btn, .file-link").forEach((btn) => {
         btn.onclick = (e) => {
           e.stopPropagation();
+          if (e.currentTarget.tagName === "A") e.preventDefault();
           const postId = btn.dataset.openPost;
+          if (btn.dataset.draft === "1") {
+            openFileInfo(getPostFileInfo(readActuDraft(), true), postId);
+            return;
+          }
           const post = POSTS.find((item) => String(item.id) === String(postId));
           if (!post) return;
           openFileInfo(getPostFileInfo(post, false), postId);
@@ -4577,6 +4632,9 @@ ${isDedicatedBlogView || isDraftPreview ? `
       const coverInput = document.getElementById("a-cover");
       const clearCoverBtn = document.getElementById("btn-clear-cover");
       const coverLabel = document.getElementById("a-cover-label");
+      const attachmentInput = document.getElementById("a-attachment");
+      const clearAttachmentBtn = document.getElementById("btn-clear-attachment");
+      const attachmentLabel = document.getElementById("a-attachment-label");
       const fb = document.getElementById("a-feedback");
 
       coverInput.addEventListener("change", async (e) => {
@@ -4591,6 +4649,44 @@ ${isDedicatedBlogView || isDraftPreview ? `
       });
       clearCoverBtn.addEventListener("click", () => { coverInput.value = ""; state.draftCoverFile = null; draftCoverDataUrl = ""; coverLabel.textContent = "Aucune photo sélectionnée"; clearCoverBtn.hidden = true; renderActuPreview(); });
 
+      const clearDraftAttachment = () => {
+        attachmentInput.value = "";
+        state.draftAttachmentFile = null;
+        draftAttachmentDataUrl = "";
+        attachmentLabel.textContent = "Aucun fichier sélectionné";
+        clearAttachmentBtn.hidden = true;
+      };
+      attachmentInput.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        if (!file) {
+          clearDraftAttachment();
+          renderActuPreview();
+          return;
+        }
+        if (file.size > MAX_PERSIST_FILE_BYTES) {
+          clearDraftAttachment();
+          fb.className = "create-feedback err";
+          fb.textContent = "Le fichier joint doit faire moins de 1,5 Mo.";
+          renderActuPreview();
+          return;
+        }
+        state.draftAttachmentFile = file;
+        draftAttachmentDataUrl = await readFileAsDataUrl(file);
+        if (!draftAttachmentDataUrl) {
+          clearDraftAttachment();
+          fb.className = "create-feedback err";
+          fb.textContent = "Impossible de lire le fichier joint. Choisis un autre fichier.";
+          renderActuPreview();
+          return;
+        }
+        attachmentLabel.textContent = file.name;
+        clearAttachmentBtn.hidden = false;
+        renderActuPreview();
+      });
+      clearAttachmentBtn.addEventListener("click", () => {
+        clearDraftAttachment();
+        renderActuPreview();
+      });
 
       ["a-membre", "a-date", "a-titre", "a-sujet", "a-info", "a-info-page", "a-info-site", "a-texte"].forEach((id) => {
         document.getElementById(id).addEventListener("input", renderActuPreview);
@@ -4611,6 +4707,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         draftCoverDataUrl = "";
         coverLabel.textContent = "Aucune photo sélectionnée";
         clearCoverBtn.hidden = true;
+        clearDraftAttachment();
         state.draftTags.clear();
         fb.textContent = "";
         fb.className = "create-feedback";
@@ -4704,6 +4801,13 @@ ${isDedicatedBlogView || isDraftPreview ? `
         const newId = `actu-${Date.now()}`;
         const coverImage = draftCoverDataUrl || (state.draftCoverFile ? await readFileAsDataUrl(state.draftCoverFile) : "");
         if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
+        const attachmentDataUrl = draftAttachmentDataUrl ||
+          (state.draftAttachmentFile ? await readFileAsDataUrl(state.draftAttachmentFile) : "");
+        if (state.draftAttachmentFile && !attachmentDataUrl) {
+          fb.className = "create-feedback err";
+          fb.textContent = "Impossible de lire le fichier joint. Choisis un autre fichier.";
+          return;
+        }
         const infos = infoDetail ? [{ date, membre, detail: infoDetail, pageNote, site }] : [];
 
         const newPost = {
@@ -4715,6 +4819,14 @@ ${isDedicatedBlogView || isDraftPreview ? `
           tags,
           texte,
           coverImage,
+          fichier: attachmentDataUrl
+            ? {
+              nom: state.draftAttachmentFile.name,
+              taille: state.draftAttachmentFile.size,
+              type: state.draftAttachmentFile.type || "application/octet-stream",
+              dataUrl: attachmentDataUrl
+            }
+            : "",
 
           infos
         };
@@ -4768,6 +4880,7 @@ ${isDedicatedBlogView || isDraftPreview ? `
         draftCoverDataUrl = "";
         coverLabel.textContent = "Aucune photo sélectionnée";
         clearCoverBtn.hidden = true;
+        clearDraftAttachment();
         state.draftTags.clear();
         renderDraftTagPicker();
         renderActuPreview();
