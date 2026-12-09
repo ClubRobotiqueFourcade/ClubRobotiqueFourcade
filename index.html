@@ -2750,6 +2750,12 @@ function rerenderAllViews() {
   if (typeof syncProfileUI === "function") syncProfileUI();
 }
 
+function scheduleCloudPostsReload(delay = 400) {
+  if (!CLOUD_POSTS_ENABLED) return;
+  clearTimeout(cloudLoadTimer);
+  cloudLoadTimer = setTimeout(() => { void cloudLoadPosts(); }, delay);
+}
+
 // Mise à jour en temps réel quand un autre membre ajoute ou modifie une annonce
 function subscribeToPostChanges() {
   if (!CLOUD_POSTS_ENABLED) return;
@@ -2759,8 +2765,7 @@ function subscribeToPostChanges() {
       if (payload.eventType === "DELETE") {
         const postId = String(payload.old?.id || "");
         if (!postId) {
-          clearTimeout(cloudLoadTimer);
-          cloudLoadTimer = setTimeout(cloudLoadPosts, 400);
+          scheduleCloudPostsReload();
           return;
         }
         markPostDeleted(postId);
@@ -2773,8 +2778,7 @@ function subscribeToPostChanges() {
         }
         return;
       }
-      clearTimeout(cloudLoadTimer);
-      cloudLoadTimer = setTimeout(cloudLoadPosts, 400);
+      scheduleCloudPostsReload();
     })
     .subscribe();
 }
@@ -2782,7 +2786,13 @@ function subscribeToPostChanges() {
 let cloudLoadTimer = null;
 document.addEventListener("DOMContentLoaded", () => {
   subscribeToPostChanges();
-  cloudLoadPosts();
+  void cloudLoadPosts();
+  const refreshVisiblePosts = () => {
+    if (document.visibilityState === "visible") scheduleCloudPostsReload(0);
+  };
+  window.addEventListener("focus", refreshVisiblePosts);
+  document.addEventListener("visibilitychange", refreshVisiblePosts);
+  window.setInterval(refreshVisiblePosts, 30000);
 });
 // ===== Fin synchronisation Supabase =====
 
