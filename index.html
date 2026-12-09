@@ -99,7 +99,7 @@
         radial-gradient(circle at 72% 22%, rgba(165, 243, 252, 0.75) 0 1px, transparent 1.5px),
         radial-gradient(circle at 88% 68%, rgba(199, 210, 254, 0.7) 0 1px, transparent 1.5px);
       background-size: 230px 230px, 310px 310px, 390px 390px;
-      animation: starfield-drift 72s ease-in-out infinite alternate;
+      animation: none;
     }
 
     @keyframes starfield-drift {
@@ -155,6 +155,8 @@
     }
 
     #space-canvas { z-index: 1; opacity: 0.72; }
+    #space-canvas,
+    #pointer-glow { display: none !important; }
 
     #pointer-glow {
       position: fixed;
@@ -3100,7 +3102,9 @@ async function cloudReconcilePosts() {
     }
     const post = POSTS.find((item) => String(item.id) === postId);
     if (!post) continue;
-    const result = await cloudUpsertPost(post);
+    const result = !isAdminMembre() && /^actu-[0-9a-f]{64}$/.test(postId)
+      ? await cloudPublishPost(post)
+      : await cloudUpsertPost(post);
     if (result.duplicate) {
       pendingSyncIds.delete(postId);
       persistPendingSyncIds();
@@ -3138,6 +3142,45 @@ async function cloudUpsertPost(post) {
     return { ok: true, message: "" };
   } catch (error) {
     console.error("Publication Supabase impossible :", error);
+    return { ok: false, message: error?.message || "Erreur réseau." };
+  }
+}
+
+async function cloudPublishPost(post) {
+  if (!CLOUD_POSTS_ENABLED || !post) {
+    return { ok: false, message: "Synchronisation Supabase indisponible." };
+  }
+  try {
+    const { error } = await supabaseClient.rpc("publish_member_post", {
+      p_username: post.membre,
+      p_post_id: String(post.id),
+      p_data: post
+    });
+    if (error) {
+      const missingFunction = error.code === "PGRST202" ||
+        /could not find the function public\.publish_member_post/i.test(error.message || "");
+      if (missingFunction) {
+        const registration = await registerMemberName(post.membre);
+        if (!registration.ok) return registration;
+        return cloudUpsertPost(post);
+      }
+      if (error.code === "23505") {
+        return { ok: false, duplicate: true, message: "Cette annonce a déjà été publiée." };
+      }
+      return { ok: false, invalidMember: error.code === "22023", message: error.message || "Erreur Supabase." };
+    }
+
+    const username = String(post.membre || "").trim();
+    const normalizedUsername = username.toLowerCase();
+    deletedMembers.delete(normalizedUsername);
+    registeredMembers = registeredMembers.filter((name) => name.toLowerCase() !== normalizedUsername);
+    registeredMembers.push(username);
+    registeredMembers.sort((a, b) => a.localeCompare(b, "fr"));
+    renderProfileDeleteSelect();
+    renderSidebarLists();
+    renderMembersDropdown();
+    return { ok: true, message: "" };
+  } catch (error) {
     return { ok: false, message: error?.message || "Erreur réseau." };
   }
 }
@@ -3200,23 +3243,37 @@ async function cloudDeleteMember(usernameNormalized) {
 // Récupère les annonces du serveur et fusionne avec le local
 let cloudLoadInFlight = false;
 let cloudLoadPending = false;
-async function cloudLoadPosts() {
+let cloudLoadPendingFull = false;
+let cloudLastCreatedAt = "";
+async function cloudLoadPosts(latestOnly = false) {
   if (!CLOUD_POSTS_ENABLED) return;
   if (cloudLoadInFlight) {
     cloudLoadPending = true;
+    if (!latestOnly) cloudLoadPendingFull = true;
     return;
   }
   cloudLoadInFlight = true;
   try {
-    const { data, error } = await supabaseClient
-      .from("posts")
-      .select("id, data, created_at")
-      .order("created_at", { ascending: true });
+    let postsQuery = supabaseClient.from("posts").select("id, data, created_at");
+    if (latestOnly && cloudLastCreatedAt) {
+      postsQuery = postsQuery.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
+    } else if (latestOnly) {
+      postsQuery = postsQuery.order("created_at", { ascending: false }).limit(5);
+    } else {
+      postsQuery = postsQuery.order("created_at", { ascending: true });
+    }
+    const { data, error } = await postsQuery;
     if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
     const cloudRows = data || [];
     if (!cloudRows.length) {
-      scheduleCloudPostsSync(POSTS.map((post) => post.id));
+      if (!latestOnly) scheduleCloudPostsSync(POSTS.map((post) => post.id));
       return;
+    }
+    for (const row of cloudRows) {
+      const createdAt = String(row?.created_at || "");
+      if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) {
+        cloudLastCreatedAt = createdAt;
+      }
     }
     const cloud = cloudRows
       .filter((row) => row?.data && typeof row.data === "object" && !Array.isArray(row.data))
@@ -3252,24 +3309,29 @@ async function cloudLoadPosts() {
     }
     sortPostsNewestFirst(POSTS);
     if (previousOrder !== POSTS.map((post) => String(post.id)).join("\n")) changed = true;
-    const cloudIds = new Set(cloud.map((post) => String(post.id)));
-    for (const post of POSTS) {
-      const postId = String(post.id);
-      if (!cloudIds.has(postId) && !deletedPostIds.has(postId)) pendingSyncIds.add(postId);
+    if (!latestOnly) {
+      const cloudIds = new Set(cloud.map((post) => String(post.id)));
+      for (const post of POSTS) {
+        const postId = String(post.id);
+        if (!cloudIds.has(postId) && !deletedPostIds.has(postId)) pendingSyncIds.add(postId);
+      }
+      persistPendingSyncIds();
     }
-    persistPendingSyncIds();
     if (changed) {
+      rerenderAllViews();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); }
       catch (storageError) { console.warn("Articles serveur chargés, mais sauvegarde locale impossible :", storageError); }
-      rerenderAllViews();
     }
-    scheduleCloudPostsSync();
+    if (!latestOnly) scheduleCloudPostsSync();
   } catch (e) { console.warn("Chargement annonces serveur :", e); }
   finally {
     cloudLoadInFlight = false;
     if (cloudLoadPending) {
       cloudLoadPending = false;
-      scheduleCloudPostsReload(120);
+      const fullReload = cloudLoadPendingFull;
+      cloudLoadPendingFull = false;
+      scheduleCloudPostsReload(0, !fullReload);
     }
   }
 }
@@ -3285,10 +3347,32 @@ function rerenderAllViews() {
   if (typeof syncProfileUI === "function") syncProfileUI();
 }
 
-function scheduleCloudPostsReload(delay = 150) {
+function scheduleCloudPostsReload(delay = 150, latestOnly = false) {
   if (!CLOUD_POSTS_ENABLED) return;
   clearTimeout(cloudLoadTimer);
-  cloudLoadTimer = setTimeout(() => { void cloudLoadPosts(); }, delay);
+  cloudLoadTimer = setTimeout(() => { void cloudLoadPosts(latestOnly); }, delay);
+}
+
+function mergeRealtimePostRow(row) {
+  if (!row?.data || typeof row.data !== "object" || Array.isArray(row.data)) return false;
+  const post = { ...row.data, id: String(row.data.id || row.id || ""), publishedAt: row.data.publishedAt || row.created_at || "" };
+  if (!post.id || deletedPostIds.has(post.id) || deletingPostIds.has(post.id)) return true;
+  const index = POSTS.findIndex((item) => String(item.id) === post.id);
+  if (index >= 0 && pendingSyncIds.has(post.id)) return true;
+  if (index >= 0 && JSON.stringify(POSTS[index]) === JSON.stringify(post)) return true;
+  if (index >= 0) POSTS[index] = post;
+  else POSTS.push(post);
+  const createdAt = String(row.created_at || "");
+  if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) {
+    cloudLastCreatedAt = createdAt;
+  }
+  sortPostsNewestFirst(POSTS);
+  rerenderAllViews();
+  requestAnimationFrame(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); }
+    catch (storageError) { console.warn("Articles serveur chargés, mais sauvegarde locale impossible :", storageError); }
+  });
+  return true;
 }
 
 // Mise à jour en temps réel quand un autre membre ajoute ou modifie une annonce
@@ -3313,7 +3397,11 @@ function subscribeToPostChanges() {
         }
         return;
       }
-      scheduleCloudPostsReload();
+      if (payload.eventType === "UPDATE") {
+        if (!mergeRealtimePostRow(payload.new)) scheduleCloudPostsReload(0);
+        return;
+      }
+      if (!mergeRealtimePostRow(payload.new)) scheduleCloudPostsReload(0, true);
     })
     .subscribe();
 }
@@ -3321,13 +3409,14 @@ function subscribeToPostChanges() {
 let cloudLoadTimer = null;
 document.addEventListener("DOMContentLoaded", () => {
   subscribeToPostChanges();
-  void cloudLoadPosts();
+  void cloudLoadPosts(true);
+  setTimeout(() => { void cloudLoadPosts(); }, 300);
   const refreshVisiblePosts = () => {
-    if (document.visibilityState === "visible") scheduleCloudPostsReload(0);
+    if (document.visibilityState === "visible") scheduleCloudPostsReload(0, true);
   };
   window.addEventListener("focus", refreshVisiblePosts);
   document.addEventListener("visibilitychange", refreshVisiblePosts);
-  window.setInterval(refreshVisiblePosts, 30000);
+  window.setInterval(refreshVisiblePosts, 10000);
 });
 // ===== Fin synchronisation Supabase =====
 
@@ -5310,7 +5399,6 @@ ${isDedicatedBlogView || isDraftPreview
       void loadDeletedMembers();
       loadRegisteredMembers();
       subscribeToMemberChanges();
-      initSpaceStars();
       initSettings();
       syncProfileUI();
       renderMembersDropdown();
@@ -5678,7 +5766,6 @@ ${isDedicatedBlogView || isDraftPreview
           infos: []
         };
 
-        const memberRegistrationPromise = registerMemberName(membre);
         POSTS.unshift(newPost);
         state.highlightedPostId = newId;
         state.activeBlogId = null;
@@ -5691,49 +5778,38 @@ ${isDedicatedBlogView || isDraftPreview
         const correctedCount = [membreRes, titreRes, sujetRes].filter((r) => r.changed).length;
         fb.className = "create-feedback";
         fb.textContent = "Annonce affichée, partage en cours…";
-        renderActuPreview();
 
         // Écriture immédiate : la synchronisation différée n'est utilisée qu'en cas d'échec.
         // Donne au navigateur une image a l'ecran avant la sauvegarde locale ou les requetes reseau.
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        savePosts(false);
-
-        const memberRegistration = await memberRegistrationPromise;
-        if (!memberRegistration.ok) {
-          const postIndex = POSTS.findIndex((post) => String(post.id) === String(newPost.id));
-          if (postIndex >= 0) POSTS.splice(postIndex, 1);
-          if (String(state.highlightedPostId) === String(newPost.id)) state.highlightedPostId = null;
-          savePosts(false);
-          rerenderAllViews();
-          fb.className = "create-feedback err";
-          fb.textContent = memberRegistration.message;
-          return;
+        const persistPublishedPost = () => savePosts(false);
+        if ("requestIdleCallback" in window) requestIdleCallback(persistPublishedPost, { timeout: 900 });
+        else setTimeout(persistPublishedPost, 100);
+        const cloudResult = await cloudPublishPost(newPost);
+        if (!cloudResult.duplicate && !cloudResult.invalidMember) {
+          if (!state.profileName || state.profileName === "Membre") {
+            state.profileName = membre;
+            saveProfile(membre);
+          }
+          document.getElementById("a-titre").value = "";
+          document.getElementById("a-sujet").value = "";
+          coverInput.value = "";
+          state.draftCoverFile = null;
+          draftCoverDataUrl = "";
+          coverLabel.textContent = "";
+          clearCoverBtn.hidden = true;
+          clearDraftAttachment();
+          state.draftTags.clear();
+          renderDraftTagPicker();
+          renderProfileDeleteSelect();
+          renderMembersDropdown();
+          renderSidebarLists();
+          renderTagsBar();
+          renderFeed();
+          renderBlogPage();
+          if (state.activeMemberPage) renderMemberPage();
+          renderActuPreview();
         }
-
-        if (!state.profileName || state.profileName === "Membre") {
-          state.profileName = membre;
-          saveProfile(membre);
-        }
-        document.getElementById("a-titre").value = "";
-        document.getElementById("a-sujet").value = "";
-        coverInput.value = "";
-        state.draftCoverFile = null;
-        draftCoverDataUrl = "";
-        coverLabel.textContent = "";
-        clearCoverBtn.hidden = true;
-        clearDraftAttachment();
-        state.draftTags.clear();
-        renderDraftTagPicker();
-        renderProfileDeleteSelect();
-        renderMembersDropdown();
-        renderSidebarLists();
-        renderTagsBar();
-        renderFeed();
-        renderBlogPage();
-        if (state.activeMemberPage) renderMemberPage();
-        renderActuPreview();
-
-        const cloudResult = await cloudUpsertPost(newPost);
         if (cloudResult.ok) {
           pendingSyncIds.delete(String(newPost.id));
           persistPendingSyncIds();
@@ -5741,7 +5817,7 @@ ${isDedicatedBlogView || isDraftPreview
             ? `Annonce publiée et partagée par ${membre} (orthographe et ponctuation corrigées automatiquement).`
             : `Annonce publiée et partagée par ${membre}.`;
           fb.className = "create-feedback ok";
-        } else if (cloudResult.duplicate) {
+        } else if (cloudResult.duplicate || cloudResult.invalidMember) {
           const duplicateIndex = POSTS.findIndex((post) => String(post.id) === String(newPost.id));
           if (duplicateIndex >= 0) POSTS.splice(duplicateIndex, 1);
           pendingSyncIds.delete(String(newPost.id));
@@ -5751,7 +5827,9 @@ ${isDedicatedBlogView || isDraftPreview
           rerenderAllViews();
           scheduleCloudPostsReload(0);
           fb.className = "create-feedback err";
-          fb.textContent = `${cloudResult.message} L’annonce n’a pas été ajoutée une seconde fois.`;
+          fb.textContent = cloudResult.invalidMember
+            ? cloudResult.message
+            : `${cloudResult.message} L’annonce n’a pas été ajoutée une seconde fois.`;
         } else {
           scheduleCloudPostsSync([newPost.id]);
           fb.className = "create-feedback err";
