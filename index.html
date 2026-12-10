@@ -3659,6 +3659,7 @@ document.addEventListener("DOMContentLoaded", () => {
       draftTags: new Set(),
       tagDeletionMode: false,
       tagToDelete: null,
+      hiddenFilterTags: new Set(),
       customTagPool: new Set(),
       openInfoForms: new Set(),
       highlightedPostId: null,
@@ -3667,6 +3668,10 @@ document.addEventListener("DOMContentLoaded", () => {
       autoSpellEnabled: true,
       starsEnabled: true,
     };
+    try {
+      const savedHiddenFilterTags = JSON.parse(localStorage.getItem("crof-hidden-filter-tags-v1") || "[]");
+      if (Array.isArray(savedHiddenFilterTags)) state.hiddenFilterTags = new Set(savedHiddenFilterTags.map(String));
+    } catch (_) {}
 
     const esc = (s) => {
       const d = document.createElement("div");
@@ -5099,9 +5104,9 @@ ${isDedicatedBlogView || isDraftPreview
     function renderTagsBar() {
       const bar = document.getElementById("f-tags");
       const picked = document.getElementById("tags-picked");
-      const allTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])].sort((a, b) =>
-        a.localeCompare(b, "fr")
-      );
+      const allTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])]
+        .filter(tag => !state.hiddenFilterTags.has(tag))
+        .sort((a, b) => a.localeCompare(b, "fr"));
 
       for (const t of [...state.tags]) {
         if (!allTags.includes(t)) state.tags.delete(t);
@@ -5966,52 +5971,25 @@ ${isDedicatedBlogView || isDraftPreview
           : "";
         renderTagsBar();
       };
-      deleteTagConfirmButton.onclick = async () => {
+      deleteTagConfirmButton.onclick = () => {
         const tag = state.tagToDelete;
-        if (!tag) return;
-        const currentMember = String(state.profileName || "").trim();
-        if (!state.tagDeletionMode) {
-          deleteTagStatus.textContent = "Active d'abord le mode Supprimer un tag.";
-          return;
-        }
-        if (!currentMember) {
-          deleteTagStatus.textContent = "Indique d'abord ton pseudo dans le menu Profil.";
-          return;
-        }
-        const affected = POSTS.filter(post => getMembre(post).toLowerCase() === currentMember.toLowerCase() && Array.isArray(post.tags) && post.tags.includes(tag));
-        if (!affected.length) {
-          deleteTagStatus.textContent = "Ce tag n'est present dans aucune de tes annonces.";
-          return;
-        }
-        if (!window.confirm(`Supprimer le tag #${tag} de ${affected.length} annonce(s) ?`)) return;
-        deleteTagConfirmButton.disabled = true;
-        deleteTagStatus.textContent = "Mise a jour de tes annonces...";
+        if (!tag || !state.tagDeletionMode) return;
+        if (!window.confirm(`Retirer #${tag} de ta liste de tags ? Les annonces ne seront pas modifiees.`)) return;
+        state.hiddenFilterTags.add(tag);
         try {
-          const updated = affected.map(post => ({ ...post, tags: post.tags.filter(item => item !== tag) }));
-          for (const post of updated) {
-            const { error } = await supabaseClient.rpc("update_member_post_tags", {
-              p_username: currentMember,
-              p_post_id: String(post.id),
-              p_tags: post.tags
-            });
-            if (error) throw error;
-          }
-          for (const post of updated) {
-            const index = POSTS.findIndex(item => String(item.id) === String(post.id));
-            if (index >= 0) POSTS[index] = post;
-          }
-          state.customTagPool.delete(tag);
-          state.tags.delete(tag);
-          state.tagToDelete = null;
-          deleteTagConfirmButton.hidden = true;
-          deleteTagConfirmButton.disabled = false;
-          deleteTagModeButton.click();
-          deleteTagStatus.textContent = `Le tag #${tag} a ete retire de ${updated.length} de tes annonce(s).`;
-          renderTagsBar(); renderFeed(); renderDraftTagPicker();
+          localStorage.setItem("crof-hidden-filter-tags-v1", JSON.stringify([...state.hiddenFilterTags]));
         } catch (error) {
-          deleteTagStatus.textContent = `Suppression impossible : ${error?.message || "erreur inconnue"}`;
-          deleteTagConfirmButton.disabled = false;
+          deleteTagStatus.textContent = "Impossible d'enregistrer ce choix sur cet appareil.";
+          return;
         }
+        state.tags.delete(tag);
+        state.tagToDelete = null;
+        deleteTagConfirmButton.hidden = true;
+        deleteTagModeButton.setAttribute("aria-pressed", "false");
+        state.tagDeletionMode = false;
+        renderTagsBar();
+        renderFeed();
+        deleteTagStatus.textContent = `#${tag} a ete retire de ta liste. Les annonces restent intactes.`;
       };
 
       document.getElementById("btn-reset").onclick = () => {
