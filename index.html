@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CROF-ClubRobotiqueFourcade — Annonces &amp; Blog</title>
+  <title>CROF-ClubRobotiqueFourcade — Annonces</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -2585,9 +2585,9 @@ html[data-theme="blue"] .sidebar {
             </div>
 
             <div class="profile-delete-box" id="profile-post-delete-box" hidden>
-              <label for="profile-delete-select" style="margin: 0;">Supprimer un blog / annonce</label>
+              <label for="profile-delete-select" style="margin: 0;">Supprimer une annonce</label>
               <div class="profile-delete-row">
-                <select id="profile-delete-select" aria-label="Choisir une annonce ou un blog à supprimer"></select>
+                <select id="profile-delete-select" aria-label="Choisir une annonce à supprimer"></select>
                 <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-post" title="Supprimer l'annonce sélectionnée">Supprimer</button>
               </div>
               <button type="button" class="btn btn-sm btn-danger-sm" id="btn-profile-delete-all" title="Supprimer définitivement toutes les annonces">Tout supprimer</button>
@@ -2617,7 +2617,7 @@ html[data-theme="blue"] .sidebar {
       <div class="acc-group" id="acc-blogs">
         <button type="button" class="acc-toggle" data-acc-target="acc-blogs" aria-expanded="true">
           <span class="acc-toggle-left">
-            <span>Blogs &amp; Annonces</span>
+            <span>Annonces</span>
             <span class="acc-count-badge" id="side-blogs-count">0</span>
           </span>
           <span class="acc-arrow" aria-hidden="true">▾</span>
@@ -4253,7 +4253,7 @@ document.addEventListener("DOMContentLoaded", () => {
       deleteMemberButton.disabled = !memberNames.length || deletingMemberNames.has(memberSelect.value);
 
       if (!POSTS.length) {
-        select.innerHTML = `<option value="">Aucun blog / annonce</option>`;
+        select.innerHTML = `<option value="">Aucune annonce</option>`;
         select.disabled = true;
         deleteButton.disabled = true;
         deleteAllButton.disabled = true;
@@ -5283,7 +5283,7 @@ ${isDedicatedBlogView || isDraftPreview
       if (!recentPosts.length) {
         sideBlogsEl.innerHTML = `
           <button type="button" class="side-empty-cta" id="btn-side-new-blog">
-            ✨ Créer le premier blog / annonce
+            ✨ Créer la première annonce
           </button>
         `;
         const quickBtn = document.getElementById("btn-side-new-blog");
@@ -5630,7 +5630,7 @@ ${isDedicatedBlogView || isDraftPreview
       document.getElementById("count").textContent = `${list.length} / ${POSTS.length} annonce(s)`;
 
       if (!list.length) {
-        feed.innerHTML = `<div class="panel empty">${POSTS.length ? "Aucune annonce trouvée avec ces filtres." : "Aucune annonce publiée. Cliquez sur « + Nouvelle annonce » pour publier votre premier blog !"}</div>`;
+        feed.innerHTML = `<div class="panel empty">${POSTS.length ? "Aucune annonce trouvée avec ces filtres." : "Aucune annonce publiée. Cliquez sur « + Nouvelle annonce » pour publier votre première annonce !"}</div>`;
         return;
       }
 
