@@ -19,11 +19,7 @@ parallel safe
 security invoker
 set search_path = pg_catalog, public
 as $$
-  select case
-    when lower(coalesce(p_data ->> 'coverImage', '')) like 'data:image/%' then
-      jsonb_set(p_data #- '{fichier,dataUrl}' #- '{coverImage}', '{coverImageDeferred}', 'true'::jsonb, true)
-    else p_data #- '{fichier,dataUrl}'
-  end;
+  select p_data #- '{fichier,dataUrl}';
 $$;
 
 create or replace function public.get_posts_page(
