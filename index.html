@@ -4553,7 +4553,13 @@ const summaryLine = buildOneSentenceSummary(p);
       const isFirstScreenArticle = POSTS.indexOf(p) < 6;
       const deferredAttrs = deferredCover ? `data-cover-post-id="${esc(p.id)}" data-cover-deferred="true"` : "";
       const photoHTML = `<section class="article-preview" aria-label="R?sum? de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" ${deferredAttrs} src="${esc(coverSrc)}" alt="Ouvrir l?article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">`;      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" ${deferredAttrs} src="${esc(coverSrc)}" alt="Ouvrir l?article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
+        <div class="article-preview-copy">
+          <span class="article-preview-label">EN BREF</span>
+          <p class="article-preview-summary">${esc(summaryLine)}</p>
+        </div>
+      </section>`;
+      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
 
       return `
         <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive && !isDedicatedBlogView ? "true" : "false"}">
