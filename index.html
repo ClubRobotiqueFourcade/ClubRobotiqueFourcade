@@ -3670,7 +3670,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     try {
       const savedHiddenFilterTags = JSON.parse(localStorage.getItem("crof-hidden-filter-tags-v1") || "[]");
-      if (Array.isArray(savedHiddenFilterTags)) state.hiddenFilterTags = new Set(savedHiddenFilterTags.map(String));
+      if (Array.isArray(savedHiddenFilterTags)) state.hiddenFilterTags = new Set(savedHiddenFilterTags.map(tag => String(tag).trim().toLocaleLowerCase("fr")));
     } catch (_) {}
 
     const esc = (s) => {
@@ -5105,7 +5105,7 @@ ${isDedicatedBlogView || isDraftPreview
       const bar = document.getElementById("f-tags");
       const picked = document.getElementById("tags-picked");
       const allTags = [...new Set([...state.customTagPool, ...POSTS.flatMap((p) => p.tags || [])])]
-        .filter(tag => !state.hiddenFilterTags.has(tag))
+        .filter(tag => !state.hiddenFilterTags.has(String(tag).trim().toLocaleLowerCase("fr")))
         .sort((a, b) => a.localeCompare(b, "fr"));
 
       for (const t of [...state.tags]) {
@@ -5967,7 +5967,7 @@ ${isDedicatedBlogView || isDraftPreview
         deleteTagConfirmButton.hidden = !state.tagToDelete;
         deleteTagModeButton.setAttribute("aria-pressed", String(state.tagDeletionMode));
         deleteTagStatus.textContent = state.tagDeletionMode
-          ? (state.tagToDelete ? `#${state.tagToDelete} selectionne. Confirme pour le retirer de tes annonces.` : "Choisis le tag a retirer. Si tu l'avais deja filtre, il est selectionne automatiquement.")
+          ? (state.tagToDelete ? `#${state.tagToDelete} selectionne. Confirme pour le retirer de ta liste.` : "Choisis le tag a retirer. Si tu l'avais deja filtre, il est selectionne automatiquement.")
           : "";
         renderTagsBar();
       };
@@ -5975,7 +5975,7 @@ ${isDedicatedBlogView || isDraftPreview
         const tag = state.tagToDelete;
         if (!tag || !state.tagDeletionMode) return;
         if (!window.confirm(`Retirer #${tag} de ta liste de tags ? Les annonces ne seront pas modifiees.`)) return;
-        state.hiddenFilterTags.add(tag);
+        state.hiddenFilterTags.add(String(tag).trim().toLocaleLowerCase("fr"));
         try {
           localStorage.setItem("crof-hidden-filter-tags-v1", JSON.stringify([...state.hiddenFilterTags]));
         } catch (error) {
