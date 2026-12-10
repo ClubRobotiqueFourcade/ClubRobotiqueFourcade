@@ -3345,20 +3345,23 @@ async function cloudLoadPosts(latestOnly = false) {
           .range(from, from + CLOUD_POSTS_PAGE_SIZE - 1)
       ));
       hasMore = false;
-      for (let index = 0; index < pages.length; index++) {
-        const { data, error } = pages[index];
-        if (error) {
-          console.warn("Chargement annonces serveur :", error.message);
+      const batchRows = [];
+      for (const page of pages) {
+        if (page.error) {
+          console.warn("Chargement annonces serveur :", page.error.message);
           continue;
         }
-        const rows = data || [];
+        const rows = page.data || [];
         if (!rows.length) continue;
-        totalRows += mergeCloudPostRows(rows);
-        for (const row of rows) {
+        batchRows.push(...rows);
+        if (rows.length === CLOUD_POSTS_PAGE_SIZE) hasMore = true;
+      }
+      if (batchRows.length) {
+        totalRows += mergeCloudPostRows(batchRows);
+        for (const row of batchRows) {
           const createdAt = String(row?.created_at || "");
           if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) cloudLastCreatedAt = createdAt;
         }
-        if (rows.length === CLOUD_POSTS_PAGE_SIZE) hasMore = true;
       }
       offset += parallelPages * CLOUD_POSTS_PAGE_SIZE;
       if (pages.every((page) => !page.error && !(page.data || []).length)) break;
