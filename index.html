@@ -3328,15 +3328,6 @@ function mergeCloudPostRows(rows, fullLoad = false) {
 }
 
 async function fetchCloudPostRows({ offset = 0, limit = CLOUD_POSTS_PAGE_SIZE, after = null } = {}) {
-  const params = { p_offset: offset, p_limit: limit, p_after: after };
-  const rpcResult = await supabaseClient.rpc("get_posts_page", params);
-  if (!rpcResult.error) return rpcResult;
-
-  const message = String(rpcResult.error.message || "");
-  const missingFunction = rpcResult.error.code === "PGRST202" || rpcResult.error.code === "42883" ||
-    /could not find the function|function .* does not exist|schema cache/i.test(message);
-  if (!missingFunction) return rpcResult;
-
   let query = supabaseClient.from("posts").select("id, data, created_at");
   if (after) query = query.gt("created_at", after).order("created_at", { ascending: true });
   else query = query.order("created_at", { ascending: false });
