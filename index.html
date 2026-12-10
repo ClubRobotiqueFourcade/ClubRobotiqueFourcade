@@ -4547,11 +4547,12 @@ document.addEventListener("DOMContentLoaded", () => {
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const optimizedCover = getOptimizedArticleCover(p.id);
-      const deferredCover = Boolean(p.coverImageDeferred && !p.coverImage && !optimizedCover);
+      const cachedDeferredCover = deferredCoverCache.get(String(p.id)) || "";
+      const deferredCover = Boolean(p.coverImageDeferred && !p.coverImage && !optimizedCover && !cachedDeferredCover);
       const transparentPixel = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
-      const coverSrc = p.coverImage || optimizedCover || (deferredCover ? transparentPixel : thumbnailSrc);
+      const coverSrc = p.coverImage || optimizedCover || cachedDeferredCover || (deferredCover ? transparentPixel : thumbnailSrc);
       const isFirstScreenArticle = POSTS.indexOf(p) < 6;
-      const deferredAttrs = deferredCover ? `data-cover-post-id="${esc(p.id)}" data-cover-deferred="true"` : "";
+      const deferredAttrs = deferredCover ? `data-cover-post-id="${esc(p.id)}" data-cover-priority="${isFirstScreenArticle ? "true" : "false"}" data-cover-deferred="true"` : "";
       const photoHTML = `<section class="article-preview" aria-label="R?sum? de l'article">
         <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" ${deferredAttrs} src="${esc(coverSrc)}" alt="Ouvrir l?article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
         <div class="article-preview-copy">
@@ -5333,13 +5334,27 @@ ${isDedicatedBlogView || isDraftPreview
     }
 
     const deferredCoverLoads = new Set();
+    const deferredCoverCache = new Map();
     async function fetchDeferredCover(postId) {
       const id = String(postId || "");
-      if (!id || deferredCoverLoads.has(id)) return;
+      if (!id) return;
+      const cached = deferredCoverCache.get(id);
+      if (cached) {
+        document.querySelectorAll("img[data-cover-post-id]").forEach(img => {
+          if (img.dataset.coverPostId === id) { img.src = cached; img.removeAttribute("data-cover-deferred"); img.removeAttribute("data-cover-post-id"); }
+        });
+        return;
+      }
+      if (deferredCoverLoads.has(id)) return;
       deferredCoverLoads.add(id);
       try {
         const { data, error } = await supabaseClient.rpc("get_post_cover_image", { p_post_id: id });
-        if (error || typeof data !== "string" || !data.startsWith("data:image/")) return;
+        if (error || typeof data !== "string" || !data.startsWith("data:image/")) {
+          deferredCoverLoads.delete(id);
+          console.warn("La couverture diff?r?e n?a pas pu ?tre r?cup?r?e :", id, error?.message || "image absente");
+          return;
+        }
+        deferredCoverCache.set(id, data);
         document.querySelectorAll("img[data-cover-post-id]").forEach(img => {
           if (img.dataset.coverPostId !== id) return;
           img.src = data;
@@ -5347,14 +5362,19 @@ ${isDedicatedBlogView || isDraftPreview
           img.removeAttribute("data-cover-post-id");
         });
       } catch (error) {
+        deferredCoverLoads.delete(id);
         console.warn("Photo d?annonce indisponible :", id, error?.message || error);
       }
     }
     function observeDeferredCovers(container) {
-      const images = container.querySelectorAll("img[data-cover-post-id]");
+      const images = [...container.querySelectorAll("img[data-cover-post-id]")];
       if (!images.length) return;
+      const priorityImages = images.filter(img => img.dataset.coverPriority === "true");
+      priorityImages.forEach(img => void fetchDeferredCover(img.dataset.coverPostId));
+      const laterImages = images.filter(img => img.dataset.coverPriority !== "true");
+      if (!laterImages.length) return;
       if (!("IntersectionObserver" in window)) {
-        images.forEach(img => void fetchDeferredCover(img.dataset.coverPostId));
+        laterImages.forEach(img => void fetchDeferredCover(img.dataset.coverPostId));
         return;
       }
       const observer = new IntersectionObserver(entries => {
@@ -5365,7 +5385,7 @@ ${isDedicatedBlogView || isDraftPreview
           void fetchDeferredCover(img.dataset.coverPostId);
         });
       }, { rootMargin: "500px 0px" });
-      images.forEach(img => observer.observe(img));
+      laterImages.forEach(img => observer.observe(img));
     }
 
     function renderFeed() {
