@@ -84,7 +84,7 @@
         radial-gradient(ellipse 34% 30% at 24% 38%, rgba(34, 211, 238, 0.3), transparent 76%),
         radial-gradient(ellipse 32% 28% at 78% 32%, rgba(99, 102, 241, 0.28), transparent 76%),
         radial-gradient(ellipse 38% 30% at 58% 84%, rgba(14, 165, 233, 0.2), transparent 78%);
-      animation: aurora-drift 28s ease-in-out infinite alternate;
+      animation: none;
     }
 
     @keyframes aurora-drift {
@@ -1524,6 +1524,8 @@
       border-radius: var(--radius);
       padding: 18px 22px;
       box-shadow: 0 14px 32px -22px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      content-visibility: auto;
+      contain-intrinsic-size: auto 520px;
       transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
@@ -3927,7 +3929,7 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
             ${post.gallery.map((item) => `
               <article class="robotics-gallery-item">
-                <img src="${esc(item.image)}" alt="${esc(item.alt || item.heading || "Photo robotique")}" loading="lazy">
+                <img src="${esc(item.image)}" alt="${esc(item.alt || item.heading || "Photo robotique")}" loading="lazy" decoding="async">
                 <div class="robotics-gallery-copy">
                   <h3>${esc(item.heading || "")}</h3>
                   <p>${esc(item.text || "")}</p>
