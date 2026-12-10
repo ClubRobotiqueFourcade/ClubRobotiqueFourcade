@@ -3334,6 +3334,15 @@ function mergeCloudPostRows(rows, fullLoad = false) {
 }
 
 async function fetchCloudPostRows({ offset = 0, limit = CLOUD_POSTS_PAGE_SIZE, after = null } = {}) {
+  const rpcResult = await supabaseClient.rpc("get_posts_page", {
+    p_offset: offset,
+    p_limit: limit,
+    p_after: after
+  });
+  if (!rpcResult.error) return rpcResult;
+  const missingFunction = rpcResult.error.code === "PGRST202" || rpcResult.error.code === "42883" ||
+    /could not find the function|function .* does not exist|schema cache/i.test(String(rpcResult.error.message || ""));
+  if (!missingFunction) return rpcResult;
   let query = supabaseClient.from("posts").select("id, data, created_at");
   if (after) query = query.gt("created_at", after).order("created_at", { ascending: true });
   else query = query.order("created_at", { ascending: false });
@@ -3468,12 +3477,16 @@ let pendingPostFeedFlushTimer = 0;
 
 async function cloudLoadPostFeedItems(postIds) {
   const results = await Promise.all(postIds.map(async (postId) => {
-    const result = await supabaseClient.from("posts").select("id, data, created_at").eq("id", String(postId)).maybeSingle();
+    let result = await supabaseClient.rpc("get_post_feed_item", { p_post_id: String(postId) });
+    if (result.error && (result.error.code === "PGRST202" || result.error.code === "42883" ||
+      /could not find the function|function .* does not exist|schema cache/i.test(String(result.error.message || "")))) {
+      result = await supabaseClient.from("posts").select("id, data, created_at").eq("id", String(postId)).maybeSingle();
+    }
     if (result.error) {
       console.warn("Could not refresh post:", result.error.message);
       return null;
     }
-    return result.data;
+    return Array.isArray(result.data) ? result.data[0] : result.data;
   }));
   const rows = results.filter(Boolean);
   if (rows.length) mergeCloudPostRows(rows);
@@ -4549,6 +4562,22 @@ document.addEventListener("DOMContentLoaded", () => {
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
+    const optimizedArticleCoverIds = new Set([
+      "actu-0e84ad477ff92a9fbc61116293f6020a93ba37a701ba5d7a9b52db8ebcffdd38",
+      "actu-bac3da6d3b16d1db922b8ed620f83d966694ab994d8b161c07d37bb97a4bb510",
+      "actu-af273b836932581653ad873f99130e8b2b014e573c896381c6ebff942124b7ac",
+      "actu-7e3703d1e44dd001e27fcc3384de46a7984f97d3d274d4eaf666f4761f0169bb"
+    ]);
+
+    function getOptimizedArticleCover(postId) {
+      const id = String(postId || "");
+      if (!optimizedArticleCoverIds.has(id)) return "";
+      const path = location.protocol === "file:" && !location.pathname.toLowerCase().includes("/blog/")
+        ? `blog/assets/covers/${id}.webp`
+        : `assets/covers/${id}.webp`;
+      return new URL(path, document.baseURI).href;
+    }
+
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
@@ -4643,7 +4672,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
-      const coverSource = p.coverImage || thumbnailSrc;
+      const coverSource = getOptimizedArticleCover(p.id) || p.coverImage || thumbnailSrc;
       const coverLoading = isDedicatedBlogView ? "eager" : "lazy";
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
         <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSource)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${coverLoading}" decoding="async">
