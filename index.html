@@ -1924,6 +1924,7 @@
     }
     .article-thumbnail[data-open-blog-title] { cursor: pointer; }
     .article-thumbnail[data-open-blog-title]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .article-thumbnail[data-cover-deferred="true"] { background: linear-gradient(135deg, #111827, #1e293b); box-shadow: none; }
     .article-preview-copy { min-width: 0; }
     .article-preview-label {
       display: inline-block;
@@ -4545,15 +4546,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
-      const coverSrc = p.coverImage || getOptimizedArticleCover(p.id) || thumbnailSrc;
+      const optimizedCover = getOptimizedArticleCover(p.id);
+      const deferredCover = Boolean(p.coverImageDeferred && !p.coverImage && !optimizedCover);
+      const transparentPixel = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+      const coverSrc = p.coverImage || optimizedCover || (deferredCover ? transparentPixel : thumbnailSrc);
       const isFirstScreenArticle = POSTS.indexOf(p) < 6;
-      const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
-        <div class="article-preview-copy">
-          <span class="article-preview-label">EN BREF</span>
-          <p class="article-preview-summary">${esc(summaryLine)}</p>
-        </div>
-      </section>`;      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
+      const deferredAttrs = deferredCover ? `data-cover-post-id="${esc(p.id)}" data-cover-deferred="true"` : "";
+      const photoHTML = `<section class="article-preview" aria-label="R?sum? de l'article">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" ${deferredAttrs} src="${esc(coverSrc)}" alt="Ouvrir l?article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">`;      const titleClass = interactive && !isDedicatedBlogView ? "post-title post-title-link" : "post-title";
 
       return `
         <article class="post ${isHighlighted ? "just-published" : ""}" data-id="${esc(p.id)}" data-interactive="${interactive && !isDedicatedBlogView ? "true" : "false"}">
@@ -5326,6 +5326,42 @@ ${isDedicatedBlogView || isDraftPreview
       });
     }
 
+    const deferredCoverLoads = new Set();
+    async function fetchDeferredCover(postId) {
+      const id = String(postId || "");
+      if (!id || deferredCoverLoads.has(id)) return;
+      deferredCoverLoads.add(id);
+      try {
+        const { data, error } = await supabaseClient.rpc("get_post_cover_image", { p_post_id: id });
+        if (error || typeof data !== "string" || !data.startsWith("data:image/")) return;
+        document.querySelectorAll("img[data-cover-post-id]").forEach(img => {
+          if (img.dataset.coverPostId !== id) return;
+          img.src = data;
+          img.removeAttribute("data-cover-deferred");
+          img.removeAttribute("data-cover-post-id");
+        });
+      } catch (error) {
+        console.warn("Photo d?annonce indisponible :", id, error?.message || error);
+      }
+    }
+    function observeDeferredCovers(container) {
+      const images = container.querySelectorAll("img[data-cover-post-id]");
+      if (!images.length) return;
+      if (!("IntersectionObserver" in window)) {
+        images.forEach(img => void fetchDeferredCover(img.dataset.coverPostId));
+        return;
+      }
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const img = entry.target;
+          observer.unobserve(img);
+          void fetchDeferredCover(img.dataset.coverPostId);
+        });
+      }, { rootMargin: "500px 0px" });
+      images.forEach(img => observer.observe(img));
+    }
+
     function renderFeed() {
       sortPostsNewestFirst(POSTS);
       syncProfileUI();
@@ -5357,6 +5393,7 @@ ${isDedicatedBlogView || isDraftPreview
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
       bindFeedOrPageEvents(feed);
+      observeDeferredCovers(feed);
     }
 
     function initSettings() {
