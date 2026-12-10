@@ -2474,7 +2474,7 @@ html[data-theme="blue"] .sidebar {
             </div>
 
             <div class="profile-delete-box" id="admin-auth-box">
-              <strong>Administration — Admin tony</strong>
+              <strong>Administration</strong>
               <form class="admin-auth-form" id="admin-login-form">
                 <label for="admin-email">Courriel du compte admin Supabase</label>
                 <input type="email" id="admin-email" autocomplete="username" required>
@@ -4146,7 +4146,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const status = document.getElementById("admin-auth-status");
       if (loginForm) loginForm.hidden = Boolean(authenticatedAdmin);
       if (sessionPanel) sessionPanel.hidden = !authenticatedAdmin;
-      if (sessionLabel && authenticatedAdmin) sessionLabel.textContent = "Connecté comme Admin tony";
+      if (sessionLabel && authenticatedAdmin) sessionLabel.textContent = "Session active";
       if (status) {
         status.className = `profile-delete-status${kind ? ` ${kind}` : ""}`;
         status.textContent = message;
@@ -4187,7 +4187,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         authenticatedAdmin = { auth_user_id: adminRecord.auth_user_id };
-        renderAdminAuthUi("Accès administrateur vérifié.", "ok");
+        renderAdminAuthUi();
         return true;
       } catch (error) {
         authenticatedAdmin = null;
