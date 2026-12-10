@@ -3968,7 +3968,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!post) return;
 
       const { siteUrl, fileInfo } = resolveBlogTarget(post);
-      if (launchExternal && fileInfo && fileInfo.name) {
+      if (fileInfo && fileInfo.name) {
         openFileInfo(fileInfo, post.id);
         return;
       }
