@@ -3468,16 +3468,12 @@ let pendingPostFeedFlushTimer = 0;
 
 async function cloudLoadPostFeedItems(postIds) {
   const results = await Promise.all(postIds.map(async (postId) => {
-    let result = await supabaseClient.rpc("get_post_feed_item", { p_post_id: String(postId) });
-    if (result.error && (result.error.code === "PGRST202" || result.error.code === "42883" ||
-      /could not find the function|function .* does not exist|schema cache/i.test(String(result.error.message || "")))) {
-      result = await supabaseClient.from("posts").select("id, data, created_at").eq("id", String(postId)).maybeSingle();
-    }
+    const result = await supabaseClient.from("posts").select("id, data, created_at").eq("id", String(postId)).maybeSingle();
     if (result.error) {
       console.warn("Could not refresh post:", result.error.message);
       return null;
     }
-    return Array.isArray(result.data) ? result.data[0] : result.data;
+    return result.data;
   }));
   const rows = results.filter(Boolean);
   if (rows.length) mergeCloudPostRows(rows);
