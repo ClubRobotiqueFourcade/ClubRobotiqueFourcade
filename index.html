@@ -4571,14 +4571,19 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       const request = supabaseClient.rpc("get_post_cover_image", { p_post_id: postId })
-        .then(({ data, error }) => {
-          if (error) throw error;
-          if (typeof data !== "string" || !data.startsWith("data:image/")) return;
-          articleCoverCache.set(postId, data);
+        .then(async ({ data, error }) => {
+          let cover = data;
+          if (error) {
+            const fallback = await supabaseClient.from("posts").select("data").eq("id", postId).maybeSingle();
+            if (fallback.error) throw error;
+            cover = fallback.data?.data?.coverImage || "";
+          }
+          if (typeof cover !== "string" || !cover) return;
+          articleCoverCache.set(postId, cover);
           while (articleCoverCache.size > 4) articleCoverCache.delete(articleCoverCache.keys().next().value);
           document.querySelectorAll("img.article-thumbnail[data-post-cover]").forEach((currentImage) => {
             if (currentImage.dataset.postCover !== postId) return;
-            currentImage.src = data;
+            currentImage.src = cover;
             currentImage.removeAttribute("data-post-cover");
           });
         })
@@ -4603,7 +4608,7 @@ document.addEventListener("DOMContentLoaded", () => {
             articleCoverObserver.unobserve(entry.target);
             void loadDeferredArticleCover(entry.target);
           }
-        }, { rootMargin: "650px 0px", threshold: 0 });
+        }, { rootMargin: "1000px 0px", threshold: 0 });
       }
       images.forEach((image) => articleCoverObserver.observe(image));
     }
@@ -4704,7 +4709,7 @@ const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const cachedCover = articleCoverCache.get(String(p.id)) || "";
       const coverSource = p.coverImage || cachedCover || thumbnailSrc;
-      const deferredCoverId = p.coverImageDeferred && !p.coverImage && !cachedCover ? esc(p.id) : "";
+      const deferredCoverId = !p.coverImage && !cachedCover ? esc(p.id) : "";
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
         <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" data-post-cover="${deferredCoverId}" src="${esc(coverSource)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy" decoding="async">
         <div class="article-preview-copy">
