@@ -1919,6 +1919,7 @@
       aspect-ratio: 16 / 9;
       object-fit: cover;
       border-radius: 10px;
+      background: transparent;
       box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
     }
     .article-preview-copy { min-width: 0; }
@@ -3647,6 +3648,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const initialProfile = loadProfile();
+    const CUSTOM_TAG_POOL_KEY = "crof_custom_tags_v1";
 
     const state = {
       profileName: initialProfile.name,
@@ -3671,6 +3673,10 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const savedHiddenFilterTags = JSON.parse(localStorage.getItem("crof-hidden-filter-tags-v1") || "[]");
       if (Array.isArray(savedHiddenFilterTags)) state.hiddenFilterTags = new Set(savedHiddenFilterTags.map(tag => String(tag).trim().toLocaleLowerCase("fr")));
+    } catch (_) {}
+    try {
+      const savedCustomTags = JSON.parse(localStorage.getItem(CUSTOM_TAG_POOL_KEY) || "[]");
+      if (Array.isArray(savedCustomTags)) state.customTagPool = new Set(savedCustomTags.map(tag => String(tag || "").trim().toLowerCase().replace(/^#+/, "")).filter(Boolean));
     } catch (_) {}
 
     const esc = (s) => {
@@ -4366,6 +4372,18 @@ document.addEventListener("DOMContentLoaded", () => {
       return sentence;
     }
     // Crée une illustration SVG originale, indépendante de la photo ou du fichier joint.
+    const optimizedCoverPostIds = new Set([
+      "actu-0e84ad477ff92a9fbc61116293f6020a93ba37a701ba5d7a9b52db8ebcffdd38",
+      "actu-bac3da6d3b16d1db922b8ed620f83d966694ab994d8b161c07d37bb97a4bb510",
+      "actu-af273b836932581653ad873f99130e8b2b014e573c896381c6ebff942124b7ac",
+      "actu-7e3703d1e44dd001e27fcc3384de46a7984f97d3d274e4af666f4761f0169bb"
+    ]);
+    function getOptimizedArticleCover(postId) {
+      if (!optimizedCoverPostIds.has(String(postId))) return "";
+      const prefix = location.protocol === "file:" && !location.pathname.toLowerCase().includes("/blog/") ? "blog/assets/covers/" : "assets/covers/";
+      return new URL(`${prefix}${encodeURIComponent(postId)}.webp`, document.baseURI).href;
+    }
+
     function buildArticleThumbnail(post) {
       const source = [post?.titre, post?.sujet, post?.texte, ...(Array.isArray(post?.tags) ? post.tags : [])]
         .filter(Boolean).join(" ").toLowerCase();
@@ -4498,8 +4516,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
+      const coverSrc = getOptimizedArticleCover(p.id) || p.coverImage || thumbnailSrc;
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(p.coverImage || thumbnailSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="eager" decoding="async" fetchpriority="high">
         <div class="article-preview-copy">
           <span class="article-preview-label">EN BREF</span>
           <p class="article-preview-summary">${esc(summaryLine)}</p>
@@ -5538,19 +5557,24 @@ ${isDedicatedBlogView || isDraftPreview
           status.textContent = "Saisis un pseudo valide.";
           return;
         }
+        // Save the profile locally immediately, even if server registration is temporarily offline.
+        state.profileName = formatted;
+        saveProfile(formatted);
+        const localMembreField = document.getElementById("a-membre");
+        if (localMembreField) localMembreField.value = formatted;
+        syncProfileUI();
         status.className = "profile-delete-status";
-        status.textContent = "Ajout du pseudo aux profils…";
+        status.textContent = "Pseudo sauvegarde sur cet appareil; synchronisation avec le serveur...";
         const registration = await registerMemberName(formatted);
         if (!registration.ok) {
           status.className = "profile-delete-status err";
-          status.textContent = registration.message;
+          status.textContent = `Pseudo sauvegarde sur cet appareil. Publication indisponible : ${registration.message}`;
+          renderProfileDeleteSelect();
+          renderMembersDropdown();
+          renderSidebarLists();
           return;
         }
 
-        state.profileName = formatted;
-        saveProfile(formatted);
-        const membreField = document.getElementById("a-membre");
-        if (membreField) membreField.value = formatted;
         document.querySelectorAll(".info-membre").forEach((inp) => {
           delete inp.dataset.synced;
         });
@@ -5723,6 +5747,7 @@ ${isDedicatedBlogView || isDraftPreview
         const clean = normalizeTag(newTagInput.value);
         if (!clean) return;
         state.customTagPool.add(clean);
+        try { localStorage.setItem(CUSTOM_TAG_POOL_KEY, JSON.stringify([...state.customTagPool])); } catch (_) {}
         if (!state.draftTags.has(clean) && state.draftTags.size < 5) {
           state.draftTags.add(clean);
         }
