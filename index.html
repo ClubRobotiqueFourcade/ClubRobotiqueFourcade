@@ -4673,7 +4673,7 @@ document.addEventListener("DOMContentLoaded", () => {
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const coverSource = getOptimizedArticleCover(p.id) || p.coverImage || thumbnailSrc;
-      const coverLoading = isDedicatedBlogView ? "eager" : "lazy";
+      const coverLoading = "eager";
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
         <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSource)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${coverLoading}" decoding="async">
         <div class="article-preview-copy">
