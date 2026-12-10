@@ -2753,6 +2753,9 @@ html[data-theme="blue"] .sidebar {
         <div class="foot-bar">
           <div class="foot-actions">
             <button type="button" class="btn" id="btn-reset">Réinitialiser les filtres</button>
+            <button type="button" class="btn btn-danger-sm" id="btn-tag-delete-mode" aria-pressed="false">Supprimer un tag</button>
+            <button type="button" class="btn btn-danger-sm" id="btn-tag-delete-confirm" hidden>Supprimer le tag sélectionné</button>
+            <span id="tag-delete-status" class="field-hint" role="status" aria-live="polite"></span>
           </div>
           <span id="count"></span>
         </div>
@@ -3651,6 +3654,8 @@ document.addEventListener("DOMContentLoaded", () => {
       mode: "any",
       tags: new Set(),
       draftTags: new Set(),
+      tagDeletionMode: false,
+      tagToDelete: null,
       customTagPool: new Set(),
       openInfoForms: new Set(),
       highlightedPostId: null,
@@ -5106,13 +5111,23 @@ ${isDedicatedBlogView || isDraftPreview
       }
 
       bar.innerHTML = allTags.map((t) => {
-        const active = state.tags.has(t) ? "on" : "";
-        return `<button type="button" class="tag-btn ${active}" data-tag="${esc(t)}">#${esc(t)}</button>`;
+        const active = state.tagDeletionMode
+          ? (state.tagToDelete === t ? "on tag-delete-selected" : "")
+          : (state.tags.has(t) ? "on" : "");
+        const title = state.tagDeletionMode ? `Choisir #${t} pour suppression` : `Filtrer par #${t}`;
+        return `<button type="button" class="tag-btn ${active}" data-tag="${esc(t)}" title="${esc(title)}">#${esc(t)}</button>`;
       }).join("");
 
       bar.querySelectorAll(".tag-btn").forEach((b) => {
         b.onclick = () => {
           const t = b.dataset.tag;
+          if (state.tagDeletionMode) {
+            state.tagToDelete = state.tagToDelete === t ? null : t;
+            const confirmButton = document.getElementById("btn-tag-delete-confirm");
+            confirmButton.hidden = !state.tagToDelete;
+            renderTagsBar();
+            return;
+          }
           state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t);
           renderTagsBar();
           renderFeed();
@@ -5932,6 +5947,63 @@ ${isDedicatedBlogView || isDraftPreview
       document.getElementById("f-mode").onchange = (e) => {
         state.mode = e.target.value;
         renderFeed();
+      };
+
+      const deleteTagModeButton = document.getElementById("btn-tag-delete-mode");
+      const deleteTagConfirmButton = document.getElementById("btn-tag-delete-confirm");
+      const deleteTagStatus = document.getElementById("tag-delete-status");
+      deleteTagModeButton.onclick = () => {
+        state.tagDeletionMode = !state.tagDeletionMode;
+        state.tagToDelete = null;
+        deleteTagConfirmButton.hidden = true;
+        deleteTagModeButton.setAttribute("aria-pressed", String(state.tagDeletionMode));
+        deleteTagStatus.textContent = state.tagDeletionMode
+          ? (isAdminMembre() ? "Clique sur un tag, puis confirme son retrait de tes annonces." : "Tu pourras retirer ce tag de tes propres annonces.")
+          : "";
+        renderTagsBar();
+      };
+      deleteTagConfirmButton.onclick = async () => {
+        const tag = state.tagToDelete;
+        if (!tag) return;
+        const currentMember = String(state.profileName || "").trim();
+        if (!currentMember) {
+          deleteTagStatus.textContent = "Indique d'abord ton pseudo dans le menu Profil.";
+          return;
+        }
+        const affected = POSTS.filter(post => getMembre(post).toLowerCase() === currentMember.toLowerCase() && Array.isArray(post.tags) && post.tags.includes(tag));
+        if (!affected.length) {
+          deleteTagStatus.textContent = "Ce tag n'est present dans aucune de tes annonces.";
+          return;
+        }
+        if (!window.confirm(`Supprimer le tag #${tag} de ${affected.length} annonce(s) ?`)) return;
+        deleteTagConfirmButton.disabled = true;
+        deleteTagStatus.textContent = "Mise a jour de tes annonces...";
+        try {
+          const updated = affected.map(post => ({ ...post, tags: post.tags.filter(item => item !== tag) }));
+          for (const post of updated) {
+            const { error } = await supabaseClient.rpc("update_member_post_tags", {
+              p_username: currentMember,
+              p_post_id: String(post.id),
+              p_tags: post.tags
+            });
+            if (error) throw error;
+          }
+          for (const post of updated) {
+            const index = POSTS.findIndex(item => String(item.id) === String(post.id));
+            if (index >= 0) POSTS[index] = post;
+          }
+          state.customTagPool.delete(tag);
+          state.tags.delete(tag);
+          state.tagToDelete = null;
+          deleteTagConfirmButton.hidden = true;
+          deleteTagConfirmButton.disabled = false;
+          deleteTagModeButton.click();
+          deleteTagStatus.textContent = `Le tag #${tag} a ete retire de ${updated.length} de tes annonce(s).`;
+          renderTagsBar(); renderFeed(); renderDraftTagPicker();
+        } catch (error) {
+          deleteTagStatus.textContent = `Suppression impossible : ${error?.message || "erreur inconnue"}`;
+          deleteTagConfirmButton.disabled = false;
+        }
       };
 
       document.getElementById("btn-reset").onclick = () => {
