@@ -58,7 +58,92 @@ as $$
   limit 1;
 $$;
 
+create or replace function public.get_post_feed_item(p_post_id text)
+returns table (
+  id text,
+  data jsonb,
+  created_at timestamptz
+)
+language sql
+stable
+security invoker
+set search_path = pg_catalog, public
+as $$
+  select post.id::text, to_jsonb(post.data) #- '{fichier,dataUrl}', post.created_at
+  from public.posts as post
+  where post.id::text = p_post_id
+  limit 1;
+$$;
+
+-- Realtime carries only a short event record instead of broadcasting the full
+-- post JSON (which can include megabytes of embedded attachment data).
+create table if not exists public.post_feed_events (
+  post_id text primary key,
+  operation text not null check (operation in ('insert', 'update', 'delete')),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.post_feed_events enable row level security;
+grant select on public.post_feed_events to anon, authenticated;
+revoke insert, update, delete on public.post_feed_events from public, anon, authenticated;
+drop policy if exists post_feed_events_public_read on public.post_feed_events;
+create policy post_feed_events_public_read
+  on public.post_feed_events
+  for select
+  to anon, authenticated
+  using (true);
+
+create or replace function public.capture_post_feed_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  event_post_id text;
+  event_operation text;
+begin
+  if tg_op = 'DELETE' then
+    event_post_id := old.id::text;
+    event_operation := 'delete';
+  else
+    event_post_id := new.id::text;
+    event_operation := lower(tg_op);
+  end if;
+
+  insert into public.post_feed_events (post_id, operation, updated_at)
+  values (event_post_id, event_operation, clock_timestamp())
+  on conflict (post_id) do update
+    set operation = excluded.operation,
+        updated_at = excluded.updated_at;
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists posts_capture_feed_event on public.posts;
+create trigger posts_capture_feed_event
+  after insert or update or delete on public.posts
+  for each row execute function public.capture_post_feed_event();
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'post_feed_events'
+    ) then
+    execute 'alter publication supabase_realtime add table public.post_feed_events';
+  end if;
+end;
+$$;
+
 revoke all on function public.get_posts_page(integer, integer, timestamptz) from public;
 grant execute on function public.get_posts_page(integer, integer, timestamptz) to anon, authenticated;
 revoke all on function public.get_post_attachment(text) from public;
 grant execute on function public.get_post_attachment(text) to anon, authenticated;
+revoke all on function public.get_post_feed_item(text) from public;
+grant execute on function public.get_post_feed_item(text) to anon, authenticated;
