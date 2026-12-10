@@ -3627,6 +3627,30 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    async function readOptimizedCoverAsDataUrl(file) {
+      if (!file || file.size > MAX_COVER_FILE_BYTES) return "";
+      if (typeof createImageBitmap !== "function") return readFileAsDataUrl(file, MAX_COVER_FILE_BYTES);
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) return readFileAsDataUrl(file, MAX_COVER_FILE_BYTES);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const compressed = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+        if (!compressed || compressed.size >= file.size) return readFileAsDataUrl(file, MAX_COVER_FILE_BYTES);
+        return readFileAsDataUrl(compressed, MAX_COVER_FILE_BYTES);
+      } catch (error) {
+        console.warn("Cover optimization skipped:", error);
+        return readFileAsDataUrl(file, MAX_COVER_FILE_BYTES);
+      } finally {
+        bitmap?.close?.();
+      }
+    }
+
     const SPELL_REPLACEMENTS = [
       [/\b(bonjou+r+|bjr)\b/gi, "bonjour"],
       [/\b(bonsou+r+|bsr)\b/gi, "bonsoir"],
@@ -5808,7 +5832,7 @@ ${isDedicatedBlogView || isDraftPreview
         if (f && !f.type.startsWith("image/")) { coverInput.value = ""; return; }
         if (f && f.size > MAX_COVER_FILE_BYTES) { coverInput.value = ""; fb.className = "create-feedback err"; fb.textContent = "La photo doit faire moins de 3 Mo."; return; }
         state.draftCoverFile = f;
-        draftCoverDataUrl = f ? await readFileAsDataUrl(f, MAX_COVER_FILE_BYTES) : "";
+        draftCoverDataUrl = f ? await readOptimizedCoverAsDataUrl(f) : "";
         coverLabel.textContent = f ? f.name : "Aucune photo sélectionnée";
         clearCoverBtn.hidden = !f;
         renderActuPreview();
@@ -5975,7 +5999,7 @@ ${isDedicatedBlogView || isDraftPreview
 
         const [newId, coverImage, attachmentDataUrl] = await Promise.all([
           createPostId(identity),
-          draftCoverDataUrl || (state.draftCoverFile ? readFileAsDataUrl(state.draftCoverFile, MAX_COVER_FILE_BYTES) : ""),
+          draftCoverDataUrl || (state.draftCoverFile ? readOptimizedCoverAsDataUrl(state.draftCoverFile) : ""),
           draftAttachmentDataUrl || (state.draftAttachmentFile ? readFileAsDataUrl(state.draftAttachmentFile) : "")
         ]);
         if (!coverImage) { fb.className = "create-feedback err"; fb.textContent = "Impossible de lire la photo. Choisis une autre image."; return; }
