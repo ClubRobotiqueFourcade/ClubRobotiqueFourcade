@@ -5482,12 +5482,27 @@ ${isDedicatedBlogView || isDraftPreview
         }
       });
 
+      const sidebarAccordionKey = "crof-sidebar-accordion-v1";
+      let savedAccordionState = {};
+      try {
+        savedAccordionState = JSON.parse(localStorage.getItem(sidebarAccordionKey) || "{}");
+      } catch (_) {
+        savedAccordionState = {};
+      }
       document.querySelectorAll("[data-acc-target]").forEach((btn) => {
+        const group = document.getElementById(btn.dataset.accTarget);
+        if (group && typeof savedAccordionState[btn.dataset.accTarget] === "boolean") {
+          group.classList.toggle("collapsed", !savedAccordionState[btn.dataset.accTarget]);
+          btn.setAttribute("aria-expanded", String(savedAccordionState[btn.dataset.accTarget]));
+        }
         btn.onclick = () => {
-          const group = document.getElementById(btn.dataset.accTarget);
           if (!group) return;
           const isCollapsed = group.classList.toggle("collapsed");
           btn.setAttribute("aria-expanded", String(!isCollapsed));
+          savedAccordionState[btn.dataset.accTarget] = !isCollapsed;
+          try {
+            localStorage.setItem(sidebarAccordionKey, JSON.stringify(savedAccordionState));
+          } catch (_) {}
         };
       });
 
