@@ -3295,8 +3295,14 @@ function mergeCloudPostRows(rows, fullLoad = false) {
       clearedDeletedPostIds = true;
     }
     if (byId.has(idStr)) {
-      if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
-        POSTS[byId.get(idStr)] = p;
+      const index = byId.get(idStr);
+      if (pendingSyncIds.has(idStr)) {
+        if (!POSTS[index].coverImage && p.coverImage) {
+          POSTS[index] = { ...POSTS[index], coverImage: p.coverImage };
+          changed = true;
+        }
+      } else if (JSON.stringify(POSTS[index]) !== JSON.stringify(p)) {
+        POSTS[index] = p;
         changed = true;
       }
     } else {
