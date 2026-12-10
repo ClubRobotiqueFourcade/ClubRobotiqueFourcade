@@ -905,14 +905,21 @@
 
     .member-page-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+      align-items: start;
+      align-content: start;
+      gap: 12px;
+      margin-top: 12px;
     }
 
     .member-mini-card {
-      padding: 12px 14px;
-      border-radius: 12px;
+      display: flex;
+      min-width: 0;
+      align-self: start;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px;
+      border-radius: 14px;
       background: rgba(9, 5, 20, 0.78);
       border: 1px solid rgba(192, 132, 252, 0.22);
     }
@@ -920,15 +927,99 @@
     .member-mini-card strong {
       display: block;
       color: #ffffff;
-      font-size: 0.9rem;
-      margin-bottom: 4px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
     }
 
     .member-mini-card p {
       margin: 0;
       font-size: 0.84rem;
+      line-height: 1.5;
       color: var(--muted);
       white-space: pre-line;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+    }
+
+    .member-mini-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: var(--dim);
+      font-size: 0.72rem;
+    }
+
+    .member-mini-kind {
+      color: #e9d5ff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .member-mini-open {
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+
+    .member-mini-info {
+      display: block;
+      padding: 0;
+    }
+
+    .member-mini-info > summary {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 6px 10px;
+      padding: 13px 14px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .member-mini-info > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .member-mini-info > summary strong {
+      grid-column: 1;
+      margin: 0;
+    }
+
+    .member-mini-info > summary::after {
+      content: "+";
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      color: var(--accent-bright);
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .member-mini-info[open] > summary::after {
+      content: "−";
+    }
+
+    .member-mini-details {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 0 14px 14px;
+    }
+
+    .member-mini-details p {
+      display: block;
+      overflow: visible;
+      margin: 0;
+      white-space: pre-line;
+    }
+
+    .member-mini-details .site-link-chip {
+      align-self: flex-start;
     }
 
     /* Menu déroulant avec cases à cocher pour les membres */
@@ -4077,18 +4168,32 @@ document.addEventListener("DOMContentLoaded", () => {
       const cards = [];
       for (const inf of memberInfos) {
         cards.push(`
-          <div class="member-mini-card">
-            <strong>Info sur « ${esc(inf.postTitle)} »</strong>
-            <p>${esc(inf.detail)}${inf.pageNote ? `\n\nPage perso : ${esc(inf.pageNote)}` : ""}${inf.site ? `\nSite : ${esc(inf.site)}` : ""}</p>
-          </div>
+          <details class="member-mini-card member-mini-info">
+            <summary>
+              <span class="member-mini-kind">Information · ${esc(formatDateFR(inf.date))}</span>
+              <strong>Sur : ${esc(inf.postTitle)}</strong>
+            </summary>
+            <div class="member-mini-details">
+              ${inf.detail ? `<p>${esc(inf.detail)}</p>` : ""}
+              ${inf.pageNote ? `<p><strong>Page personnelle</strong><br>${esc(inf.pageNote)}</p>` : ""}
+              ${inf.site ? `<a class="site-link-chip" href="${esc(inf.site)}" target="_blank" rel="noopener noreferrer">Visiter le site</a>` : ""}
+            </div>
+          </details>
         `);
       }
       for (const p of memberPosts) {
+        const postId = String(p.id || "");
+        const postTitle = p.titre || p.sujet || `Annonce #${postId}`;
         cards.push(`
-          <div class="member-mini-card">
-            <strong>Annonce : ${esc(p.titre || p.sujet)}</strong>
+          <article class="member-mini-card">
+            <div class="member-mini-card-top">
+              <span class="member-mini-kind">Annonce</span>
+              <time>${esc(formatDateFR(p.date))}</time>
+            </div>
+            <strong>${esc(postTitle)}</strong>
             ${p.texte ? `<p>${esc(p.texte)}</p>` : ""}
-          </div>
+            <button type="button" class="btn btn-sm member-mini-open" data-open-member-post="${esc(postId)}">Ouvrir l’annonce →</button>
+          </article>
         `);
       }
 
@@ -4102,6 +4207,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       contentEl.innerHTML = cards.join("");
+      contentEl.querySelectorAll("[data-open-member-post]").forEach((button) => {
+        button.addEventListener("click", () => openBlogSiteOrPage(button.dataset.openMemberPost));
+      });
     }
 
     function openMemberPageFromInfo(memberName, rawSiteUrl) {
