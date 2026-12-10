@@ -147,3 +147,4 @@ revoke all on function public.get_post_attachment(text) from public;
 grant execute on function public.get_post_attachment(text) to anon, authenticated;
 revoke all on function public.get_post_feed_item(text) from public;
 grant execute on function public.get_post_feed_item(text) to anon, authenticated;
+revoke all on function public.capture_post_feed_event() from public, anon, authenticated;
