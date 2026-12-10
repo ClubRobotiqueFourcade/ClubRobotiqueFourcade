@@ -2373,6 +2373,30 @@ html[data-theme="blue"] .sidebar {
   .app-shell { gap: 12px; }
   .sidebar { width: 100%; }
 }
+
+
+/* Sidebar harmonized with the violet and magenta CROF banner. */
+.sidebar {
+  background:
+    radial-gradient(ellipse 75% 34% at 15% 0%, rgba(217, 70, 239, 0.18), transparent 76%),
+    linear-gradient(150deg, rgba(42, 21, 78, 0.98), rgba(13, 8, 30, 0.98) 72%);
+  border-color: rgba(216, 180, 254, 0.5);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.sidebar::before { background: linear-gradient(90deg, #f0abfc, #a855f7 58%, #ec4899); }
+.side-top-pill {
+  color: #fff;
+  background: linear-gradient(105deg, rgba(147, 51, 234, 0.36), rgba(217, 70, 239, 0.18));
+  border-color: rgba(245, 208, 254, 0.38);
+}
+.profile-mini-box,
+.profile-delete-box:not(#profile-post-delete-box) {
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.12), rgba(217, 70, 239, 0.045));
+}
+.acc-toggle:hover,
+.side-link-item:hover,
+.side-blog-card:hover { background-color: rgba(217, 70, 239, 0.1); }
+html[data-theme="light"] .sidebar { background: linear-gradient(150deg, #fff, #f5edff 72%); }
 </style>
 </head>
 <body>
@@ -4006,6 +4030,7 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         : "";
       bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() }) + galleryHTML;
+      observeDeferredArticleCovers(bodyEl);
       bindFeedOrPageEvents(bodyEl);
     }
 
@@ -4086,6 +4111,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       contentEl.innerHTML = cards.join("");
+      observeDeferredArticleCovers(contentEl);
     }
 
     function openMemberPageFromInfo(memberName, rawSiteUrl) {
@@ -4508,6 +4534,56 @@ document.addEventListener("DOMContentLoaded", () => {
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
+    const articleCoverCache = new Map();
+    const articleCoverRequests = new Map();
+    let articleCoverObserver = null;
+
+    async function loadDeferredArticleCover(image) {
+      const postId = String(image?.dataset?.postCover || "");
+      if (!postId || articleCoverRequests.has(postId)) return;
+      if (articleCoverCache.has(postId)) {
+        image.src = articleCoverCache.get(postId);
+        image.removeAttribute("data-post-cover");
+        return;
+      }
+      const request = supabaseClient.rpc("get_post_cover_image", { p_post_id: postId })
+        .then(({ data, error }) => {
+          if (error) throw error;
+          if (typeof data !== "string" || !data.startsWith("data:image/")) return;
+          articleCoverCache.set(postId, data);
+          while (articleCoverCache.size > 4) articleCoverCache.delete(articleCoverCache.keys().next().value);
+          document.querySelectorAll("img.article-thumbnail[data-post-cover]").forEach((currentImage) => {
+            if (currentImage.dataset.postCover !== postId) return;
+            currentImage.src = data;
+            currentImage.removeAttribute("data-post-cover");
+          });
+        })
+        .catch((error) => console.warn("Could not load article cover:", error.message || error))
+        .finally(() => articleCoverRequests.delete(postId));
+      articleCoverRequests.set(postId, request);
+      await request;
+    }
+
+    function observeDeferredArticleCovers(container) {
+      if (!container) return;
+      const images = container.querySelectorAll("img.article-thumbnail[data-post-cover]:not([data-post-cover=''])");
+      if (!images.length) return;
+      if (!("IntersectionObserver" in window)) {
+        images.forEach((image) => { void loadDeferredArticleCover(image); });
+        return;
+      }
+      if (!articleCoverObserver) {
+        articleCoverObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            articleCoverObserver.unobserve(entry.target);
+            void loadDeferredArticleCover(entry.target);
+          }
+        }, { rootMargin: "650px 0px", threshold: 0 });
+      }
+      images.forEach((image) => articleCoverObserver.observe(image));
+    }
+
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
@@ -4602,8 +4678,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
+      const cachedCover = articleCoverCache.get(String(p.id)) || "";
+      const coverSource = p.coverImage || cachedCover || thumbnailSrc;
+      const deferredCoverId = p.coverImageDeferred && !p.coverImage && !cachedCover ? esc(p.id) : "";
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(p.coverImage || thumbnailSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy" decoding="async">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" data-post-cover="${deferredCoverId}" src="${esc(coverSource)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy" decoding="async">
         <div class="article-preview-copy">
           <span class="article-preview-label">EN BREF</span>
           <p class="article-preview-summary">${esc(summaryLine)}</p>
@@ -5392,6 +5471,7 @@ ${isDedicatedBlogView || isDraftPreview
       }
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
+      observeDeferredArticleCovers(feed);
       bindFeedOrPageEvents(feed);
     }
 
