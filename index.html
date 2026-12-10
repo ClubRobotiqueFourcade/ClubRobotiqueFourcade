@@ -3442,40 +3442,64 @@ function mergeRealtimePostRow(row) {
 }
 
 // Mise à jour en temps réel quand un autre membre ajoute ou modifie une annonce
-async function cloudLoadPostById(postId) {
-  let result = await supabaseClient.rpc("get_post_feed_item", { p_post_id: String(postId) });
-  if (result.error && (result.error.code === "PGRST202" || result.error.code === "42883" ||
-    /could not find the function|function .* does not exist|schema cache/i.test(String(result.error.message || "")))) {
-    result = await supabaseClient.from("posts").select("id, data, created_at").eq("id", String(postId)).maybeSingle();
-  }
-  if (result.error) {
-    console.warn("Could not refresh post:", result.error.message);
-    scheduleCloudPostsReload(0, true);
-    return;
-  }
-  const row = Array.isArray(result.data) ? result.data[0] : result.data;
-  if (!row) return;
-  mergeCloudPostRows([row]);
+let pendingPostFeedEvents = new Map();
+let pendingPostFeedFlushTimer = 0;
+
+async function cloudLoadPostFeedItems(postIds) {
+  const results = await Promise.all(postIds.map(async (postId) => {
+    let result = await supabaseClient.rpc("get_post_feed_item", { p_post_id: String(postId) });
+    if (result.error && (result.error.code === "PGRST202" || result.error.code === "42883" ||
+      /could not find the function|function .* does not exist|schema cache/i.test(String(result.error.message || "")))) {
+      result = await supabaseClient.from("posts").select("id, data, created_at").eq("id", String(postId)).maybeSingle();
+    }
+    if (result.error) {
+      console.warn("Could not refresh post:", result.error.message);
+      return null;
+    }
+    return Array.isArray(result.data) ? result.data[0] : result.data;
+  }));
+  const rows = results.filter(Boolean);
+  if (rows.length) mergeCloudPostRows(rows);
   if (typeof renderProfileDeleteSelect === "function") renderProfileDeleteSelect();
   if (typeof renderSidebarLists === "function") renderSidebarLists();
   if (typeof renderTagsBar === "function") renderTagsBar();
 }
 
-function applyPostFeedEvent(eventRow) {
+function queuePostFeedEvent(eventRow) {
   const postId = String(eventRow?.post_id || "");
   if (!postId) return;
-  if (eventRow.operation === "delete") {
+  pendingPostFeedEvents.set(postId, eventRow);
+  clearTimeout(pendingPostFeedFlushTimer);
+  pendingPostFeedFlushTimer = setTimeout(() => { void flushPostFeedEvents(); }, 50);
+}
+
+async function flushPostFeedEvents() {
+  pendingPostFeedFlushTimer = 0;
+  const events = [...pendingPostFeedEvents.values()];
+  pendingPostFeedEvents.clear();
+  if (!events.length) return;
+  const deletedIds = new Set(events.filter((event) => event.operation === "delete").map((event) => String(event.post_id)));
+  let removedAny = false;
+  for (const postId of deletedIds) {
     markPostDeleted(postId);
     const index = POSTS.findIndex((post) => String(post.id) === postId);
     if (index >= 0) {
       const [removed] = POSTS.splice(index, 1);
       revokeBlobUrl(removed.id);
-      savePosts(false);
+      removedAny = true;
     }
-    rerenderAllViews();
-    return;
   }
-  void cloudLoadPostById(postId);
+  if (removedAny) savePosts(false);
+  const changedIds = events
+    .filter((event) => event.operation !== "delete")
+    .map((event) => String(event.post_id))
+    .filter((postId) => postId && !deletedIds.has(postId));
+  if (changedIds.length) await cloudLoadPostFeedItems(changedIds);
+  if (removedAny) rerenderAllViews();
+}
+
+function applyPostFeedEvent(eventRow) {
+  queuePostFeedEvent(eventRow);
 }
 
 function subscribeLegacyToPostChanges() {
@@ -4579,7 +4603,7 @@ document.addEventListener("DOMContentLoaded", () => {
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(p.coverImage || thumbnailSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(p.coverImage || thumbnailSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy" decoding="async">
         <div class="article-preview-copy">
           <span class="article-preview-label">EN BREF</span>
           <p class="article-preview-summary">${esc(summaryLine)}</p>
