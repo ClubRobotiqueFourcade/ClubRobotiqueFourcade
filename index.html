@@ -1922,6 +1922,8 @@
       background: transparent;
       box-shadow: 0 8px 24px rgba(0, 0, 0, .28);
     }
+    .article-thumbnail[data-open-blog-title] { cursor: pointer; }
+    .article-thumbnail[data-open-blog-title]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .article-preview-copy { min-width: 0; }
     .article-preview-label {
       display: inline-block;
@@ -4543,7 +4545,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
-      const coverSrc = getOptimizedArticleCover(p.id) || p.coverImage || thumbnailSrc;
+      const coverSrc = p.coverImage || getOptimizedArticleCover(p.id) || thumbnailSrc;
       const isFirstScreenArticle = POSTS.indexOf(p) < 6;
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
         <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
@@ -5216,9 +5218,18 @@ ${isDedicatedBlogView || isDraftPreview
       });
 
       container.querySelectorAll("[data-open-blog-title]").forEach((titleEl) => {
+        titleEl.setAttribute("role", "link");
+        titleEl.setAttribute("tabindex", "0");
+        titleEl.setAttribute("title", "Cliquer pour ouvrir le lien ou le document de l?annonce");
         titleEl.onclick = (e) => {
           e.stopPropagation();
           openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
+        };
+        titleEl.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openBlogSiteOrPage(titleEl.dataset.openBlogTitle, { launchExternal: true });
+          }
         };
       });
 
