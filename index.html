@@ -2818,55 +2818,52 @@ html[data-theme="blue"] .sidebar {
         /^[\p{L}\p{N}_. -]+$/u.test(username);
     }
 
-    async function loadRegisteredMembers() {
-      try {
-        const { data, error } = await supabaseClient
-          .from("members")
-          .select("username")
-          .order("username", { ascending: true });
+    let memberDirectoryLoadVersion = 0;
 
-        if (error) {
-          console.error("Impossible de charger la liste des membres :", error.message);
-          return false;
-        }
-
-        registeredMembers = (data || [])
-          .map((member) => String(member.username || "").trim())
-          .filter((name) => name && !deletedMembers.has(name.toLowerCase()));
-        renderProfileDeleteSelect();
-        renderSidebarLists();
-        renderMembersDropdown();
-        return true;
-      } catch (error) {
-        console.error("Impossible de charger la liste des membres :", error);
-        return false;
-      }
+    function renderMemberDirectory() {
+      renderProfileDeleteSelect();
+      renderSidebarLists();
+      renderMembersDropdown();
     }
 
-    async function loadDeletedMembers() {
+    async function loadMemberDirectory() {
+      const requestVersion = ++memberDirectoryLoadVersion;
       try {
-        const { data, error } = await supabaseClient
-          .from("deleted_members")
-          .select("username_normalized");
-        if (error) {
-          console.error("Impossible de charger les membres supprimés :", error.message);
+        const [membersResult, deletedResult] = await Promise.all([
+          supabaseClient.from("members").select("username").order("username", { ascending: true }),
+          supabaseClient.from("deleted_members").select("username_normalized")
+        ]);
+        if (requestVersion !== memberDirectoryLoadVersion) return false;
+        if (membersResult.error || deletedResult.error) {
+          const error = membersResult.error || deletedResult.error;
+          console.error("Impossible de charger la liste des profils :", error.message);
           return false;
         }
 
         deletedMembers = new Set(
-          (data || [])
+          (deletedResult.data || [])
             .map((member) => String(member.username_normalized || "").trim().toLowerCase())
             .filter(Boolean)
         );
-        registeredMembers = registeredMembers.filter((name) => !deletedMembers.has(name.toLowerCase()));
-        renderProfileDeleteSelect();
-        renderSidebarLists();
-        renderMembersDropdown();
+        registeredMembers = (membersResult.data || [])
+          .map((member) => String(member.username || "").trim())
+          .filter((name) => name && !deletedMembers.has(name.toLowerCase()));
+        renderMemberDirectory();
         return true;
       } catch (error) {
-        console.error("Impossible de charger les membres supprimés :", error);
+        if (requestVersion === memberDirectoryLoadVersion) {
+          console.error("Impossible de charger la liste des profils :", error);
+        }
         return false;
       }
+    }
+
+    async function loadRegisteredMembers() {
+      return loadMemberDirectory();
+    }
+
+    async function loadDeletedMembers() {
+      return loadMemberDirectory();
     }
 
     async function registerMemberName(rawName) {
@@ -2918,6 +2915,8 @@ html[data-theme="blue"] .sidebar {
         if (typeof data !== "string" || data.toLowerCase() !== usernameNormalized) {
           return { ok: false, message: "La réservation du pseudo n’a pas été confirmée." };
         }
+        memberDirectoryLoadVersion += 1;
+        clearPendingProfileRegistration(usernameNormalized);
         deletedMembers.delete(usernameNormalized);
         registeredMembers = registeredMembers.filter((name) => name.toLowerCase() !== usernameNormalized);
         registeredMembers.push(username);
@@ -2939,12 +2938,12 @@ html[data-theme="blue"] .sidebar {
           event: "*",
           schema: "public",
           table: "members"
-        }, loadRegisteredMembers)
+        }, loadMemberDirectory)
         .on("postgres_changes", {
           event: "*",
           schema: "public",
           table: "deleted_members"
-        }, loadDeletedMembers)
+        }, loadMemberDirectory)
         .subscribe();
     }
     const STORAGE_KEY = "crf_annonces_v1";
@@ -2955,6 +2954,7 @@ html[data-theme="blue"] .sidebar {
       catch { return new Set(); }
     })();
     const PROFILE_KEY = "crf_profil_v1_unknown";
+    const PROFILE_REGISTRATION_PENDING_KEY = "crf_profile_registration_pending_v1";
     const MAX_PERSIST_FILE_BYTES = 1.5 * 1024 * 1024;
     const MAX_COVER_FILE_BYTES = 3 * 1024 * 1024;
 
@@ -3138,7 +3138,9 @@ html[data-theme="blue"] .sidebar {
 const CLOUD_POSTS_ENABLED = typeof supabaseClient !== "undefined" && Boolean(supabaseClient);
 let cloudSyncTimer = null;
 let authenticatedAdmin = null;
+let adminAuthCheckVersion = 0;
 const deletingPostIds = new Set();
+const deletingMemberNames = new Set();
 
 function isAdminMembre() {
   return Boolean(authenticatedAdmin);
@@ -3553,7 +3555,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const raw = localStorage.getItem(PROFILE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.name === "string" && parsed.name.trim()) {
+          if (parsed && typeof parsed.name === "string" && isValidMemberName(parsed.name)) {
             return { name: parsed.name.trim() };
           }
         }
@@ -3566,9 +3568,28 @@ document.addEventListener("DOMContentLoaded", () => {
     function saveProfile(name) {
       try {
         localStorage.setItem(PROFILE_KEY, JSON.stringify({ name }));
+        return true;
       } catch {
-        // Ignore
+        return false;
       }
+    }
+
+    function markProfileRegistrationPending(name) {
+      try {
+        localStorage.setItem(PROFILE_REGISTRATION_PENDING_KEY, String(name || "").trim().toLowerCase());
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function clearPendingProfileRegistration(name) {
+      try {
+        const normalized = String(name || "").trim().toLowerCase();
+        if (localStorage.getItem(PROFILE_REGISTRATION_PENDING_KEY) === normalized) {
+          localStorage.removeItem(PROFILE_REGISTRATION_PENDING_KEY);
+        }
+      } catch {}
     }
 
     function readFileAsDataUrl(file, maxBytes = MAX_PERSIST_FILE_BYTES) {
@@ -4118,10 +4139,10 @@ document.addEventListener("DOMContentLoaded", () => {
         ? memberNames.map((name) => `<option value="${esc(name.toLowerCase())}">${esc(name)}</option>`).join("")
         : `<option value="">Aucun membre</option>`;
       memberSelect.disabled = !memberNames.length;
-      deleteMemberButton.disabled = !memberNames.length;
       if (previousMember && memberNames.some((name) => name.toLowerCase() === previousMember)) {
         memberSelect.value = previousMember;
       }
+      deleteMemberButton.disabled = !memberNames.length || deletingMemberNames.has(memberSelect.value);
 
       if (!POSTS.length) {
         select.innerHTML = `<option value="">Aucun blog / annonce</option>`;
@@ -4161,18 +4182,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function refreshAdminAuthState() {
+      const requestVersion = ++adminAuthCheckVersion;
+      const isCurrentRequest = () => requestVersion === adminAuthCheckVersion;
       try {
         if (!CLOUD_POSTS_ENABLED) {
+          if (!isCurrentRequest()) return false;
           authenticatedAdmin = null;
           renderAdminAuthUi("Supabase est indisponible.", "err");
           return false;
         }
 
         const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+        if (!isCurrentRequest()) return false;
         if (sessionError) throw sessionError;
         const session = sessionData.session;
-        authenticatedAdmin = null;
         if (!session) {
+          authenticatedAdmin = null;
           renderAdminAuthUi();
           return false;
         }
@@ -4182,10 +4207,13 @@ document.addEventListener("DOMContentLoaded", () => {
           .select("auth_user_id")
           .eq("auth_user_id", session.user.id)
           .maybeSingle();
+        if (!isCurrentRequest()) return false;
         if (adminError) throw adminError;
         if (!adminRecord) {
           const { error: signOutError } = await supabaseClient.auth.signOut();
+          if (!isCurrentRequest()) return false;
           if (signOutError) console.error("Déconnexion du compte non-admin impossible :", signOutError);
+          authenticatedAdmin = null;
           renderAdminAuthUi("Compte connecté sans droits administrateur.", "err");
           return false;
         }
@@ -4194,9 +4222,10 @@ document.addEventListener("DOMContentLoaded", () => {
         renderAdminAuthUi();
         return true;
       } catch (error) {
+        if (!isCurrentRequest()) return false;
         authenticatedAdmin = null;
         console.error("Vérification des droits admin impossible :", error);
-        renderAdminAuthUi(`Vérification admin impossible : ${error.message || "erreur Supabase"}.`, "err");
+        renderAdminAuthUi("Vérification admin impossible : " + (error.message || "erreur Supabase") + ".", "err");
         return false;
       }
     }
@@ -4317,7 +4346,7 @@ document.addEventListener("DOMContentLoaded", () => {
     async function deleteMemberByUsername(usernameNormalized) {
       if (!isAdminMembre()) return;
       const normalizedUsername = String(usernameNormalized || "").trim().toLowerCase();
-      if (!normalizedUsername) return;
+      if (!normalizedUsername || deletingMemberNames.has(normalizedUsername)) return;
       const memberName = registeredMembers.find((name) => name.toLowerCase() === normalizedUsername) || normalizedUsername;
       if (String(state.profileName || "").trim().toLowerCase() === normalizedUsername) {
         const status = document.getElementById("profile-delete-status");
@@ -4327,61 +4356,77 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         return;
       }
-      if (!window.confirm(`Supprimer le membre « ${memberName} » et toutes ses annonces ?`)) return;
+      if (!window.confirm("Supprimer le membre « " + memberName + " » et toutes ses annonces ?")) return;
 
-      const status = document.getElementById("profile-delete-status");
-      if (status) {
-        status.className = "profile-delete-status";
-        status.textContent = "Suppression du membre et de ses annonces…";
-      }
-      const result = await cloudDeleteMember(normalizedUsername);
-      if (!result.ok || !result.deleted) {
+      deletingMemberNames.add(normalizedUsername);
+      const deleteMemberButton = document.getElementById("btn-profile-delete-member");
+      if (deleteMemberButton) deleteMemberButton.disabled = true;
+      try {
+        const status = document.getElementById("profile-delete-status");
+        if (status) {
+          status.className = "profile-delete-status";
+          status.textContent = "Suppression du membre et de ses annonces…";
+        }
+        const result = await cloudDeleteMember(normalizedUsername);
+        if (!result.ok || !result.deleted) {
+          if (status) {
+            status.className = "profile-delete-status err";
+            status.textContent = result.ok ? "Membre introuvable." : "Suppression impossible : " + result.message;
+          }
+          return;
+        }
+
+        memberDirectoryLoadVersion += 1;
+        const updatedPostIds = [];
+        for (let index = POSTS.length - 1; index >= 0; index--) {
+          if (getMembre(POSTS[index]).trim().toLowerCase() !== normalizedUsername) continue;
+          const [removed] = POSTS.splice(index, 1);
+          markPostDeleted(removed.id);
+          revokeBlobUrl(removed.id);
+          state.openInfoForms.delete(removed.id);
+          if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
+          if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
+        }
+
+        for (const post of POSTS) {
+          if (!Array.isArray(post.infos)) continue;
+          const remainingInfos = post.infos.filter((info) => {
+            const owner = String(info?.membre ?? info?.auteur ?? "").trim().toLowerCase();
+            return owner !== normalizedUsername;
+          });
+          if (remainingInfos.length !== post.infos.length) {
+            post.infos = remainingInfos;
+            updatedPostIds.push(post.id);
+          }
+        }
+
+        deletedMembers.add(normalizedUsername);
+        registeredMembers = registeredMembers.filter((name) => name.toLowerCase() !== normalizedUsername);
+        state.members = new Set([...state.members].filter((name) => name.trim().toLowerCase() !== normalizedUsername));
+        if (state.activeMemberPage?.trim().toLowerCase() === normalizedUsername) state.activeMemberPage = null;
+        savePosts(false);
+        scheduleCloudPostsSync(updatedPostIds);
+        renderProfileDeleteSelect();
+        renderMembersDropdown();
+        renderSidebarLists();
+        renderTagsBar();
+        renderFeed();
+        renderBlogPage();
+        renderMemberPage();
+        if (status) {
+          status.className = "profile-delete-status ok";
+          status.textContent = "Profil « " + memberName + " », annonces et contributions supprimés. Le pseudo peut être repris.";
+        }
+      } catch (error) {
+        console.error("Suppression du membre impossible :", error);
+        const status = document.getElementById("profile-delete-status");
         if (status) {
           status.className = "profile-delete-status err";
-          status.textContent = result.ok ? "Membre introuvable." : `Suppression impossible : ${result.message}`;
+          status.textContent = "Suppression impossible : " + (error?.message || "erreur inattendue.");
         }
-        return;
-      }
-
-      const updatedPostIds = [];
-      for (let index = POSTS.length - 1; index >= 0; index--) {
-        if (getMembre(POSTS[index]).trim().toLowerCase() !== normalizedUsername) continue;
-        const [removed] = POSTS.splice(index, 1);
-        markPostDeleted(removed.id);
-        revokeBlobUrl(removed.id);
-        state.openInfoForms.delete(removed.id);
-        if (String(state.highlightedPostId) === String(removed.id)) state.highlightedPostId = null;
-        if (String(state.activeBlogId) === String(removed.id)) state.activeBlogId = null;
-      }
-
-      for (const post of POSTS) {
-        if (!Array.isArray(post.infos)) continue;
-        const remainingInfos = post.infos.filter((info) => {
-          const owner = String(info?.membre ?? info?.auteur ?? "").trim().toLowerCase();
-          return owner !== normalizedUsername;
-        });
-        if (remainingInfos.length !== post.infos.length) {
-          post.infos = remainingInfos;
-          updatedPostIds.push(post.id);
-        }
-      }
-
-      deletedMembers.add(normalizedUsername);
-      registeredMembers = registeredMembers.filter((name) => name.toLowerCase() !== normalizedUsername);
-      state.members = new Set([...state.members].filter((name) => name.trim().toLowerCase() !== normalizedUsername));
-      if (state.activeMemberPage?.trim().toLowerCase() === normalizedUsername) state.activeMemberPage = null;
-      savePosts(false);
-      scheduleCloudPostsSync(updatedPostIds);
-      renderProfileDeleteSelect();
-      renderMembersDropdown();
-      renderSidebarLists();
-      renderTagsBar();
-      renderFeed();
-      renderBlogPage();
-      renderMemberPage();
-      if (status) {
-        status.className = "profile-delete-status ok";
-        status.textContent = `Profil « ${memberName} », annonces et contributions supprimés. Le pseudo peut être repris.`;
+      } finally {
+        deletingMemberNames.delete(normalizedUsername);
+        renderProfileDeleteSelect();
       }
     }
 
@@ -5640,6 +5685,9 @@ ${isDedicatedBlogView || isDraftPreview
 
       if (CLOUD_POSTS_ENABLED) {
         supabaseClient.auth.onAuthStateChange(() => {
+          adminAuthCheckVersion += 1;
+          authenticatedAdmin = null;
+          renderAdminAuthUi();
           setTimeout(() => { void refreshAdminAuthState(); }, 0);
         });
         void refreshAdminAuthState();
@@ -5647,10 +5695,25 @@ ${isDedicatedBlogView || isDraftPreview
         renderAdminAuthUi("Supabase est indisponible.", "err");
       }
 
-      void loadDeletedMembers();
-      loadRegisteredMembers();
+      void loadMemberDirectory();
       subscribeToMemberChanges();
       initSettings();
+      try {
+        const pendingProfileName = localStorage.getItem(PROFILE_REGISTRATION_PENDING_KEY) || "";
+        if (isValidMemberName(state.profileName) && pendingProfileName === state.profileName.toLowerCase()) {
+          void registerMemberName(state.profileName).then((result) => {
+            if (!result.ok) {
+              const profileStatus = document.getElementById("profile-name-status");
+              if (profileStatus && !profileStatus.textContent.trim()) {
+                profileStatus.className = "profile-delete-status err";
+                profileStatus.textContent = "La synchronisation du pseudo reste en attente : " + result.message;
+              }
+            }
+          });
+        }
+      } catch (error) {
+        console.warn("Impossible de reprendre la synchronisation du pseudo :", error);
+      }
       syncProfileUI();
       renderMembersDropdown();
       renderSidebarLists();
@@ -5673,6 +5736,7 @@ ${isDedicatedBlogView || isDraftPreview
         } else if (e.key === PROFILE_KEY) {
           const prof = loadProfile();
           state.profileName = prof.name;
+          markProfileRegistrationPending(prof.name);
           syncProfileUI();
           renderProfileDeleteSelect();
           renderMembersDropdown();
@@ -5714,45 +5778,62 @@ ${isDedicatedBlogView || isDraftPreview
         };
       });
 
+      let profileSaveInProgress = false;
+      const profileSaveButton = document.getElementById("btn-save-profile");
       const applyProfileName = async () => {
+        if (profileSaveInProgress) return;
         const inputEl = document.getElementById("profile-name-input");
         const formatted = formatReadableLine(inputEl.value).text;
         const status = document.getElementById("profile-name-status");
-        if (!formatted) {
+        if (!isValidMemberName(formatted)) {
           status.className = "profile-delete-status err";
-          status.textContent = "Saisis un pseudo valide.";
+          status.textContent = "Pseudo invalide : utilise 1 à 32 lettres, chiffres, espaces, points, tirets ou soulignements.";
           return;
         }
-        // Save the profile locally immediately, even if server registration is temporarily offline.
+
+        profileSaveInProgress = true;
+        if (profileSaveButton) profileSaveButton.disabled = true;
+        const savedLocally = saveProfile(formatted);
+        const pendingSaved = markProfileRegistrationPending(formatted);
         state.profileName = formatted;
-        saveProfile(formatted);
         const localMembreField = document.getElementById("a-membre");
         if (localMembreField) localMembreField.value = formatted;
         syncProfileUI();
         status.className = "profile-delete-status";
-        status.textContent = "Pseudo sauvegarde sur cet appareil; synchronisation avec le serveur...";
-        const registration = await registerMemberName(formatted);
-        if (!registration.ok) {
-          status.className = "profile-delete-status err";
-          status.textContent = `Pseudo sauvegarde sur cet appareil. Publication indisponible : ${registration.message}`;
+        status.textContent = "Enregistrement du pseudo sur cet appareil et synchronisation avec le serveur…";
+
+        try {
+          const registration = await registerMemberName(formatted);
+          if (!registration.ok) {
+            status.className = "profile-delete-status err";
+            status.textContent = (savedLocally
+              ? "Pseudo conservé sur cet appareil, mais non synchronisé. "
+              : "Pseudo non conservé sur cet appareil. ") + registration.message +
+              (pendingSaved ? " La synchronisation sera retentée automatiquement." : "");
+            renderProfileDeleteSelect();
+            renderMembersDropdown();
+            renderSidebarLists();
+            return;
+          }
+
+          document.querySelectorAll(".info-membre").forEach((inp) => {
+            delete inp.dataset.synced;
+          });
+          syncProfileUI();
           renderProfileDeleteSelect();
           renderMembersDropdown();
           renderSidebarLists();
-          return;
+          renderFeed();
+          renderBlogPage();
+          renderActuPreview();
+          status.className = "profile-delete-status ok";
+          status.textContent = savedLocally
+            ? "Pseudo ajouté aux profils et enregistré sur cet appareil."
+            : "Pseudo ajouté aux profils, mais impossible de le mémoriser sur cet appareil.";
+        } finally {
+          profileSaveInProgress = false;
+          if (profileSaveButton) profileSaveButton.disabled = false;
         }
-
-        document.querySelectorAll(".info-membre").forEach((inp) => {
-          delete inp.dataset.synced;
-        });
-        syncProfileUI();
-        renderProfileDeleteSelect();
-        renderMembersDropdown();
-        renderSidebarLists();
-        renderFeed();
-        renderBlogPage();
-        renderActuPreview();
-        status.className = "profile-delete-status ok";
-        status.textContent = "Pseudo ajouté aux profils.";
       };
 
       document.getElementById("btn-save-profile").onclick = applyProfileName;
