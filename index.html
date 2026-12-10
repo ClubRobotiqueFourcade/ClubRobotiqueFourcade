@@ -3794,6 +3794,41 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.assign(fileUrl);
     }
 
+    async function openPostAttachment(post) {
+      if (!post) return;
+      const postId = String(post.id || "");
+      const info = getPostFileInfo(post);
+      if (!info.name) {
+        state.activeBlogId = post.id;
+        syncBlogOnlyVisibility();
+        renderBlogPage();
+        return;
+      }
+      if (info.href) {
+        openFileInfo(info, postId);
+        return;
+      }
+      if (!CLOUD_POSTS_ENABLED || !postId) {
+        lastFileStatusMessage = `Le fichier ? ${info.name} ? n?est pas disponible.`;
+        state.highlightedPostId = postId;
+        renderFeed();
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient.rpc("get_post_attachment", { p_post_id: postId });
+        if (error) throw error;
+        const attachment = typeof data === "string" ? JSON.parse(data) : data;
+        const href = attachment?.dataUrl || attachment?.href || attachment?.url || "";
+        if (!href) throw new Error("Le contenu du fichier est introuvable.");
+        openFileInfo({ ...info, href }, postId);
+      } catch (error) {
+        lastFileStatusMessage = `Impossible d?ouvrir ? ${info.name} ? : ${error?.message || "fichier indisponible"}`;
+        state.highlightedPostId = postId;
+        renderFeed();
+        renderBlogPage();
+      }
+    }
+
     function renderFileSlotHTML(p, isDraftPreview = false) {
       const info = getPostFileInfo(p, isDraftPreview);
 
@@ -3851,8 +3886,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!post) return;
 
       const { siteUrl, fileInfo } = resolveBlogTarget(post);
-      if (launchExternal && fileInfo && fileInfo.name && fileInfo.href) {
-        openFileInfo(fileInfo, post.id);
+      if (launchExternal && fileInfo && fileInfo.name) {
+        void openPostAttachment(post);
         return;
       }
 
@@ -5251,7 +5286,7 @@ ${isDedicatedBlogView || isDraftPreview
           }
           const post = POSTS.find((item) => String(item.id) === String(postId));
           if (!post) return;
-          openFileInfo(getPostFileInfo(post, false), postId);
+          void openPostAttachment(post);
         };
       });
 
