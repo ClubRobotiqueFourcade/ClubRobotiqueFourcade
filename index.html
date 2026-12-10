@@ -1862,6 +1862,14 @@
       display: none !important;
     }
 
+    .app-shell.help-page-only { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
+    .app-shell.help-page-only > .sidebar,
+    .app-shell.help-page-only > .main-column > :not(#annonce-help-panel) { display: none !important; }
+
+    .app-shell.help-page-only { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
+    .app-shell.help-page-only > .sidebar,
+    .app-shell.help-page-only > .main-column > :not(#annonce-help-panel) { display: none !important; }
+
   .post-photo img {
   display: block;
   width: 100%;
@@ -2496,6 +2504,19 @@ html[data-theme="blue"] .sidebar {
       </div>
 
       <!-- Page dédiée uniquement au blog cliqué -->
+      <section class="panel dedicated-page-panel drawer" id="annonce-help-panel" aria-label="Guide pour cr?er une annonce">
+        <div class="member-page-hero"><div><span class="panel-badge" style="margin-bottom:6px;display:inline-block">Guide pratique</span><h2 class="member-page-title">Comment cr&eacute;er une annonce ?</h2><p class="member-page-sub">Suis ces &eacute;tapes pour publier les nouvelles du club.</p></div><div class="member-page-links"><button type="button" class="btn btn-sm btn-grad" id="btn-close-annonce-help">&larr; Retour au site</button></div></div>
+        <div class="member-page-cards">
+          <article class="panel"><h3>1. Ouvre le formulaire</h3><p>Clique sur ? + Nouvelle annonce ? en haut de la page.</p></article>
+          <article class="panel"><h3>2. Indique le membre</h3><p>Saisis ton nom de membre. La date de publication est facultative.</p></article>
+          <article class="panel"><h3>3. Pr?sente ton annonce</h3><p>Ajoute un titre et une phrase courte. Le sujet est obligatoire.</p></article>
+          <article class="panel"><h3>4. Ajoute une photo</h3><p>Choisis la photo de pr?sentation (3 Mo maximum).</p></article>
+          <article class="panel"><h3>5. Choisis les tags</h3><p>S?lectionne entre 1 et 5 tags pour classer l?annonce.</p></article>
+          <article class="panel"><h3>6. Ajoute un document si besoin</h3><p>Tu peux joindre un PDF ou un autre fichier. C?est facultatif (1,5 Mo maximum).</p></article>
+          <article class="panel"><h3>7. V?rifie et publie</h3><p>Relis l?aper?u en direct, clique sur ? Publier l?annonce ? et attends la confirmation.</p></article>
+        </div><p class="field-hint">Les champs avec un ast?risque (*) sont obligatoires.</p>
+      </section>
+
       <section class="panel dedicated-page-panel drawer" id="blog-page-panel" aria-label="Page dédiée au blog">
         <div class="member-page-hero">
           <div>
@@ -5659,6 +5680,21 @@ ${isDedicatedBlogView || isDraftPreview
           addCustomTag();
         }
       });
+
+      const helpPanel = document.getElementById("annonce-help-panel");
+      const appShell = document.querySelector(".app-shell");
+      const closeAnnonceHelp = () => {
+        helpPanel.classList.remove("open");
+        appShell.classList.remove("help-page-only");
+        document.getElementById("btn-annonce-help").setAttribute("aria-expanded", "false");
+      };
+      document.getElementById("btn-annonce-help").onclick = () => {
+        helpPanel.classList.add("open");
+        appShell.classList.add("help-page-only");
+        document.getElementById("btn-annonce-help").setAttribute("aria-expanded", "true");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      };
+      document.getElementById("btn-close-annonce-help").onclick = closeAnnonceHelp;
 
       document.getElementById("btn-create-actu").onclick = () => {
         const panel = document.getElementById("create-actu-panel");
