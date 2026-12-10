@@ -4054,7 +4054,6 @@ document.addEventListener("DOMContentLoaded", () => {
         `
         : "";
       bodyEl.innerHTML = buildPostCardHTML(post, { interactive: true, isDedicatedBlogView: true, today: getLocalToday() }) + galleryHTML;
-      observeDeferredArticleCovers(bodyEl);
       bindFeedOrPageEvents(bodyEl);
     }
 
@@ -4135,7 +4134,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       contentEl.innerHTML = cards.join("");
-      observeDeferredArticleCovers(contentEl);
     }
 
     function openMemberPageFromInfo(memberName, rawSiteUrl) {
@@ -4558,61 +4556,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
-    const articleCoverCache = new Map();
-    const articleCoverRequests = new Map();
-    let articleCoverObserver = null;
-
-    async function loadDeferredArticleCover(image) {
-      const postId = String(image?.dataset?.postCover || "");
-      if (!postId || articleCoverRequests.has(postId)) return;
-      if (articleCoverCache.has(postId)) {
-        image.src = articleCoverCache.get(postId);
-        image.removeAttribute("data-post-cover");
-        return;
-      }
-      const request = supabaseClient.rpc("get_post_cover_image", { p_post_id: postId })
-        .then(async ({ data, error }) => {
-          let cover = data;
-          if (error) {
-            const fallback = await supabaseClient.from("posts").select("data").eq("id", postId).maybeSingle();
-            if (fallback.error) throw error;
-            cover = fallback.data?.data?.coverImage || "";
-          }
-          if (typeof cover !== "string" || !cover) return;
-          articleCoverCache.set(postId, cover);
-          while (articleCoverCache.size > 4) articleCoverCache.delete(articleCoverCache.keys().next().value);
-          document.querySelectorAll("img.article-thumbnail[data-post-cover]").forEach((currentImage) => {
-            if (currentImage.dataset.postCover !== postId) return;
-            currentImage.src = cover;
-            currentImage.removeAttribute("data-post-cover");
-          });
-        })
-        .catch((error) => console.warn("Could not load article cover:", error.message || error))
-        .finally(() => articleCoverRequests.delete(postId));
-      articleCoverRequests.set(postId, request);
-      await request;
-    }
-
-    function observeDeferredArticleCovers(container) {
-      if (!container) return;
-      const images = container.querySelectorAll("img.article-thumbnail[data-post-cover]:not([data-post-cover=''])");
-      if (!images.length) return;
-      if (!("IntersectionObserver" in window)) {
-        images.forEach((image) => { void loadDeferredArticleCover(image); });
-        return;
-      }
-      if (!articleCoverObserver) {
-        articleCoverObserver = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            articleCoverObserver.unobserve(entry.target);
-            void loadDeferredArticleCover(entry.target);
-          }
-        }, { rootMargin: "1000px 0px", threshold: 0 });
-      }
-      images.forEach((image) => articleCoverObserver.observe(image));
-    }
-
     function buildPostCardHTML(p, options = {}) {
       const { interactive = true, isDraftPreview = false, isDedicatedBlogView = false, today = getLocalToday() } = options;
       const membre = getMembre(p);
@@ -4707,11 +4650,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
-      const cachedCover = articleCoverCache.get(String(p.id)) || "";
-      const coverSource = p.coverImage || cachedCover || thumbnailSrc;
-      const deferredCoverId = !p.coverImage && !cachedCover ? esc(p.id) : "";
+      const coverSource = p.coverImage || thumbnailSrc;
+      const coverLoading = isDedicatedBlogView ? "eager" : "lazy";
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" data-post-cover="${deferredCoverId}" src="${esc(coverSource)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="lazy" decoding="async">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSource)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${coverLoading}" decoding="async">
         <div class="article-preview-copy">
           <span class="article-preview-label">EN BREF</span>
           <p class="article-preview-summary">${esc(summaryLine)}</p>
@@ -5500,7 +5442,6 @@ ${isDedicatedBlogView || isDraftPreview
       }
 
       feed.innerHTML = list.map((p) => buildPostCardHTML(p, { interactive: true, today })).join("");
-      observeDeferredArticleCovers(feed);
       bindFeedOrPageEvents(feed);
     }
 
