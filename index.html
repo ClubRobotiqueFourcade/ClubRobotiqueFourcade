@@ -3304,17 +3304,44 @@ async function cloudLoadPosts(latestOnly = false) {
   }
   cloudLoadInFlight = true;
   try {
-    let postsQuery = supabaseClient.from("posts").select("id, data, created_at");
-    if (latestOnly && cloudLastCreatedAt) {
-      postsQuery = postsQuery.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
-    } else if (latestOnly) {
-      postsQuery = postsQuery.order("created_at", { ascending: false }).limit(5);
-    } else {
-      postsQuery = postsQuery.order("created_at", { ascending: true });
+    let cloudRows = [];
+    let feedRpcAvailable = true;
+    const pageSize = 1000;
+    let offset = 0;
+    do {
+      const { data: page, error: pageError } = await supabaseClient.rpc("get_posts_page", {
+        p_offset: latestOnly ? 0 : offset,
+        p_limit: pageSize,
+        p_after: latestOnly && cloudLastCreatedAt ? cloudLastCreatedAt : null
+      });
+      if (pageError) {
+        const missingFeedFunction = pageError.code === "PGRST202" ||
+          /could not find the function public\.get_posts_page/i.test(pageError.message || "");
+        if (missingFeedFunction) {
+          feedRpcAvailable = false;
+          break;
+        }
+        throw pageError;
+      }
+      const rows = page || [];
+      cloudRows.push(...rows);
+      if (latestOnly || rows.length < pageSize) break;
+      offset += rows.length;
+    } while (true);
+
+    if (!feedRpcAvailable) {
+      let postsQuery = supabaseClient.from("posts").select("id, data, created_at");
+      if (latestOnly && cloudLastCreatedAt) {
+        postsQuery = postsQuery.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
+      } else if (latestOnly) {
+        postsQuery = postsQuery.order("created_at", { ascending: false }).limit(1000);
+      } else {
+        postsQuery = postsQuery.order("created_at", { ascending: true });
+      }
+      const { data, error } = await postsQuery;
+      if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
+      cloudRows = data || [];
     }
-    const { data, error } = await postsQuery;
-    if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
-    const cloudRows = data || [];
     if (!cloudRows.length) {
       if (!latestOnly) scheduleCloudPostsSync(POSTS.map((post) => post.id));
       return;
@@ -3459,8 +3486,7 @@ function subscribeToPostChanges() {
 let cloudLoadTimer = null;
 document.addEventListener("DOMContentLoaded", () => {
   subscribeToPostChanges();
-  void cloudLoadPosts(true);
-  setTimeout(() => { void cloudLoadPosts(); }, 300);
+  void cloudLoadPosts(false);
   const refreshVisiblePosts = () => {
     if (document.visibilityState === "visible") scheduleCloudPostsReload(0, true);
   };
@@ -4517,8 +4543,9 @@ document.addEventListener("DOMContentLoaded", () => {
 const summaryLine = buildOneSentenceSummary(p);
       const thumbnailSrc = buildArticleThumbnail(p);
       const coverSrc = getOptimizedArticleCover(p.id) || p.coverImage || thumbnailSrc;
+      const isFirstScreenArticle = POSTS.indexOf(p) < 6;
       const photoHTML = `<section class="article-preview" aria-label="Résumé de l'article">
-        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="eager" decoding="async" fetchpriority="high">
+        <img class="article-thumbnail" data-open-blog-title="${esc(p.id)}" src="${esc(coverSrc)}" alt="Ouvrir l’article : ${esc(p.titre || p.sujet || "Article robotique")}" loading="${isFirstScreenArticle ? "eager" : "lazy"}" decoding="async" fetchpriority="${isFirstScreenArticle ? "high" : "auto"}">
         <div class="article-preview-copy">
           <span class="article-preview-label">EN BREF</span>
           <p class="article-preview-summary">${esc(summaryLine)}</p>
