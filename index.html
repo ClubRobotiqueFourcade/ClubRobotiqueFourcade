@@ -1417,6 +1417,9 @@
       cursor: not-allowed;
     }
 
+    .foot-actions [hidden] { display: none !important; }
+    .tag-btn.tag-delete-selected { background: #991b1b; border-color: #f87171; color: #fff; box-shadow: 0 0 0 2px rgba(248, 113, 113, .2); }
+
     .tag-btn.on {
       background: linear-gradient(135deg, #9333ea, #d946ef);
       border-color: transparent;
@@ -5954,11 +5957,12 @@ ${isDedicatedBlogView || isDraftPreview
       const deleteTagStatus = document.getElementById("tag-delete-status");
       deleteTagModeButton.onclick = () => {
         state.tagDeletionMode = !state.tagDeletionMode;
-        state.tagToDelete = null;
-        deleteTagConfirmButton.hidden = true;
+        // If a filter chip was already selected, carry it into delete mode.
+        state.tagToDelete = state.tagDeletionMode && state.tags.size === 1 ? [...state.tags][0] : null;
+        deleteTagConfirmButton.hidden = !state.tagToDelete;
         deleteTagModeButton.setAttribute("aria-pressed", String(state.tagDeletionMode));
         deleteTagStatus.textContent = state.tagDeletionMode
-          ? (isAdminMembre() ? "Clique sur un tag, puis confirme son retrait de tes annonces." : "Tu pourras retirer ce tag de tes propres annonces.")
+          ? (state.tagToDelete ? `#${state.tagToDelete} selectionne. Confirme pour le retirer de tes annonces.` : "Choisis le tag a retirer. Si tu l'avais deja filtre, il est selectionne automatiquement.")
           : "";
         renderTagsBar();
       };
@@ -5966,6 +5970,10 @@ ${isDedicatedBlogView || isDraftPreview
         const tag = state.tagToDelete;
         if (!tag) return;
         const currentMember = String(state.profileName || "").trim();
+        if (!state.tagDeletionMode) {
+          deleteTagStatus.textContent = "Active d'abord le mode Supprimer un tag.";
+          return;
+        }
         if (!currentMember) {
           deleteTagStatus.textContent = "Indique d'abord ton pseudo dans le menu Profil.";
           return;
