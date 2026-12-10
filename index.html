@@ -3245,6 +3245,62 @@ let cloudLoadInFlight = false;
 let cloudLoadPending = false;
 let cloudLoadPendingFull = false;
 let cloudLastCreatedAt = "";
+let cloudInitialSeedReady = false;
+let cloudInitialSeedCount = 0;
+const CLOUD_POSTS_PAGE_SIZE = 5;
+const CLOUD_POSTS_INITIAL_SIZE = 2;
+
+function mergeCloudPostRows(rows, fullLoad = false) {
+  const cloudRows = rows || [];
+  const cloud = cloudRows
+    .filter((row) => row?.data && typeof row.data === "object" && !Array.isArray(row.data))
+    .map((row) => ({ ...row.data, id: String(row.data.id || row.id || ""), publishedAt: row.data.publishedAt || row.created_at || "" }));
+  if (!cloudRows.length) return 0;
+  let changed = false;
+  let clearedDeletedPostIds = false;
+  const previousOrder = POSTS.map((post) => String(post.id)).join("\n");
+  const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
+  for (const p of cloud) {
+    const idStr = String(p.id);
+    if (!idStr) continue;
+    if (deletedPostIds.has(idStr)) {
+      if (deletingPostIds.has(idStr)) continue;
+      deletedPostIds.delete(idStr);
+      clearedDeletedPostIds = true;
+    }
+    if (byId.has(idStr)) {
+      if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
+        POSTS[byId.get(idStr)] = p;
+        changed = true;
+      }
+    } else {
+      POSTS.push(p);
+      byId.set(idStr, POSTS.length - 1);
+      changed = true;
+    }
+  }
+  if (clearedDeletedPostIds) {
+    try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); }
+    catch (storageError) { console.warn("Marques de suppression périmées non nettoyées :", storageError); }
+  }
+  sortPostsNewestFirst(POSTS);
+  if (previousOrder !== POSTS.map((post) => String(post.id)).join("\n")) changed = true;
+  if (fullLoad) {
+    const cloudIds = new Set(cloud.map((post) => String(post.id)));
+    for (const post of POSTS) {
+      const postId = String(post.id);
+      if (!cloudIds.has(postId) && !deletedPostIds.has(postId)) pendingSyncIds.add(postId);
+    }
+    persistPendingSyncIds();
+  }
+  if (changed) {
+    rerenderAllViews();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); }
+    catch (storageError) { console.warn("Articles serveur chargés, mais sauvegarde locale impossible :", storageError); }
+  }
+  return cloudRows.length;
+}
+
 async function cloudLoadPosts(latestOnly = false) {
   if (!CLOUD_POSTS_ENABLED) return;
   if (cloudLoadInFlight) {
@@ -3254,76 +3310,60 @@ async function cloudLoadPosts(latestOnly = false) {
   }
   cloudLoadInFlight = true;
   try {
-    let postsQuery = supabaseClient.from("posts").select("id, data, created_at");
-    if (latestOnly && cloudLastCreatedAt) {
-      postsQuery = postsQuery.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
-    } else if (latestOnly) {
-      postsQuery = postsQuery.order("created_at", { ascending: false }).limit(5);
-    } else {
-      postsQuery = postsQuery.order("created_at", { ascending: true });
-    }
-    const { data, error } = await postsQuery;
-    if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
-    const cloudRows = data || [];
-    if (!cloudRows.length) {
-      if (!latestOnly) scheduleCloudPostsSync(POSTS.map((post) => post.id));
+    if (latestOnly) {
+      let query = supabaseClient.from("posts").select("id, data, created_at");
+      if (cloudLastCreatedAt) {
+        query = query.gt("created_at", cloudLastCreatedAt).order("created_at", { ascending: true });
+      } else {
+        query = query.order("created_at", { ascending: false }).limit(CLOUD_POSTS_INITIAL_SIZE);
+      }
+      const { data, error } = await query;
+      if (error) { console.warn("Chargement annonces serveur :", error.message); return; }
+      mergeCloudPostRows(data || []);
+      for (const row of data || []) {
+        const createdAt = String(row?.created_at || "");
+        if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) cloudLastCreatedAt = createdAt;
+      }
+      if (!cloudInitialSeedReady) {
+        cloudInitialSeedReady = true;
+        cloudInitialSeedCount = (data || []).length;
+        if (cloudInitialSeedCount < CLOUD_POSTS_INITIAL_SIZE) scheduleCloudPostsReload(0, false);
+        else scheduleCloudPostsReload(300, false);
+      }
       return;
     }
-    for (const row of cloudRows) {
-      const createdAt = String(row?.created_at || "");
-      if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) {
-        cloudLastCreatedAt = createdAt;
+
+    let offset = 0;
+    let totalRows = 0;
+    while (true) {
+      const { data, error } = await supabaseClient
+        .from("posts").select("id, data, created_at")
+        .order("created_at", { ascending: false })
+        .range(offset, offset + CLOUD_POSTS_PAGE_SIZE - 1);
+      if (error) { console.warn("Chargement annonces serveur :", error.message); break; }
+      const rows = data || [];
+      if (!rows.length) break;
+      totalRows += mergeCloudPostRows(rows);
+      for (const row of rows) {
+        const createdAt = String(row?.created_at || "");
+        if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) cloudLastCreatedAt = createdAt;
       }
+      offset += rows.length;
+      if (rows.length < CLOUD_POSTS_PAGE_SIZE) break;
+      await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    const cloud = cloudRows
-      .filter((row) => row?.data && typeof row.data === "object" && !Array.isArray(row.data))
-      .map((row) => ({
-        ...row.data,
-        publishedAt: row.data.publishedAt || row.created_at || ""
-      }));
-    let changed = false;
-    let clearedDeletedPostIds = false;
-    const previousOrder = POSTS.map((post) => String(post.id)).join("\n");
-    const byId = new Map(POSTS.map((p, i) => [String(p.id), i]));
-    for (const p of cloud) {
-      const idStr = String(p.id);
-      if (deletedPostIds.has(idStr)) {
-        if (deletingPostIds.has(idStr)) continue;
-        deletedPostIds.delete(idStr);
-        clearedDeletedPostIds = true;
-      }
-      if (byId.has(idStr)) {
-        if (!pendingSyncIds.has(idStr) && JSON.stringify(POSTS[byId.get(idStr)]) !== JSON.stringify(p)) {
-          POSTS[byId.get(idStr)] = p;
-          changed = true;
+    if (!totalRows) {
+      const { data: idRows, error: idError } = await supabaseClient.from("posts").select("id");
+      if (!idError) {
+        const cloudIds = new Set((idRows || []).map((row) => String(row.id)));
+        for (const post of POSTS) {
+          const postId = String(post.id);
+          if (!cloudIds.has(postId) && !deletedPostIds.has(postId)) pendingSyncIds.add(postId);
         }
-      } else {
-        POSTS.push(p);
-        byId.set(idStr, POSTS.length - 1);
-        changed = true;
+        persistPendingSyncIds();
       }
     }
-    if (clearedDeletedPostIds) {
-      try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify([...deletedPostIds])); }
-      catch (storageError) { console.warn("Marques de suppression périmées non nettoyées :", storageError); }
-    }
-    sortPostsNewestFirst(POSTS);
-    if (previousOrder !== POSTS.map((post) => String(post.id)).join("\n")) changed = true;
-    if (!latestOnly) {
-      const cloudIds = new Set(cloud.map((post) => String(post.id)));
-      for (const post of POSTS) {
-        const postId = String(post.id);
-        if (!cloudIds.has(postId) && !deletedPostIds.has(postId)) pendingSyncIds.add(postId);
-      }
-      persistPendingSyncIds();
-    }
-    if (changed) {
-      rerenderAllViews();
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(POSTS)); }
-      catch (storageError) { console.warn("Articles serveur chargés, mais sauvegarde locale impossible :", storageError); }
-    }
-    if (!latestOnly) scheduleCloudPostsSync();
+    scheduleCloudPostsSync();
   } catch (e) { console.warn("Chargement annonces serveur :", e); }
   finally {
     cloudLoadInFlight = false;
