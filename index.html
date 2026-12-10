@@ -3335,22 +3335,33 @@ async function cloudLoadPosts(latestOnly = false) {
 
     let offset = 0;
     let totalRows = 0;
-    while (true) {
-      const { data, error } = await supabaseClient
-        .from("posts").select("id, data, created_at")
-        .order("created_at", { ascending: false })
-        .range(offset, offset + CLOUD_POSTS_PAGE_SIZE - 1);
-      if (error) { console.warn("Chargement annonces serveur :", error.message); break; }
-      const rows = data || [];
-      if (!rows.length) break;
-      totalRows += mergeCloudPostRows(rows);
-      for (const row of rows) {
-        const createdAt = String(row?.created_at || "");
-        if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) cloudLastCreatedAt = createdAt;
+    let hasMore = true;
+    const parallelPages = 3;
+    while (hasMore) {
+      const starts = Array.from({ length: parallelPages }, (_, index) => offset + index * CLOUD_POSTS_PAGE_SIZE);
+      const pages = await Promise.all(starts.map((from) =>
+        supabaseClient.from("posts").select("id, data, created_at")
+          .order("created_at", { ascending: false })
+          .range(from, from + CLOUD_POSTS_PAGE_SIZE - 1)
+      ));
+      hasMore = false;
+      for (let index = 0; index < pages.length; index++) {
+        const { data, error } = pages[index];
+        if (error) {
+          console.warn("Chargement annonces serveur :", error.message);
+          continue;
+        }
+        const rows = data || [];
+        if (!rows.length) continue;
+        totalRows += mergeCloudPostRows(rows);
+        for (const row of rows) {
+          const createdAt = String(row?.created_at || "");
+          if (createdAt && (!cloudLastCreatedAt || Date.parse(createdAt) > Date.parse(cloudLastCreatedAt))) cloudLastCreatedAt = createdAt;
+        }
+        if (rows.length === CLOUD_POSTS_PAGE_SIZE) hasMore = true;
       }
-      offset += rows.length;
-      if (rows.length < CLOUD_POSTS_PAGE_SIZE) break;
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      offset += parallelPages * CLOUD_POSTS_PAGE_SIZE;
+      if (pages.every((page) => !page.error && !(page.data || []).length)) break;
     }
     const { data: idRows, error: idError } = await supabaseClient.from("posts").select("id");
     if (!idError) {
